@@ -1,5 +1,6 @@
-# Base configuration = production-safe defaults. Profiles (dev, test) only relax these.
-# Secrets come from environment variables, never from this file.
+# Base configuration = production-safe defaults shared by all environments.
+# Profiles: dev (local, default), test (automated tests), prod (deployed; hardening on top).
+# Secrets come from environment variables (NIVA_*), never from this file.
 spring:
   application:
     name: niva-backend
@@ -12,6 +13,9 @@ spring:
     url: ${NIVA_DB_URL:jdbc:mysql://localhost:3306/niva?connectionTimeZone=UTC}
     username: ${NIVA_DB_USERNAME:niva}
     password: ${NIVA_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${NIVA_DB_POOL_SIZE:10}
+      connection-timeout: 5000 # ms
   jpa:
     open-in-view: false
     hibernate:
@@ -43,6 +47,13 @@ management:
       probes:
         enabled: true
       show-details: never
+      group:
+        # Ready to receive traffic only when the database and Redis are reachable.
+        readiness:
+          include: readinessState,db,redis
+  info:
+    build:
+      enabled: true
 
 springdoc:
   api-docs:
@@ -72,3 +83,6 @@ niva:
       max-per-email: 5
       max-per-ip: 20
       window: 15m
+    bootstrap-admin:
+      email: ${NIVA_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${NIVA_BOOTSTRAP_ADMIN_PASSWORD:}

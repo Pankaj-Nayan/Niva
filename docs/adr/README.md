@@ -7,9 +7,13 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 |---|---|---|
 | [0001](0001-monorepo.md) | Single monorepo for backend, AI services, frontend and infrastructure | Accepted |
 | [0002](0002-modular-monolith-spring-modulith.md) | Backend as a modular monolith, enforced with Spring Modulith | Accepted |
-| [0003](0003-self-issued-jwt-authentication.md) | Self-issued RS256 JWTs with rotating refresh tokens | Accepted |
+| [0003](0003-self-issued-jwt-authentication.md) | Self-issued RS256 JWTs with rotating refresh tokens | Accepted (amended by 0008) |
 | [0004](0004-flyway-schema-migrations.md) | Flyway owns the database schema; Hibernate only validates | Accepted |
 | [0005](0005-testcontainers-integration-tests.md) | Integration tests against real MySQL/Redis via Testcontainers | Accepted |
 | [0006](0006-python-fastapi-ai-services.md) | AI functionality in independent Python FastAPI services | Accepted |
+| [0007](0007-multi-tenancy-shared-schema.md) | Multi-tenancy: shared schema, `hospital_id` + Hibernate `@TenantId`, fail closed | Accepted |
+| [0008](0008-account-provisioning-no-self-registration.md) | Accounts are provisioned; no public self-registration | Accepted |
+| [0009](0009-service-to-service-authentication.md) | Service-to-service auth with asymmetric service JWTs | Accepted (design) |
+| [0010](0010-ai-receptionist-tool-based-integration.md) | AI receptionist acts only through backend tools | Accepted (design) |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

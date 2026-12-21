@@ -1,9 +1,14 @@
 package com.niva.backend.identity;
 
-import java.util.UUID;
+import java.util.Base64;
 
 import com.jayway.jsonpath.JsonPath;
+import com.niva.backend.hospital.domain.Hospital;
+import com.niva.backend.identity.domain.User;
+import com.niva.backend.shared.security.Role;
 import com.niva.backend.support.IntegrationTest;
+import com.niva.backend.support.TestFixtures;
+import com.niva.backend.support.TestFixtures.Session;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 
@@ -26,82 +31,104 @@ class AuthFlowIntegrationTests {
 
 	private static final String COOKIE = "niva_refresh";
 
-	private static final String PASSWORD = "correct-horse-battery";
-
 	@Autowired
 	private MockMvc mvc;
 
+	@Autowired
+	private TestFixtures fixtures;
+
 	@Test
-	void registerReturnsAccessTokenAndHttpOnlyRefreshCookie() throws Exception {
-		String email = uniqueEmail();
-		register(email, PASSWORD).andExpect(status().isCreated())
+	void loginReturnsAccessTokenWithTenantClaimsAndHttpOnlyRefreshCookie() throws Exception {
+		Hospital hospital = this.fixtures.hospital();
+		User doctor = this.fixtures.user(Role.DOCTOR, hospital.getId());
+
+		MvcResult result = login(doctor.getEmail(), TestFixtures.PASSWORD).andExpect(status().isOk())
 			.andExpect(jsonPath("$.tokenType").value("Bearer"))
 			.andExpect(jsonPath("$.expiresIn").value(900))
-			.andExpect(jsonPath("$.user.email").value(email))
-			.andExpect(jsonPath("$.user.role").value("USER"))
+			.andExpect(jsonPath("$.user.role").value("DOCTOR"))
+			.andExpect(jsonPath("$.user.hospitalId").value(hospital.getId().toString()))
 			.andExpect(cookie().httpOnly(COOKIE, true))
 			.andExpect(cookie().path(COOKIE, "/api/v1/auth"))
-			.andExpect(cookie().sameSite(COOKIE, "Strict"));
+			.andExpect(cookie().sameSite(COOKIE, "Strict"))
+			.andReturn();
+
+		String claims = jwtPayload(result);
+		assertThat(claims).contains("\"hospital_id\":\"" + hospital.getId() + "\"").contains("\"roles\":[\"DOCTOR\"]");
+	}
+
+	@Test
+	void platformAdminTokenHasNoHospital() throws Exception {
+		User admin = this.fixtures.platformAdmin();
+		MvcResult result = login(admin.getEmail(), TestFixtures.PASSWORD).andExpect(status().isOk())
+			.andExpect(jsonPath("$.user.hospitalId").doesNotExist())
+			.andReturn();
+		assertThat(jwtPayload(result)).doesNotContain("hospital_id").contains("PLATFORM_ADMIN");
 	}
 
 	@Test
 	void accessTokenAuthenticatesProtectedEndpoints() throws Exception {
-		String email = uniqueEmail();
-		String accessToken = accessToken(register(email, PASSWORD).andReturn());
+		User receptionist = this.fixtures.user(Role.RECEPTIONIST, this.fixtures.hospital().getId());
+		Session session = this.fixtures.login(receptionist);
 
-		this.mvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+		this.mvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, session.bearer()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.email").value(email));
+			.andExpect(jsonPath("$.email").value(receptionist.getEmail()));
 		this.mvc.perform(get("/api/v1/users/me")).andExpect(status().isUnauthorized());
 		this.mvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
 			.andExpect(status().isUnauthorized());
 	}
 
 	@Test
-	void emailIsNormalizedAndDuplicatesRejected() throws Exception {
-		String email = uniqueEmail();
-		register(email, PASSWORD).andExpect(status().isCreated());
-		register(email.toUpperCase(), PASSWORD).andExpect(status().isConflict());
+	void thereIsNoPublicSelfRegistration() throws Exception {
+		this.mvc
+			.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"email":"%s","password":"%s","displayName":"x"}""".formatted(TestFixtures.uniqueEmail(),
+						TestFixtures.PASSWORD)))
+			.andExpect(status().isUnauthorized());
 	}
 
 	@Test
-	void invalidRegistrationReturnsFieldErrors() throws Exception {
-		register("not-an-email", "short").andExpect(status().isBadRequest())
+	void loginIsCaseInsensitiveOnEmail() throws Exception {
+		User user = this.fixtures.user(Role.DOCTOR, this.fixtures.hospital().getId());
+		login(user.getEmail().toUpperCase(), TestFixtures.PASSWORD).andExpect(status().isOk());
+	}
+
+	@Test
+	void invalidLoginRequestReturnsFieldErrors() throws Exception {
+		login("not-an-email", "").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errors.email").exists())
 			.andExpect(jsonPath("$.errors.password").exists());
 	}
 
 	@Test
-	void loginWithCorrectAndWrongPassword() throws Exception {
-		String email = uniqueEmail();
-		register(email, PASSWORD).andExpect(status().isCreated());
-
-		login(email, PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").isNotEmpty());
-		login(email, "wrong-password").andExpect(status().isUnauthorized())
+	void wrongPasswordAndUnknownEmailFailIdentically() throws Exception {
+		User user = this.fixtures.user(Role.DOCTOR, this.fixtures.hospital().getId());
+		login(user.getEmail(), "wrong-password").andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.detail").value("Invalid email or password"));
-		login(uniqueEmail(), PASSWORD).andExpect(status().isUnauthorized())
+		login(TestFixtures.uniqueEmail(), TestFixtures.PASSWORD).andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.detail").value("Invalid email or password"));
 	}
 
 	@Test
 	void repeatedFailedLoginsAreThrottled() throws Exception {
-		String email = uniqueEmail();
-		register(email, PASSWORD).andExpect(status().isCreated());
+		User user = this.fixtures.user(Role.DOCTOR, this.fixtures.hospital().getId());
 		for (int i = 0; i < 5; i++) {
-			login(email, "wrong-password").andExpect(status().isUnauthorized());
+			login(user.getEmail(), "wrong-password").andExpect(status().isUnauthorized());
 		}
-		login(email, PASSWORD).andExpect(status().isTooManyRequests());
+		login(user.getEmail(), TestFixtures.PASSWORD).andExpect(status().isTooManyRequests());
 	}
 
 	@Test
 	void refreshRotatesTokenAndReuseRevokesTheWholeFamily() throws Exception {
-		Cookie first = refreshCookie(register(uniqueEmail(), PASSWORD).andReturn());
+		Cookie first = this.fixtures.login(this.fixtures.platformAdmin()).refreshCookie();
 
 		MvcResult rotated = this.mvc.perform(post("/api/v1/auth/refresh").cookie(first))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.accessToken").isNotEmpty())
 			.andReturn();
-		Cookie second = refreshCookie(rotated);
+		Cookie second = rotated.getResponse().getCookie(COOKIE);
+		assertThat(second).isNotNull();
 		assertThat(second.getValue()).isNotEqualTo(first.getValue());
 
 		// Replaying the old token is treated as theft: it fails and kills the newer token too.
@@ -116,7 +143,7 @@ class AuthFlowIntegrationTests {
 
 	@Test
 	void logoutRevokesSessionAndClearsCookie() throws Exception {
-		Cookie refresh = refreshCookie(register(uniqueEmail(), PASSWORD).andReturn());
+		Cookie refresh = this.fixtures.login(this.fixtures.platformAdmin()).refreshCookie();
 
 		this.mvc.perform(post("/api/v1/auth/logout").cookie(refresh))
 			.andExpect(status().isNoContent())
@@ -134,30 +161,15 @@ class AuthFlowIntegrationTests {
 			.andExpect(jsonPath("$.keys[0].d").doesNotExist());
 	}
 
-	private ResultActions register(String email, String password) throws Exception {
-		return this.mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-			.content("""
-					{"email":"%s","password":"%s","displayName":"Test User"}""".formatted(email, password)));
-	}
-
 	private ResultActions login(String email, String password) throws Exception {
 		return this.mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
 			.content("""
 					{"email":"%s","password":"%s"}""".formatted(email, password)));
 	}
 
-	private static String accessToken(MvcResult result) throws Exception {
-		return JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-	}
-
-	private static Cookie refreshCookie(MvcResult result) {
-		Cookie cookie = result.getResponse().getCookie(COOKIE);
-		assertThat(cookie).isNotNull();
-		return cookie;
-	}
-
-	private static String uniqueEmail() {
-		return "user-" + UUID.randomUUID() + "@example.com";
+	private static String jwtPayload(MvcResult result) throws Exception {
+		String token = JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
+		return new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]));
 	}
 
 }

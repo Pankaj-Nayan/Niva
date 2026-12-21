@@ -1,0 +1,15 @@
+/**
+ * AI receptionist: the backend side of the conversational receptionist. The conversation and
+ * language model run in the Python {@code ai-services}. This module exposes the restricted "tool"
+ * API those services call (look up departments and doctors, check availability, find or register
+ * a patient, book or cancel an appointment). It records conversations and every action taken, for
+ * audit and human handoff.
+ * <p>
+ * Owns: {@code receptionist_conversations}, {@code receptionist_actions} (tenant-owned). It never
+ * writes other modules' data directly. It goes through their APIs, so all business rules apply.
+ */
+@ApplicationModule(displayName = "AI Receptionist",
+		allowedDependencies = { "shared", "hospital", "department", "doctor", "patient", "appointment" })
+package com.niva.backend.receptionist;
+
+import org.springframework.modulith.ApplicationModule;

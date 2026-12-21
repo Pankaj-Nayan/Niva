@@ -1,6 +1,10 @@
 # Niva
 
-Niva is built as a **modular monolith** (Java / Spring Boot) with **independent Python FastAPI
+Niva is a **multi-tenant hospital platform** with an **AI receptionist**. It covers hospitals,
+departments, doctors, patients and appointments, and patients can book through a conversational
+assistant.
+
+It is built as a **modular monolith** (Java / Spring Boot) with **independent Python FastAPI
 services** for AI functionality and a **Next.js** frontend, all kept in this monorepo.
 
 | Directory | Contents | Status |
@@ -19,9 +23,9 @@ Prerequisites: JDK 25, Docker Desktop.
 # 1. Start MySQL (localhost:3307) and Redis (localhost:6379)
 docker compose -f infrastructure/docker-compose.yml up -d
 
-# 2. Run the backend (dev profile is the default)
+# 2. Run the backend (dev profile is the default). The first run creates your admin account.
 cd backend
-./mvnw spring-boot:run
+NIVA_BOOTSTRAP_ADMIN_EMAIL=admin@niva.local NIVA_BOOTSTRAP_ADMIN_PASSWORD='<your password>' ./mvnw spring-boot:run
 ```
 
 - API: <http://localhost:8080/api/v1>

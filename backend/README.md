@@ -1,20 +1,38 @@
 # Niva backend
 
 Spring Boot 4.2 · Java 25 · Maven · MySQL 8.4 · Redis 7.4 · Spring Modulith 2.2.
+Multi-tenant (one tenant = one hospital) modular monolith.
 Architecture: [`../docs/architecture.md`](../docs/architecture.md).
 
 ## Running locally
 
 ```bash
 docker compose -f ../infrastructure/docker-compose.yml up -d   # MySQL :3307, Redis :6379
+
+# First run only: the account you will log in with (there is no public sign-up)
+export NIVA_BOOTSTRAP_ADMIN_EMAIL=admin@niva.local
+export NIVA_BOOTSTRAP_ADMIN_PASSWORD='<choose a password, min 8 chars>'
+
 ./mvnw spring-boot:run                                          # dev profile by default, port 8080
 ```
 
-Swagger UI: <http://localhost:8080/swagger-ui/index.html>. Use **Authorize** with an `accessToken`
-from `POST /api/v1/auth/login`.
+Log in with `POST /api/v1/auth/login`, then use the `accessToken` with **Authorize** in Swagger UI
+(<http://localhost:8080/swagger-ui/index.html>). In the dev profile the JWT signing key is
+generated at startup, so tokens become invalid after every restart.
 
-In the dev profile the JWT signing key is generated at startup, so tokens become invalid after
-every restart.
+## Module structure
+
+```
+com.niva.backend
+├── shared/          open module: config, security, tenancy, web (errors)
+├── identity/        accounts, roles, JWT + refresh tokens           (implemented)
+├── hospital/        tenant registry                                 (entity + schema)
+├── department/ doctor/ patient/ appointment/ receptionist/ notification/   (declared)
+```
+
+Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
+(services, properties, jobs), `domain` (entities, repositories) are internal. Allowed
+dependencies are declared in each module's `package-info.java` and verified by `ModularityTests`.
 
 ## Tests
 
@@ -24,24 +42,31 @@ every restart.
 
 | Kind | Examples | Needs Docker |
 |---|---|---|
-| Unit | `JwtConfigTests` | No |
+| Unit | `JwtConfigTests`, `UserTests`, `TenantContextTests` | No |
 | Module boundaries | `ModularityTests` | No |
-| Integration (`@IntegrationTest`) | `AuthFlowIntegrationTests`, `RefreshTokenCleanupJobTests`, `OpenApiDocsIntegrationTests` | Yes (skipped locally without Docker; always run on CI) |
+| Integration (`@IntegrationTest`) | `AuthFlowIntegrationTests`, `TenantIsolationIntegrationTests`, `BootstrapAdminInitializerTests`, `RefreshTokenCleanupJobTests`, `OpenApiDocsIntegrationTests` | Yes (skipped locally without Docker; always run on CI) |
+
+Test support (`src/test/java/.../support`): `@IntegrationTest`, `TestFixtures` (create hospitals
+and accounts, log in), and a test-only tenant-owned `TenantProbe` entity, with its own migration in
+`src/test/resources/db/test-migration`, that exercises tenant isolation.
 
 ## Configuration
 
-All settings live in `src/main/resources/application.yml`, whose defaults are safe for production.
-`application-dev.yml` overrides them for local work. Environment variables:
+Profiles: base `application.yml` (production-safe defaults), `dev` (default, local),
+`test`, and `prod` (`SPRING_PROFILES_ACTIVE=prod`: JSON logs, proxy header handling).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | `dev` | Set to `prod` (or leave empty and override) in deployed environments |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Use `prod` in deployed environments |
 | `NIVA_DB_URL` | `jdbc:mysql://localhost:3306/niva?...` (dev: port 3307) | JDBC URL |
 | `NIVA_DB_USERNAME` / `NIVA_DB_PASSWORD` | `niva` / *(empty; dev: `niva`)* | Database credentials |
+| `NIVA_DB_POOL_SIZE` | `10` | Hikari maximum pool size |
 | `NIVA_REDIS_HOST` / `NIVA_REDIS_PORT` | `localhost` / `6379` | Redis; set `SPRING_DATA_REDIS_PASSWORD` if needed |
 | `NIVA_JWT_PRIVATE_KEY_LOCATION` | — | PKCS#8 PEM private key, e.g. `file:/run/secrets/jwt-private.pem` (**required outside dev/test**) |
 | `NIVA_JWT_PUBLIC_KEY_LOCATION` | — | Matching X.509 PEM public key |
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
+| `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup if it doesn't exist (idempotent) |
+| `NIVA_FORWARD_HEADERS_STRATEGY` | `none` (prod) | `framework` only behind a trusted proxy that overwrites `X-Forwarded-For` |
 
 Generate a production key pair:
 
@@ -52,31 +77,34 @@ openssl rsa -in jwt-private.pem -pubout -out jwt-public.pem
 
 Keep the private key out of the repository (`*.pem` is git-ignored) and in a secret store.
 
-Application settings (`niva.*`): token lifetimes and the refresh cookie (`niva.identity.*`),
-login throttling (`niva.identity.login-attempts.*`), JWT issuer and audience
-(`niva.security.jwt.*`), and scheduling (`niva.scheduling.enabled`).
+Application settings (`niva.*`): token lifetimes, refresh cookie and login throttling
+(`niva.identity.*`), JWT issuer and audience (`niva.security.jwt.*`), and scheduling
+(`niva.scheduling.enabled`).
 
 ## Code conventions
 
-- One package per business module under `com.niva.backend`, with internal `domain`,
-  `application` and `web` sub-packages. Modules talk to each other only through their base
-  package or through events.
-- Request and response DTOs are Java `record`s with Bean Validation annotations. Entities stay
-  inside their module.
-- Business errors extend `shared.web.ApiException` and are rendered as RFC 9457 problem details.
-- Schema changes are Flyway migrations: `V<n>__<module>_<description>.sql`.
-- Every endpoint carries springdoc `@Tag` and `@Operation` annotations. Public endpoints add an
-  empty `@SecurityRequirements`.
-- Inject `java.time.Clock` instead of calling `Instant.now()` in business logic.
+- **Tenant-owned entities** declare
+  `@TenantId @Column(name = "hospital_id", updatable = false) UUID hospitalId` and never filter
+  by hospital manually. Hibernate stamps the value when the insert is flushed. Background code
+  binds a tenant with `TenantContext.runAs(...)`. Avoid native SQL on tenant tables.
+- **Authorization**: `@PreAuthorize("hasRole('...')")` with roles from `shared.security.Role`.
+- **DTOs** are Java `record`s with Bean Validation annotations. Entities never leave their module.
+- **Errors**: business errors extend `shared.web.ApiException` and are rendered as RFC 9457
+  problem details.
+- **Migrations**: `V<n>__<module>_<description>.sql`. Never edit a merged migration.
+- **API docs**: every endpoint has `@Tag` and `@Operation`; public endpoints add an empty
+  `@SecurityRequirements`.
+- **Time**: inject `java.time.Clock` instead of calling `Instant.now()` in business logic.
+- **Logging**: never log credentials, tokens or patient data.
 
 ## Endpoints (v1)
 
 | Method | Path | Auth |
 |---|---|---|
-| POST | `/api/v1/auth/register` | Public |
 | POST | `/api/v1/auth/login` | Public |
 | POST | `/api/v1/auth/refresh` | Refresh cookie |
 | POST | `/api/v1/auth/logout` | Refresh cookie |
 | GET | `/api/v1/users/me` | Bearer |
 | GET | `/.well-known/jwks.json` | Public |
-| GET | `/actuator/health`, `/actuator/info` | Public |
+| GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
+| * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |

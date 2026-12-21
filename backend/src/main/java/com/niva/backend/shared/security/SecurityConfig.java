@@ -2,26 +2,50 @@ package com.niva.backend.shared.security;
 
 import java.util.List;
 
+import com.niva.backend.shared.tenancy.TenantContextFilter;
+import com.niva.backend.shared.web.ProblemResponses;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+/**
+ * Stateless bearer-token security for the whole API.
+ * <ul>
+ * <li>URL rules below cover only coarse access (public vs authenticated). Role checks belong on
+ * application services or controllers with {@code @PreAuthorize}.</li>
+ * <li>Tenant isolation: {@link TenantContextFilter} binds the caller's hospital for the request.
+ * Hibernate then filters all tenant-owned data by it.</li>
+ * <li>{@code /internal/**} is reserved for service-to-service calls (AI services) and is closed
+ * until service authentication is implemented.</li>
+ * </ul>
+ */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 class SecurityConfig {
+
+	private static final String[] PUBLIC_AUTH_ENDPOINTS = { "/api/v1/auth/login", "/api/v1/auth/refresh",
+			"/api/v1/auth/logout" };
 
 	@Bean
 	SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, NivaSecurityProperties properties,
-			JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+			JwtAuthenticationConverter jwtAuthenticationConverter, ProblemResponses problems) throws Exception {
+		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
+		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
 		http.csrf(csrf -> csrf.disable()) // stateless bearer tokens; refresh cookie is SameSite=Strict
 			.cors(cors -> {
 			})
@@ -31,20 +55,25 @@ class SecurityConfig {
 			.logout(logout -> logout.disable())
 			.requestCache(cache -> cache.disable())
 			.authorizeHttpRequests(auth -> {
-				auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-						"/api/v1/auth/refresh", "/api/v1/auth/logout")
+				auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
 					.permitAll()
 					.requestMatchers(HttpMethod.GET, "/.well-known/jwks.json")
 					.permitAll()
 					.requestMatchers("/actuator/health/**", "/actuator/info", "/error")
-					.permitAll();
+					.permitAll()
+					.requestMatchers("/internal/**")
+					.denyAll();
 				if (properties.publicApiDocs()) {
 					auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
 				}
 				auth.anyRequest().authenticated();
 			})
-			.oauth2ResourceServer(
-					oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+				.authenticationEntryPoint(entryPoint)
+				.accessDeniedHandler(accessDeniedHandler))
+			.exceptionHandling(
+					exceptions -> exceptions.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
+			.addFilterAfter(new TenantContextFilter(problems), BearerTokenAuthenticationFilter.class);
 		return http.build();
 	}
 

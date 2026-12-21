@@ -3,6 +3,7 @@ package com.niva.backend.identity.domain;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.niva.backend.shared.security.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,6 +18,11 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/**
+ * A login account. Deliberately not tenant-filtered ({@code @TenantId}): login resolves accounts
+ * by email before any tenant is known. {@code hospitalId} is enforced here instead: required for
+ * tenant roles, and forbidden for platform admins.
+ */
 @Entity
 @Table(name = "identity_users")
 @Getter
@@ -25,6 +31,9 @@ public class User {
 
 	@Id
 	private UUID id;
+
+	@Column(name = "hospital_id", updatable = false)
+	private UUID hospitalId;
 
 	@Column(nullable = false, length = 320)
 	private String email;
@@ -54,13 +63,21 @@ public class User {
 	@Version
 	private Long version;
 
-	public static User register(String normalizedEmail, String passwordHash, String displayName, Instant now) {
+	public static User create(String normalizedEmail, String passwordHash, String displayName, Role role,
+			UUID hospitalId, Instant now) {
+		if (role.isTenantScoped() && hospitalId == null) {
+			throw new IllegalArgumentException("Role " + role + " requires a hospital");
+		}
+		if (!role.isTenantScoped() && hospitalId != null) {
+			throw new IllegalArgumentException("Role " + role + " must not belong to a hospital");
+		}
 		User user = new User();
 		user.id = UUID.randomUUID();
+		user.hospitalId = hospitalId;
 		user.email = normalizedEmail;
 		user.passwordHash = passwordHash;
 		user.displayName = displayName;
-		user.role = Role.USER;
+		user.role = role;
 		user.status = UserStatus.ACTIVE;
 		user.createdAt = now;
 		user.updatedAt = now;

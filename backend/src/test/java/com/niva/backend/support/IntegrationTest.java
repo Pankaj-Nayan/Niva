@@ -23,7 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, TestFixtures.class })
 @EnabledIf(value = "com.niva.backend.support.DockerAvailability#isAvailable",
 		disabledReason = "Docker is not available")
 public @interface IntegrationTest {

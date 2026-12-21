@@ -2,7 +2,7 @@ package com.niva.backend.identity.web;
 
 import java.util.UUID;
 
-import com.niva.backend.identity.application.UserService;
+import com.niva.backend.identity.application.UserAccountService;
 import com.niva.backend.identity.web.AuthDtos.UserResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,16 +19,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Users")
 class UserController {
 
-	private final UserService userService;
+	private final UserAccountService accounts;
 
-	UserController(UserService userService) {
-		this.userService = userService;
+	UserController(UserAccountService accounts) {
+		this.accounts = accounts;
 	}
 
 	@Operation(summary = "Get the authenticated user's profile")
 	@GetMapping("/me")
 	UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-		return UserResponse.from(this.userService.getById(UUID.fromString(jwt.getSubject())));
+		return UserResponse.from(this.accounts.getById(UUID.fromString(jwt.getSubject())));
 	}
 
 }

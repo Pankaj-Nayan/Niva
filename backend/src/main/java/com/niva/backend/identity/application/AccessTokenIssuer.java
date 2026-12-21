@@ -38,17 +38,19 @@ class AccessTokenIssuer {
 	IssuedAccessToken issue(User user) {
 		Instant now = this.clock.instant();
 		Instant expiresAt = now.plus(this.identityProperties.accessTokenTtl());
-		JwtClaimsSet claims = JwtClaimsSet.builder()
+		JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
 			.issuer(this.jwtProperties.issuer())
 			.audience(List.of(this.jwtProperties.audience()))
 			.subject(user.getId().toString())
 			.issuedAt(now)
 			.expiresAt(expiresAt)
 			.id(UUID.randomUUID().toString())
-			.claim(JwtClaims.ROLES, List.of(user.getRole().name()))
-			.build();
+			.claim(JwtClaims.ROLES, List.of(user.getRole().name()));
+		if (user.getHospitalId() != null) {
+			claims.claim(JwtClaims.HOSPITAL_ID, user.getHospitalId().toString());
+		}
 		JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
-		String token = this.encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+		String token = this.encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
 		return new IssuedAccessToken(token, expiresAt);
 	}
 

@@ -1,204 +1,419 @@
 # Niva architecture
 
-Status: living document. Last updated 2026-12-21.
-Decisions and their rationale are recorded as [ADRs](adr/README.md); this document describes the
-resulting system.
+Status: living document, Phase 1 (architecture and backend foundation). Last updated 2026-12-21.
+The decisions behind this design are recorded as [ADRs](adr/README.md).
+
+Niva is a **multi-tenant hospital platform**. Each hospital (tenant) manages its departments,
+doctors, patients and appointments. An **AI receptionist** talks to patients and books
+appointments on the hospital's behalf.
 
 ## 1. System overview
 
 ```mermaid
 flowchart LR
-    browser["Browser"] --> fe["Next.js frontend"]
-    fe -->|"REST + Bearer JWT<br/>refresh cookie"| be["Backend<br/>Spring Boot modular monolith"]
-    be -->|"REST + forwarded JWT"| ai["AI services<br/>Python FastAPI"]
-    ai -.->|"GET /.well-known/jwks.json<br/>(verify JWTs locally)"| be
+    staff["Hospital staff<br/>(browser)"] --> fe["Next.js frontend"]
+    patient["Patient<br/>(phone / chat)"] --> chan["Channel provider<br/>(telephony / messaging)"]
+    chan --> ai["AI services<br/>Python FastAPI<br/>(AI receptionist)"]
+    fe -->|"REST /api/v1<br/>user JWT"| be["Backend<br/>Spring Boot modular monolith"]
+    ai -->|"REST /internal/v1<br/>service JWT"| be
+    be -.->|"REST, backend JWT"| ai
+    ai -.->|"JWKS"| be
     be --> mysql[("MySQL 8.4")]
     be --> redis[("Redis 7.4")]
+    be --> notif["Notification providers<br/>(SMS / e-mail / WhatsApp)"]
 ```
 
 | Component | Responsibility | Tech |
 |---|---|---|
-| Frontend | UI, session handling in the browser | Next.js |
-| Backend | System of record: users, auth, business modules, public REST API | Java 25, Spring Boot 4.2, Spring Modulith |
-| AI services | Model inference / AI workflows, each an independent deployable | Python, FastAPI |
-| MySQL | Primary relational store, owned by the backend | MySQL 8.4, Flyway |
-| Redis | Ephemeral state: throttling counters, caching | Redis 7.4 |
+| Frontend | Staff and admin UI | Next.js |
+| Backend | **System of record.** Tenants, users, departments, doctors, patients, appointments; all business rules; public and internal REST APIs | Java 25, Spring Boot 4.2, Spring Modulith 2.2 |
+| AI services | Conversation handling, language understanding, LLM calls. Each service deploys independently | Python, FastAPI |
+| MySQL | All persistent business data, owned by the backend | MySQL 8.4, Flyway |
+| Redis | Ephemeral data: login throttling, later caching and rate limits | Redis 7.4 |
 
 Principles:
 
-- **The backend is the system of record.** AI services never access the backend database; they
-  receive what they need in requests and keep their own storage if they need any.
-- **One identity provider.** The backend issues all JWTs. Every other component verifies them
-  with the backend's public key (JWKS) and never needs a shared secret.
-- **Modules before microservices.** Business capabilities start as modules inside the monolith.
-  A module is extracted into a service only when there is a concrete scaling or ownership need.
+1. **The backend is the only writer of business data.** AI services act only through backend
+   APIs, so every booking passes the same validation, tenant checks and audit as a staff booking.
+2. **Tenant isolation by default.** Tenant-owned data is filtered by hospital automatically, and
+   access fails closed when no tenant is known.
+3. **One token issuer.** The backend issues every JWT. Other components verify them with its
+   public key.
+4. **Modules before microservices.** Business capabilities are modules inside one deployable,
+   with boundaries enforced at build time.
 
 ## 2. Repository layout
 
 ```
 Niva/
 ├── backend/          Spring Boot modular monolith
-├── ai-services/      FastAPI services (one sub-directory per service)
+├── ai-services/      FastAPI services, one sub-directory each (first: AI receptionist)
 ├── frontend/         Next.js app
 ├── infrastructure/   docker-compose for local development (deployment config later)
 ├── docs/             this document + ADRs
 └── .github/          CI workflows
 ```
 
-## 3. Backend
+## 3. Backend modules
 
-### 3.1 Module structure
+Each direct sub-package of `com.niva.backend` is a Spring Modulith application module. Its
+`package-info.java` declares the module and its `allowedDependencies`. `ModularityTests` verifies
+them on every build.
 
-Packages are organised **by module (business capability)**, not by technical layer. Each direct
-sub-package of `com.niva.backend` is a Spring Modulith application module.
+| Module (package) | Responsibility | Owns (tables) | May depend on | Status |
+|---|---|---|---|---|
+| `shared` (open) | Cross-cutting infrastructure: security, tenancy, error handling, config | none | none | Implemented |
+| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens` | shared | Implemented |
+| `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Entity + schema |
+| `department` | Clinical departments of a hospital | `departments` | shared | Declared |
+| `doctor` | Doctor profiles, department membership, weekly availability | `doctors`, `doctor_schedules` | shared, department | Declared |
+| `patient` | Patient records (demographics, contacts, MRN) | `patients` | shared | Declared |
+| `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Declared |
+| `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
+| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, appointment, patient | Declared |
 
+"Declared" means the module, its responsibility and its dependency rules are in place. Its
+entities, endpoints and migrations are built together with its feature, from the specified
+requirements. The planned schema is in §4.
+
+```mermaid
+flowchart BT
+    identity --> shared
+    hospital --> shared
+    department --> shared
+    patient --> shared
+    doctor --> department
+    appointment --> hospital & department & doctor & patient
+    receptionist --> appointment & doctor & department & patient & hospital
+    notification --> appointment & patient
 ```
-com.niva.backend
-├── NivaBackendApplication
-├── shared/                 OPEN module: cross-cutting infrastructure only, no business logic
-│   ├── config/             clock, OpenAPI, scheduling
-│   ├── security/           security filter chain, JWT keys/encoder/decoder, CORS
-│   └── web/                ApiException + global problem-details error handling
-└── identity/               user accounts, credentials, JWT/refresh-token lifecycle
-    ├── domain/             entities, enums, Spring Data repositories
-    ├── application/        use-case services, token issuing, throttling, jobs
-    └── web/                REST controllers and request/response records
+
+### 3.1 Inside a module
+
+| Sub-package | Contains | Visibility |
+|---|---|---|
+| *(base)* | The module's API for other modules: facade services, DTOs, domain events | Public |
+| `web` | REST controllers, request/response records (DTOs) | Internal |
+| `application` | Use-case services (transactions, authorization), configuration properties, jobs | Internal |
+| `domain` | JPA entities, enums, Spring Data repositories | Internal |
+
+Rules, enforced or by convention:
+
+1. Other modules may use only a module's **base package**. Sub-packages are internal (enforced).
+2. Dependencies only along `allowedDependencies`, with no cycles (enforced).
+3. No JPA associations across modules: reference by ID (`doctorId`), resolve through the API.
+4. A module that only needs to *react* to another module uses **domain events**
+   (`ApplicationEventPublisher` plus `@ApplicationModuleListener`), not a direct call. Example:
+   notification reacts to `AppointmentBooked`.
+5. `shared` holds no business logic and depends on no business module.
+
+## 4. Data model
+
+All tables use `BINARY(16)` UUID keys generated by the application, `DATETIME(6)` UTC timestamps
+and an optimistic-lock `version`. Tables are owned by one module and prefixed where ambiguous.
+Every tenant-owned table carries `hospital_id`.
+
+```mermaid
+erDiagram
+    hospitals ||--o{ identity_users : "employs (null for platform admins)"
+    identity_users ||--o{ identity_refresh_tokens : has
+    hospitals ||--o{ departments : has
+    hospitals ||--o{ doctors : employs
+    departments ||--o{ doctors : groups
+    identity_users |o--o| doctors : "login for (optional)"
+    doctors ||--o{ doctor_schedules : "available in"
+    hospitals ||--o{ patients : registers
+    patients ||--o{ appointments : books
+    doctors ||--o{ appointments : attends
+    departments ||--o{ appointments : "for"
+    hospitals ||--o{ receptionist_conversations : handles
+    patients |o--o{ receptionist_conversations : "identified in"
+    receptionist_conversations ||--o{ receptionist_actions : records
+    receptionist_actions |o--o| appointments : "created/changed"
+    appointments ||--o{ notifications : triggers
 ```
 
-New business modules follow the same `domain / application / web` shape.
+| Table | Key columns | Notes |
+|---|---|---|
+| `hospitals` ✅ | `code` (unique), `name`, `status` (ACTIVE/SUSPENDED), `time_zone` | Tenant root; not tenant-filtered |
+| `identity_users` ✅ | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
+| `identity_refresh_tokens` ✅ | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
+| `departments` | `hospital_id`, `code` (unique per hospital), `name`, `active` | |
+| `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `registration_number` (unique per hospital), `slot_minutes`, `active` | |
+| `doctor_schedules` | `hospital_id`, `doctor_id`, `day_of_week`, `start_time`, `end_time` | Weekly recurring availability in the hospital's time zone |
+| `patients` | `hospital_id`, `mrn` (unique per hospital), `full_name`, `date_of_birth`, `phone`, `email` | Sensitive personal and health data |
+| `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status`, `source` (STAFF/AI_RECEPTIONIST), `idempotency_key` | Double-booking prevented in the service, under a lock on the doctor's slot |
+| `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
+| `receptionist_actions` | `hospital_id`, `conversation_id`, `tool`, `request_summary`, `outcome`, `appointment_id` (nullable) | Audit trail of everything the AI did |
+| `notifications` | `hospital_id`, `recipient_ref`, `channel`, `template`, `status`, `attempts`, `sent_at`, `last_error` | Outbox and delivery log |
 
-Rules, enforced by `ModularityTests` (`ApplicationModules.verify()`) on every build:
+✅ = implemented in Phase 1. The others are the planned design. Columns are finalised when each
+feature is specified.
 
-1. A module may use another module only through that module's **base package** (its API).
-   Sub-packages (`domain`, `application`, `web`, ...) are internal.
-2. No dependency cycles between modules.
-3. `shared` may be used by every module and must not depend on any business module.
-4. No JPA associations across modules; reference other modules' data by ID only.
-5. Prefer domain events (`ApplicationEventPublisher`, Spring Modulith) over direct calls when a
-   module only needs to *react* to something that happened in another module.
+**Cross-tenant integrity at database level.** Planned tenant tables reference each other with
+*composite* foreign keys that include the tenant, for example
+`appointments (hospital_id, doctor_id) → doctors (hospital_id, id)`, backed by a unique key on
+`(hospital_id, id)`. An appointment can then never point at another hospital's doctor, even
+through a bug.
 
-The caller's identity reaches every module through the verified JWT: `sub` is the user's UUID
-and `roles` holds their roles. Modules do not call into `identity` to find out who the caller is.
+**Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
+migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).
 
-### 3.2 Persistence
+## 5. Multi-tenant isolation
 
-- **MySQL 8.4**, schema managed only by **Flyway** (`src/main/resources/db/migration`).
-  Hibernate runs with `ddl-auto=validate`, so startup fails if entities and schema drift apart.
-- Migration naming: `V<n>__<module>_<description>.sql`, one global sequence.
-  Never edit a migration after it is merged; add a new one.
-- Table names are prefixed with the owning module (`identity_users`, `identity_refresh_tokens`).
-- Primary keys are UUIDs generated in the application, stored as `BINARY(16)`.
-- Timestamps are `Instant`, stored as `DATETIME(6)` in UTC.
-- `spring.jpa.open-in-view=false`: all data loading happens inside application services.
+Decision: [ADR-0007](adr/0007-multi-tenancy-shared-schema.md). Model: shared database, shared
+schema, `hospital_id` discriminator column.
 
-### 3.3 Redis
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Security filter chain
+    participant T as TenantContextFilter
+    participant M as Module service
+    participant H as Hibernate
+    C->>S: request + Bearer JWT (hospital_id, roles)
+    S->>S: verify signature, iss, aud, exp
+    S->>T: authenticated JWT
+    T->>T: bind TenantContext (ScopedValue) = hospital_id<br/>(PLATFORM_ADMIN → platform scope)
+    T->>M: continue request inside scope
+    M->>H: repository query
+    H->>H: CurrentTenantIdentifierResolver → hospital_id<br/>adds "where hospital_id = ?" to every @TenantId entity,<br/>stamps hospital_id on insert
+```
 
-Used only for ephemeral data that can be lost without breaking correctness. Currently: failed-login
-counters (`identity:login-failures:*`). Key names are prefixed with the owning module. If Redis is
-unavailable, login throttling fails open and logs a warning.
+How it is enforced, in layers:
 
-## 4. Authentication and authorization
+1. **Token.** Every tenant user's access token carries `hospital_id`. A token with a tenant role
+   but no valid `hospital_id` is rejected with 403 before any controller runs.
+2. **Request scope.** `TenantContextFilter` binds `TenantContext` (a Java 25 `ScopedValue`, so it
+   cannot leak to the next request on the same thread) for exactly the duration of the request.
+3. **Persistence.** Tenant-owned entities mark their `hospital_id` field with Hibernate
+   `@TenantId`. Hibernate then adds the tenant predicate to *every* query, including JPQL and
+   derived queries, and sets the value on insert. Module code never filters by tenant by hand.
+4. **Fail closed.** With no scope bound (for example a background job that forgot to bind one),
+   the resolver returns a sentinel that matches no rows, so tenant data is invisible rather than
+   exposed.
+5. **Platform scope.** `PLATFORM_ADMIN` requests run as Hibernate's *root* tenant (no filter).
+   This is reserved for platform administration endpoints.
+6. **Database.** FKs to `hospitals`, plus composite tenant FKs between tenant tables (§4).
 
-Decision: [ADR-0003](adr/0003-self-issued-jwt-authentication.md).
+Rules for module code:
+
+- Tenant-owned entity: `@TenantId @Column(name = "hospital_id", updatable = false) UUID hospitalId`.
+  The value is stamped when the insert is flushed.
+- Background work (jobs, async listeners) must run inside
+  `TenantContext.runAs(TenantScope.hospital(id), ...)`, iterating hospitals explicitly.
+- Native SQL bypasses Hibernate's filter. Avoid it for tenant tables, or add the `hospital_id`
+  predicate yourself and get the query reviewed.
+- Tested by `TenantIsolationIntegrationTests`: two hospitals see only their own rows, the
+  platform scope sees all, unscoped access sees none, and bad tokens are rejected.
+
+## 6. Authentication and authorization
+
+Decisions: [ADR-0003](adr/0003-self-issued-jwt-authentication.md),
+[ADR-0008](adr/0008-account-provisioning-no-self-registration.md).
+
+### 6.1 Authentication (users)
 
 | | Access token | Refresh token |
 |---|---|---|
-| Format | JWT signed with RS256 | Opaque 256-bit random value |
-| Lifetime | 15 minutes | 14 days, rotated on every use |
-| Client storage | Memory; sent as `Authorization: Bearer` | `HttpOnly; Secure; SameSite=Strict` cookie, path `/api/v1/auth` |
-| Server storage | None (stateless) | SHA-256 hash in `identity_refresh_tokens` |
-| Claims | `iss`, `aud`, `sub` (user id), `iat`, `exp`, `jti`, `roles` | n/a |
+| Format | JWT, RS256 | Opaque 256-bit random value |
+| Lifetime | 15 min | 14 days, rotated on every use |
+| Client storage | Memory; `Authorization: Bearer` | `HttpOnly; Secure; SameSite=Strict` cookie, path `/api/v1/auth` |
+| Server storage | None | SHA-256 hash, `identity_refresh_tokens` |
+| Claims | `iss`, `aud`, `sub` (user id), `iat`, `exp`, `jti`, `roles`, `hospital_id` (tenant users) | n/a |
 
 ```mermaid
 sequenceDiagram
     participant C as Client
     participant B as Backend
     C->>B: POST /api/v1/auth/login {email, password}
-    B-->>C: 200 {accessToken} + Set-Cookie niva_refresh
+    B-->>C: 200 {accessToken, user} + Set-Cookie niva_refresh
     C->>B: GET /api/v1/... Authorization: Bearer <access>
-    B-->>C: 200
+    B-->>C: 200 (scoped to the user's hospital)
     Note over C,B: access token expires
     C->>B: POST /api/v1/auth/refresh (cookie)
-    B-->>C: 200 {new accessToken} + new cookie (old token revoked)
+    B-->>C: 200 {new accessToken} + new cookie (previous one revoked)
+    C->>B: POST /api/v1/auth/logout (cookie)
+    B-->>C: 204 (session revoked, cookie cleared)
 ```
 
-- **Rotation and reuse detection.** Each login starts a token *family* (one session). Refreshing
-  revokes the presented token and issues the next one in the same family. Presenting an
-  already-revoked token revokes the whole family, so a stolen token stops working for both sides.
-- **Throttling.** After 5 failed logins per email or 20 per client IP within 15 minutes, login
-  returns `429`.
-- **Passwords** are hashed with BCrypt through Spring Security's `DelegatingPasswordEncoder`.
-  Passwords longer than 72 bytes are rejected.
-- **Keys.** Production loads a PEM key pair from `NIVA_JWT_PRIVATE_KEY_LOCATION` /
-  `NIVA_JWT_PUBLIC_KEY_LOCATION` and refuses to start without one. Dev and test generate a
-  throwaway key at startup. The `kid` is the key's RFC 7638 thumbprint, which allows key rotation
-  later.
-- **Authorization.** `ROLE_*` authorities come from the `roles` claim. Everything outside the
-  public auth, JWKS, health and (dev-only) API-docs endpoints requires authentication.
-- **CSRF.** Disabled: the API is stateless and bearer-authenticated. The only cookie is
-  `SameSite=Strict` and scoped to the auth endpoints.
+- **Rotation and reuse detection.** Each login creates a token family (one session). Presenting
+  an already-rotated refresh token revokes the whole family.
+- **Throttling.** 5 failed logins per email or 20 per IP in 15 minutes returns 429 (Redis).
+- **Passwords.** BCrypt via `DelegatingPasswordEncoder`; 8 characters to 72 bytes.
+- **Provisioning.** No public sign-up ([ADR-0008](adr/0008-account-provisioning-no-self-registration.md)).
+  The first `PLATFORM_ADMIN` is created at startup from `NIVA_BOOTSTRAP_ADMIN_EMAIL` and
+  `NIVA_BOOTSTRAP_ADMIN_PASSWORD`. Later accounts are created by administrators, a workflow to be
+  specified.
+- **Keys.** Production loads a PEM key pair (`NIVA_JWT_*_KEY_LOCATION`) and refuses to start
+  without one. Dev and test use a throwaway key. `kid` is the key's RFC 7638 thumbprint.
 
-## 5. Backend ↔ AI services
+### 6.2 Authorization
 
-Decision: [ADR-0006](adr/0006-python-fastapi-ai-services.md).
+Role-based, always within the tenant boundary of §5.
 
-- Calls go over synchronous REST/JSON using Spring's `RestClient`
-  (`spring-boot-starter-restclient`), with explicit connect and read timeouts per service. Base
-  URLs are configured as `niva.ai.<service>.base-url`.
-- **User-initiated calls** forward the user's access token. The AI service verifies it against the
-  backend's JWKS (`iss=niva-backend`, `aud=niva-api`) and uses `sub` as the user id.
-- **Background calls** (not yet implemented) will use a short-lived token the backend issues for
-  itself, with `aud=niva-ai`, so AI services can tell system calls from user calls.
-- AI services are stateless with respect to backend data and never call the backend database.
-- The client code lives in the backend module that owns the feature, behind an interface, so
-  business logic never depends on HTTP details.
-
-## 6. API conventions
-
-- Base path `/api/v1`. Breaking changes require a new version.
-- JSON with camelCase field names. IDs are UUID strings; timestamps are ISO-8601 in UTC.
-- Errors use RFC 9457 **problem details** (`application/problem+json`): `status`, `title`,
-  `detail`, plus `errors` (field → message) on validation failures.
-- Validation uses Jakarta Bean Validation on request records. Business errors extend
-  `shared.web.ApiException`, which carries its HTTP status.
-- OpenAPI is generated by springdoc. Swagger UI is enabled in the dev profile only. Public
-  operations are marked with an empty `@SecurityRequirements`.
-
-## 7. Configuration and environments
-
-| Profile | Purpose | Notes |
+| Role | Scope | Intended capabilities |
 |---|---|---|
-| *(base)* `application.yml` | Production-safe defaults | No secrets; everything sensitive comes from env vars |
-| `dev` (default) | Local development | Docker Compose ports, ephemeral JWT key, Swagger on, non-`Secure` cookie |
-| `test` | Automated tests | Testcontainers MySQL/Redis, ephemeral key, scheduling off |
+| `PLATFORM_ADMIN` | All hospitals (root) | Onboard, suspend and configure hospitals; create hospital admins |
+| `HOSPITAL_ADMIN` | Own hospital | Departments, doctors, staff accounts, hospital settings |
+| `DOCTOR` | Own hospital | Own schedule, own appointments, relevant patient records |
+| `RECEPTIONIST` | Own hospital | Patients, appointments, AI-receptionist handoffs |
 
-Environment variables are prefixed with `NIVA_` to avoid clashing with other software on the
-same machine. The full list is in [`backend/README.md`](../backend/README.md#configuration).
+- The `roles` claim becomes `ROLE_*` authorities. Endpoints and services declare requirements
+  with `@PreAuthorize("hasRole('HOSPITAL_ADMIN')")` (method security is enabled).
+- URL rules only distinguish public, authenticated and `/internal/**` (closed until service
+  authentication is implemented).
+- Patients are records, not users. Patient self-service login is out of scope until specified.
+- 401 and 403 responses from the filter chain and from method security are RFC 9457 problem
+  details. 401 also carries the RFC 6750 `WWW-Authenticate: Bearer` challenge.
 
-## 8. Testing strategy
+## 7. Java ↔ Python communication
 
-Decision: [ADR-0005](adr/0005-testcontainers-integration-tests.md).
+Decision: [ADR-0009](adr/0009-service-to-service-authentication.md),
+[ADR-0006](adr/0006-python-fastapi-ai-services.md).
 
-- **Unit tests** for pure logic (for example JWT signing and validation). No Spring context.
-- **Module-boundary test**: `ModularityTests` checks the Spring Modulith rules.
-- **Integration tests** (`@IntegrationTest`) run the full application against real MySQL and
-  Redis containers through MockMvc. They are skipped locally when Docker is not running, and
-  always run on CI (`CI=true`).
-- CI runs `./mvnw verify` on every push and pull request touching `backend/`.
+| Direction | Purpose | Endpoint space | Authentication |
+|---|---|---|---|
+| AI service → backend | The AI receptionist uses backend "tools": look up doctors, check slots, book | `/internal/v1/receptionist/...` | **Service JWT** signed by the AI service with *its own* private key; the backend verifies it with the service's registered public key |
+| Backend → AI service | Synchronous AI features started by staff (for example summarise a conversation) | Service-defined `/v1/...` | User-initiated: forward the user's access token. System calls: a short-lived backend JWT with `aud=niva-ai` |
 
-## 9. Operations
+Service JWT (AI → backend), modelled on the OAuth2 `private_key_jwt` client assertion:
 
-- Actuator exposes `health` (with liveness/readiness probes) and `info`. Details are hidden.
-- Virtual threads are enabled, which suits the blocking I/O of JDBC and outbound REST calls.
-- Scheduled jobs must be idempotent because every instance runs them. Current job: nightly purge
-  of expired refresh tokens (03:30 UTC).
-- Behind a reverse proxy, set `server.forward-headers-strategy` so login throttling sees the real
-  client IP. Only do this when the proxy is trusted to overwrite `X-Forwarded-For`.
+- Header `alg=RS256` (or `ES256`), `kid` of the service key.
+- Claims: `iss` = service id (for example `ai-receptionist`), `aud=niva-backend-internal`,
+  `hospital_id` (the tenant the conversation belongs to), `exp` at most 60 s after `iat`,
+  a unique `jti`, and `scope` (for example `receptionist.tools`).
+- The backend keeps a registry of allowed services, mapping each to its public key or JWKS URL and
+  its permitted scopes. Internal requests get the tenant scope from `hospital_id`, exactly like
+  user requests, and are authorised by scope.
+- No shared secrets. A leaked AI service key can only call that service's scoped tools for the
+  hospital it names, and it can be revoked independently.
 
-## 10. Open items
+Transport rules: JSON over HTTPS; explicit connect and read timeouts on every call (Spring
+`RestClient`); retries only for idempotent operations; booking calls carry an `Idempotency-Key`;
+errors are problem details in both directions; each API is versioned (`/v1`).
 
-- Business modules beyond `identity`: to be defined by the product requirements.
-- First AI service and its API contract.
-- Service tokens for backend → AI background calls.
-- Frontend scaffold (Next.js) and its authentication integration.
-- Deployment target, production infrastructure and secret management.
+## 8. AI receptionist workflow
+
+Decision: [ADR-0010](adr/0010-ai-receptionist-tool-based-integration.md).
+
+The conversation loop (speech or text, intent, dialogue state, LLM) lives in the Python
+`ai-receptionist` service. Every fact it states and every action it takes goes through the
+backend's receptionist tool API. The LLM never sees the database and never writes data.
+
+```mermaid
+sequenceDiagram
+    actor P as Patient
+    participant CH as Channel provider
+    participant AI as ai-receptionist (FastAPI)
+    participant BE as Backend /internal/v1/receptionist
+    participant AP as appointment module
+    participant N as notification module
+    P->>CH: call / message
+    CH->>AI: webhook (hospital resolved from the dialled number / channel)
+    AI->>BE: start conversation (service JWT, hospital_id)
+    BE-->>AI: conversationId, hospital info (name, hours, departments)
+    loop dialogue
+        P->>AI: "I need a cardiologist next Tuesday"
+        AI->>AI: LLM: intent + slots
+        AI->>BE: tool: find doctors (department, date)
+        BE-->>AI: doctors + free slots
+        AI->>P: offers slots
+    end
+    P->>AI: confirms slot, gives name + phone
+    AI->>BE: tool: find-or-create patient (phone, name)
+    AI->>BE: tool: book appointment (Idempotency-Key)
+    BE->>AP: book (validates availability, locks slot)
+    AP-->>BE: AppointmentBooked event
+    BE-->>AI: confirmation
+    AI->>P: confirmation read back
+    AP--)N: AppointmentBooked → SMS/WhatsApp confirmation
+    AI->>BE: end conversation (summary, outcome)
+```
+
+Guardrails:
+
+- **Backend authority.** Slot availability, double-booking prevention, patient matching and all
+  validation are enforced in the backend modules, never trusted from the AI.
+- **Least privilege.** The receptionist scope allows only the listed tools, within one hospital.
+  There are no generic CRUD endpoints.
+- **Audit.** Every tool call is recorded in `receptionist_actions` with its outcome, linked to
+  the conversation.
+- **Human handoff.** Low confidence, an explicit request, or an emergency keyword ends the AI
+  flow. The conversation is flagged for a receptionist (`status=HANDOFF`). The AI receptionist
+  gives no medical advice.
+- **Data minimisation.** Only the fields needed for the dialogue go to the LLM provider. Patient
+  identifiers are not stored in prompts or logs. Transcript retention is configurable per hospital
+  (to be decided).
+- **Idempotency.** Booking requests carry an `Idempotency-Key`, so channel retries cannot
+  double-book.
+
+Open product questions (they block implementation, not design): channels and provider (voice
+telephony, WhatsApp, web chat), supported languages, the LLM provider and data-processing
+agreement, the patient identity verification policy, transcript retention, and which actions the
+AI may take without staff confirmation.
+
+## 9. Notifications
+
+- Reacts to domain events (`AppointmentBooked`, `AppointmentCancelled`, reminders from a
+  scheduled job) with `@ApplicationModuleListener`. Delivery is asynchronous, after the booking
+  transaction commits.
+- Planned: Spring Modulith's JPA **event publication registry** (`spring-modulith-starter-jpa`),
+  so events survive crashes and are re-delivered. It will be added with the first event.
+- Each notification is persisted (outbox plus log), sent through a provider adapter, and retried
+  with backoff. Provider credentials come only from the environment.
+
+## 10. API conventions
+
+- Public API: `/api/v1`. Internal service API: `/internal/v1`. Breaking changes require a new
+  version.
+- JSON in camelCase. IDs are UUID strings; timestamps are ISO-8601 UTC. Appointment times are
+  presented in the hospital's time zone.
+- Errors: RFC 9457 problem details (`type`, `title`, `status`, `detail`, plus `errors` for
+  validation) from controllers *and* from the security filter chain. Unexpected errors return a
+  generic 500 and are logged server-side only.
+- Validation: Jakarta Bean Validation on request records. Business errors extend `ApiException`.
+  Optimistic-lock conflicts return 409.
+- OpenAPI via springdoc: every endpoint carries `@Tag` and `@Operation`; public ones add an empty
+  `@SecurityRequirements`. Swagger UI is dev only.
+
+## 11. Configuration and environments
+
+| Profile | Purpose | Highlights |
+|---|---|---|
+| *(base)* `application.yml` | Shared, production-safe defaults | No secrets. `NIVA_*` env vars. Readiness checks DB and Redis |
+| `dev` (default) | Local development | Docker Compose ports, throwaway JWT key, Swagger, non-`Secure` cookie |
+| `test` | Automated tests | Testcontainers, test-only migrations, scheduling off |
+| `prod` | Deployed environments | Structured JSON logs (ECS), forwarded-header strategy via env |
+
+The full variable list is in [`backend/README.md`](../backend/README.md#configuration).
+
+## 12. Testing, CI and operations
+
+- **Tests:**
+  - **Unit tests:** domain invariants, JWT, tenant context.
+  - **`ModularityTests`:** module boundaries and the expected module list.
+  - **`@IntegrationTest` suites:** real MySQL and Redis via Testcontainers. They are skipped
+    locally without Docker and always run on CI.
+- CI: GitHub Actions runs `./mvnw verify` on every change under `backend/`.
+- Actuator: `health` (liveness and readiness; readiness includes DB and Redis) and `info` (build
+  info). Details are hidden.
+- Scheduled jobs must be idempotent, since every instance runs them. Current job: nightly purge
+  of expired refresh tokens.
+
+## 13. Roadmap and open items
+
+Phase 1 (this document plus the foundation) is complete. Next, each item needs its product
+requirements first:
+
+1. Hospital onboarding: platform-admin endpoints for hospitals, and creating the first hospital
+   admin.
+2. Staff account management by hospital admins (identity).
+3. Departments, doctors and schedules.
+4. Patients.
+5. Appointments: availability, booking rules, cancellation policy.
+6. Service-to-service authentication and the receptionist tool API, then the `ai-receptionist`
+   FastAPI service.
+7. Notifications: channels and provider.
+8. Frontend scaffold and staff UI.
+9. Deployment target, production secrets and observability.

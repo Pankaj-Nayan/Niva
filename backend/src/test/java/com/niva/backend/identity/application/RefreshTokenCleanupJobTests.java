@@ -7,8 +7,8 @@ import java.util.UUID;
 import com.niva.backend.identity.domain.RefreshToken;
 import com.niva.backend.identity.domain.RefreshTokenRepository;
 import com.niva.backend.identity.domain.User;
-import com.niva.backend.identity.domain.UserRepository;
 import com.niva.backend.support.IntegrationTest;
+import com.niva.backend.support.TestFixtures;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +22,7 @@ class RefreshTokenCleanupJobTests {
 	private RefreshTokenCleanupJob job;
 
 	@Autowired
-	private UserRepository users;
+	private TestFixtures fixtures;
 
 	@Autowired
 	private RefreshTokenRepository tokens;
@@ -30,8 +30,7 @@ class RefreshTokenCleanupJobTests {
 	@Test
 	void deletesOnlyExpiredTokensIncludingRevokedOnes() {
 		Instant now = Instant.now();
-		User user = this.users.save(
-				User.register("cleanup-" + UUID.randomUUID() + "@example.com", "{noop}x", "Cleanup", now));
+		User user = this.fixtures.platformAdmin();
 		UUID family = UUID.randomUUID();
 		RefreshToken expired = this.tokens.save(token(user, family, now.minus(Duration.ofDays(20))));
 		RefreshToken revokedButValid = token(user, family, now.minus(Duration.ofDays(1)));

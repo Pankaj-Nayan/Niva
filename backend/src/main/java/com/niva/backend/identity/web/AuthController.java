@@ -8,13 +8,12 @@ import com.niva.backend.identity.application.IdentityExceptions.InvalidRefreshTo
 import com.niva.backend.identity.application.IdentityProperties;
 import com.niva.backend.identity.web.AuthDtos.AuthResponse;
 import com.niva.backend.identity.web.AuthDtos.LoginRequest;
-import com.niva.backend.identity.web.AuthDtos.RegisterRequest;
 import com.niva.backend.identity.web.AuthDtos.UserResponse;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpHeaders;
@@ -33,7 +32,7 @@ import org.springframework.web.util.WebUtils;
  */
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "Registration, login and token lifecycle")
+@Tag(name = "Authentication", description = "Login and token lifecycle. Accounts are provisioned, not self-registered.")
 @SecurityRequirements // public: these endpoints authenticate via credentials or the refresh cookie
 class AuthController {
 
@@ -47,13 +46,6 @@ class AuthController {
 		this.authService = authService;
 		this.properties = properties;
 		this.cookieSettings = properties.refreshCookie();
-	}
-
-	@Operation(summary = "Register a new account", description = "Returns an access token and sets the refresh-token cookie. 409 if the email is taken.")
-	@PostMapping("/register")
-	ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-		AuthResult result = this.authService.register(request.email(), request.password(), request.displayName());
-		return respond(HttpStatus.CREATED, result);
 	}
 
 	@Operation(summary = "Log in with email and password", description = "Returns an access token and sets the refresh-token cookie. 401 on bad credentials, 429 when throttled.")

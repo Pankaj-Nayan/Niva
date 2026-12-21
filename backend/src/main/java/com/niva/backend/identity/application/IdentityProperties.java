@@ -10,7 +10,22 @@ public record IdentityProperties(
 		@DefaultValue("15m") Duration accessTokenTtl,
 		@DefaultValue("14d") Duration refreshTokenTtl,
 		@DefaultValue RefreshCookie refreshCookie,
-		@DefaultValue LoginAttempts loginAttempts) {
+		@DefaultValue LoginAttempts loginAttempts,
+		@DefaultValue BootstrapAdmin bootstrapAdmin) {
+
+	/**
+	 * First platform administrator, created at startup if both email and password are set.
+	 * Supply them from a secret store via environment variables, never in a committed file.
+	 */
+	public record BootstrapAdmin(String email, String password,
+			@DefaultValue("Platform Administrator") String displayName) {
+
+		@Override
+		public String toString() {
+			return "BootstrapAdmin[email=" + this.email + ", password=***, displayName=" + this.displayName + "]";
+		}
+
+	}
 
 	/**
 	 * @param secure set {@code false} only for plain-HTTP local development
