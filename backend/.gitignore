@@ -1,0 +1,91 @@
+############################################
+# Build output (Maven)
+############################################
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+out/
+bin/
+*.class
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+
+# Maven wrapper: keep scripts + properties, ignore downloaded jar/dist
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/maven-wrapper.zip
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.flattened-pom.xml
+
+############################################
+# Secrets & local environment config
+############################################
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+credentials*.json
+service-account*.json
+# Local-only Spring overrides (commit application.yml / application-<profile>.yml without secrets)
+application-local.*
+application-secret*.*
+**/src/main/resources/*-local.properties
+**/src/main/resources/*-local.yml
+
+############################################
+# IDEs
+############################################
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+# Eclipse / STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+# VS Code
+.vscode/
+
+############################################
+# OS / misc
+############################################
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+*~
+HELP.md
+
+# Local Docker volumes / data
+docker-data/
+.docker-data/

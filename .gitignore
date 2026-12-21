@@ -1,0 +1,41 @@
+# Repo-wide ignores. Each service keeps its own specific .gitignore
+# (backend/.gitignore for Java/Maven; ai-services/ and frontend/ to follow).
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials*.json
+service-account*.json
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS / misc
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+*~
+*.log
+logs/
+
+# Local Docker data
+docker-data/
+.docker-data/
