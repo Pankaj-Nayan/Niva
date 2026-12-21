@@ -1,9 +1,9 @@
 package com.niva.backend;
 
+import com.niva.backend.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@IntegrationTest
 class NivaBackendApplicationTests {
 
 	@Test

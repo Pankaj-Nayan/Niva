@@ -1,0 +1,24 @@
+# Local development. Run MySQL on localhost:3306 and Redis/Memurai on localhost:6379,
+# and set DB_USERNAME / DB_PASSWORD in your run configuration.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/niva?connectionTimeZone=UTC&createDatabaseIfNotExist=true}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+niva:
+  security:
+    public-api-docs: true
+    jwt:
+      generate-ephemeral-key: true
+  identity:
+    refresh-cookie:
+      secure: false # plain HTTP on localhost
+
+logging:
+  level:
+    com.niva.backend: DEBUG

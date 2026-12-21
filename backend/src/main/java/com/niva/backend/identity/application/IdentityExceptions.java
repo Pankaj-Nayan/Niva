@@ -1,0 +1,60 @@
+package com.niva.backend.identity.application;
+
+import com.niva.backend.shared.web.ApiException;
+
+import org.springframework.http.HttpStatus;
+
+public final class IdentityExceptions {
+
+	private IdentityExceptions() {
+	}
+
+	public static class InvalidCredentialsException extends ApiException {
+
+		public InvalidCredentialsException() {
+			super(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+		}
+
+	}
+
+	public static class InvalidRefreshTokenException extends ApiException {
+
+		public InvalidRefreshTokenException() {
+			super(HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token");
+		}
+
+	}
+
+	public static class EmailAlreadyRegisteredException extends ApiException {
+
+		public EmailAlreadyRegisteredException() {
+			super(HttpStatus.CONFLICT, "An account with this email already exists");
+		}
+
+	}
+
+	public static class InvalidPasswordException extends ApiException {
+
+		public InvalidPasswordException(String message) {
+			super(HttpStatus.BAD_REQUEST, message);
+		}
+
+	}
+
+	public static class TooManyLoginAttemptsException extends ApiException {
+
+		public TooManyLoginAttemptsException() {
+			super(HttpStatus.TOO_MANY_REQUESTS, "Too many failed login attempts. Try again later.");
+		}
+
+	}
+
+	public static class UserNotFoundException extends ApiException {
+
+		public UserNotFoundException() {
+			super(HttpStatus.NOT_FOUND, "User not found");
+		}
+
+	}
+
+}

@@ -1,0 +1,4 @@
+niva:
+  security:
+    jwt:
+      generate-ephemeral-key: true
