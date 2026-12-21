@@ -1,8 +1,11 @@
-# Local development. Run MySQL on localhost:3306 and Redis/Memurai on localhost:6379,
-# and set DB_USERNAME / DB_PASSWORD in your run configuration.
+# Local development against infrastructure/docker-compose.yml
+# (MySQL on localhost:3307, Redis on localhost:6379). Credentials below are local-only defaults
+# matching that compose file; override with NIVA_DB_URL / NIVA_DB_USERNAME / NIVA_DB_PASSWORD if needed.
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/niva?connectionTimeZone=UTC&createDatabaseIfNotExist=true}
+    url: ${NIVA_DB_URL:jdbc:mysql://localhost:3307/niva?connectionTimeZone=UTC}
+    username: ${NIVA_DB_USERNAME:niva}
+    password: ${NIVA_DB_PASSWORD:niva}
 
 springdoc:
   api-docs:

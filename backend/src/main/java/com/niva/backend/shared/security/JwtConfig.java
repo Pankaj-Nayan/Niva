@@ -93,7 +93,7 @@ public class JwtConfig {
 		}
 		else {
 			throw new IllegalStateException("No JWT signing key configured. Set niva.security.jwt.private-key-location "
-					+ "and public-key-location (env JWT_PRIVATE_KEY_LOCATION / JWT_PUBLIC_KEY_LOCATION), "
+					+ "and public-key-location (env NIVA_JWT_PRIVATE_KEY_LOCATION / NIVA_JWT_PUBLIC_KEY_LOCATION), "
 					+ "or enable niva.security.jwt.generate-ephemeral-key for local development.");
 		}
 		try {

@@ -1,4 +1,11 @@
+springdoc:
+  api-docs:
+    enabled: true
+
 niva:
+  scheduling:
+    enabled: false # jobs are invoked directly in tests
   security:
+    public-api-docs: true
     jwt:
       generate-ephemeral-key: true

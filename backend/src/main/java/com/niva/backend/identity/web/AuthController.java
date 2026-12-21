@@ -12,6 +12,9 @@ import com.niva.backend.identity.web.AuthDtos.RegisterRequest;
 import com.niva.backend.identity.web.AuthDtos.UserResponse;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpHeaders;
@@ -30,6 +33,8 @@ import org.springframework.web.util.WebUtils;
  */
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Authentication", description = "Registration, login and token lifecycle")
+@SecurityRequirements // public: these endpoints authenticate via credentials or the refresh cookie
 class AuthController {
 
 	private final AuthService authService;
@@ -44,18 +49,21 @@ class AuthController {
 		this.cookieSettings = properties.refreshCookie();
 	}
 
+	@Operation(summary = "Register a new account", description = "Returns an access token and sets the refresh-token cookie. 409 if the email is taken.")
 	@PostMapping("/register")
 	ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
 		AuthResult result = this.authService.register(request.email(), request.password(), request.displayName());
 		return respond(HttpStatus.CREATED, result);
 	}
 
+	@Operation(summary = "Log in with email and password", description = "Returns an access token and sets the refresh-token cookie. 401 on bad credentials, 429 when throttled.")
 	@PostMapping("/login")
 	ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
 		AuthResult result = this.authService.login(request.email(), request.password(), http.getRemoteAddr());
 		return respond(HttpStatus.OK, result);
 	}
 
+	@Operation(summary = "Rotate the refresh token", description = "Uses the refresh-token cookie. Reusing an already rotated token revokes the whole session.")
 	@PostMapping("/refresh")
 	ResponseEntity<AuthResponse> refresh(HttpServletRequest http) {
 		String rawToken = readRefreshCookie(http);
@@ -65,6 +73,7 @@ class AuthController {
 		return respond(HttpStatus.OK, this.authService.refresh(rawToken));
 	}
 
+	@Operation(summary = "Log out", description = "Revokes the session behind the refresh-token cookie and clears the cookie.")
 	@PostMapping("/logout")
 	ResponseEntity<Void> logout(HttpServletRequest http) {
 		String rawToken = readRefreshCookie(http);
