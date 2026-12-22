@@ -217,6 +217,68 @@
         "required" : [ "doctorId", "patientId", "startAt" ],
         "type" : "object"
       },
+      "CallbackResponse" : {
+        "properties" : {
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closedBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "Verified number; null if staff ran the conversation",
+            "type" : "string"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "OPEN", "DONE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "closedAt", "closedBy", "createdAt", "id", "language", "phone", "question", "sessionId", "status" ],
+        "type" : "object"
+      },
+      "CallbackTool" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
+      "CallbackToolRequest" : {
+        "properties" : {
+          "question" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "question" ],
+        "type" : "object"
+      },
       "CancelRequest" : {
         "properties" : {
           "reason" : {
@@ -739,6 +801,38 @@
         "required" : [ "name", "timeZone", "today" ],
         "type" : "object"
       },
+      "InformationTitleTool" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "topic" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "topic" ],
+        "type" : "object"
+      },
+      "InformationTool" : {
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "content", "id", "title" ],
+        "type" : "object"
+      },
       "InviteAdminRequest" : {
         "properties" : {
           "email" : {
@@ -938,6 +1032,34 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/AuditResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseCallbackResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CallbackResponse"
             },
             "type" : "array"
           },
@@ -1751,6 +1873,36 @@
         "tags" : [ "AI tools" ]
       }
     },
+    "/api/v1/ai-tools/callbacks" : {
+      "post" : {
+        "description" : "Repeating a question that is still open returns the same task. 409 after 5 open ones.",
+        "operationId" : "requestCallback",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CallbackToolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CallbackTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ask staff to call back about a question no text answers",
+        "tags" : [ "AI tools" ]
+      }
+    },
     "/api/v1/ai-tools/departments" : {
       "get" : {
         "operationId" : "departments",
@@ -1887,6 +2039,56 @@
           }
         },
         "summary" : "Hospital name, time zone and today's date",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/information" : {
+      "get" : {
+        "operationId" : "information",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InformationTitleTool"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Titles of the texts that may be used to answer questions about the hospital",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/information/{id}" : {
+      "get" : {
+        "operationId" : "informationText",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InformationTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "One of these texts",
         "tags" : [ "AI tools" ]
       }
     },
@@ -3878,7 +4080,7 @@
     "/api/v1/receptionist/audit" : {
       "get" : {
         "description" : "Newest first. Hospital admins only.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "sessionId",
@@ -3922,6 +4124,86 @@
           }
         },
         "summary" : "What the AI receptionist did",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/callbacks" : {
+      "get" : {
+        "description" : "The AI receptionist had no approved information to answer them. Open ones oldest first.",
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "OPEN",
+            "enum" : [ "OPEN", "DONE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCallbackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List questions that need a call back",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/callbacks/{id}/close" : {
+      "post" : {
+        "description" : "Repeating it changes nothing.",
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CallbackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Close a question after calling back",
         "tags" : [ "AI receptionist" ]
       }
     },

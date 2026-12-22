@@ -22,10 +22,13 @@ import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.doctor.Slot;
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.knowledge.HospitalInformation;
+import com.niva.backend.knowledge.HospitalInformation.InformationText;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
+import com.niva.backend.receptionist.domain.Callback;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
 import com.niva.backend.receptionist.domain.SessionChannel;
@@ -62,9 +65,14 @@ public class ReceptionistTools {
 
 	private final ReceptionistSessionRepository sessions;
 
+	private final HospitalInformation information;
+
+	private final Callbacks callbacks;
+
 	ReceptionistTools(AuditedTools tools, HospitalDirectory hospitals, DepartmentDirectory departments,
 			DoctorDirectory doctors, DoctorAvailability availability, PatientDirectory patients,
-			Appointments appointments, ReceptionistSessionRepository sessions) {
+			Appointments appointments, ReceptionistSessionRepository sessions, HospitalInformation information,
+			Callbacks callbacks) {
 		this.tools = tools;
 		this.hospitals = hospitals;
 		this.departments = departments;
@@ -73,10 +81,27 @@ public class ReceptionistTools {
 		this.patients = patients;
 		this.appointments = appointments;
 		this.sessions = sessions;
+		this.information = information;
+		this.callbacks = callbacks;
 	}
 
 	public HospitalInfo hospital(ToolCaller caller) {
 		return this.tools.call(caller, "get_hospital", Map.of(), this.hospitals::current, HospitalInfo::slug);
+	}
+
+	public List<InformationText> information(ToolCaller caller) {
+		return this.tools.call(caller, "find_information", Map.of(), this.information::all, ReceptionistTools::count);
+	}
+
+	public InformationText informationText(ToolCaller caller, UUID documentId) {
+		return this.tools.call(caller, "read_information", arguments("documentId", documentId),
+				() -> this.information.find(documentId).orElseThrow(() -> new ResourceNotFoundException("Document")),
+				document -> "document " + document.id());
+	}
+
+	public Callback requestCallback(ToolCaller caller, String question) {
+		return this.tools.call(caller, "request_callback", arguments("question", "***"),
+				() -> this.callbacks.request(conversation(caller), question), callback -> "callback " + callback.getId());
 	}
 
 	public List<DepartmentInfo> departments(ToolCaller caller, String query) {

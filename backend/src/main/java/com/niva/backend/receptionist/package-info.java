@@ -9,11 +9,13 @@
  * phone number. A patient's conversation can only touch that patient's own appointments.
  * <p>
  * Owns: {@code ai_audit_log}, {@code receptionist_sessions},
- * {@code receptionist_messages}, {@code receptionist_settings} (all tenant-owned). It never
+ * {@code receptionist_messages}, {@code receptionist_settings},
+ * {@code receptionist_callbacks} (all tenant-owned). It never
  * writes other modules' data directly. It goes through their APIs, so all business rules apply.
  */
 @ApplicationModule(displayName = "AI Receptionist",
-		allowedDependencies = { "shared", "hospital", "department", "doctor", "patient", "appointment", "notification" })
+		allowedDependencies = { "shared", "hospital", "department", "doctor", "patient", "appointment", "knowledge",
+				"notification" })
 package com.niva.backend.receptionist;
 
 import org.springframework.modulith.ApplicationModule;

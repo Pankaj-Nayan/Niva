@@ -2,4 +2,8 @@
 |===
 |Base package
 |`com.niva.backend.knowledge`
+|Spring components
+|_Services_
+
+* `c.n.b.k.HospitalInformation`
 |===

@@ -12,7 +12,9 @@ import com.niva.backend.department.DepartmentInfo;
 import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.doctor.Slot;
 import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.knowledge.HospitalInformation.InformationText;
 import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
+import com.niva.backend.receptionist.domain.Callback;
 import com.niva.backend.shared.privacy.PersonalData;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -31,6 +33,34 @@ final class AiToolDtos {
 					LocalDate.ofInstant(now, hospital.timeZone()));
 		}
 
+	}
+
+	record InformationTitleTool(UUID id, String title, String topic) {
+
+		static InformationTitleTool from(InformationText text) {
+			return new InformationTitleTool(text.id(), text.title(), text.topic());
+		}
+
+	}
+
+	record InformationTool(UUID id, String title, String content) {
+
+		static InformationTool from(InformationText text) {
+			return new InformationTool(text.id(), text.title(), text.content());
+		}
+
+	}
+
+	record CallbackToolRequest(@PersonalData @NotBlank @Size(max = Callback.MAX_QUESTION_LENGTH) String question) {
+
+		@Override
+		public String toString() {
+			return "CallbackToolRequest[***]";
+		}
+
+	}
+
+	record CallbackTool(UUID id) {
 	}
 
 	record DepartmentTool(UUID id, String name, String description) {

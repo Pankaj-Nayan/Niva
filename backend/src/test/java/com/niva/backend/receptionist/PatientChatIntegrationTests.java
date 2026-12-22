@@ -18,6 +18,9 @@ import com.niva.backend.support.TestFixtures;
 import com.niva.backend.support.TestFixtures.Clinic;
 import com.niva.backend.support.TestFixtures.Session;
 import com.nimbusds.jwt.SignedJWT;
+import com.niva.backend.receptionist.application.Callbacks;
+import com.niva.backend.shared.tenancy.TenantContext;
+import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +67,9 @@ class PatientChatIntegrationTests {
 
 	@Autowired
 	private ReceptionistChat chat;
+
+	@Autowired
+	private Callbacks callbacks;
 
 	@Autowired
 	private StringRedisTemplate redis;
@@ -124,6 +130,78 @@ class PatientChatIntegrationTests {
 			.andExpect(jsonPath("$.status").value("HANDOFF"));
 		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
 			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone));
+	}
+
+	@Test
+	void questionWithoutAnApprovedAnswerBecomesATaskForStaff() throws Exception {
+		Session tools = toolsOf(verify(this.clinic, this.phone, "HINDI"));
+		String ask = "{\"question\":\"क्या पार्किंग है?\"}";
+		String id = TestFixtures.read(this.fixtures.post(TOOLS + "/callbacks", tools, ask).andExpect(status().isOk()),
+				"$.id");
+		this.fixtures.post(TOOLS + "/callbacks", tools, ask).andExpect(jsonPath("$.id").value(id)); // repeated
+		String callbacks = "/api/v1/receptionist/callbacks";
+		this.fixtures.get(callbacks, this.clinic.receptionist())
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].phone").value(this.phone))
+			.andExpect(jsonPath("$.items[0].language").value("HINDI"))
+			.andExpect(jsonPath("$.items[0].question").value("क्या पार्किंग है?"));
+		assertThat(this.jdbc.queryForList("select arguments from ai_audit_log where tool = 'request_callback'",
+				String.class))
+			.isNotEmpty()
+			.noneMatch(arguments -> arguments.contains("पार्किंग"));
+
+		Clinic other = this.fixtures.clinic();
+		this.fixtures.get(callbacks, other.admin()).andExpect(jsonPath("$.totalItems").value(0));
+		this.fixtures.post(callbacks + "/" + id + "/close", other.admin(), null).andExpect(status().isNotFound());
+		this.fixtures.get(callbacks, this.clinic.doctor()).andExpect(status().isForbidden());
+
+		this.fixtures.post(callbacks + "/" + id + "/close", this.clinic.receptionist(), null)
+			.andExpect(jsonPath("$.status").value("DONE"))
+			.andExpect(jsonPath("$.closedBy").isNotEmpty());
+		this.fixtures.get(callbacks, this.clinic.receptionist()).andExpect(jsonPath("$.totalItems").value(0));
+		this.fixtures.get(callbacks + "?status=DONE", this.clinic.receptionist())
+			.andExpect(jsonPath("$.totalItems").value(1));
+
+		// Closed ones are deleted with the transcripts, open ones stay.
+		this.fixtures.post(TOOLS + "/callbacks", tools, "{\"question\":\"Still open\"}").andExpect(status().isOk());
+		this.jdbc.update("update receptionist_callbacks set closed_at = timestampadd(day, -31, closed_at), "
+				+ "created_at = timestampadd(day, -31, created_at) where session_id = uuid_to_bin(?)",
+				this.jdbc.queryForObject(
+						"select bin_to_uuid(session_id) from receptionist_callbacks where id = uuid_to_bin(?)",
+						String.class, id));
+		TenantContext.runAs(TenantScope.platformWide(), this.callbacks::purgeClosed);
+		this.fixtures.get(callbacks + "?status=DONE", this.clinic.receptionist())
+			.andExpect(jsonPath("$.totalItems").value(0));
+		this.fixtures.get(callbacks, this.clinic.receptionist()).andExpect(jsonPath("$.totalItems").value(1));
+	}
+
+	@Test
+	void oneConversationCannotFloodStaffWithTasks() throws Exception {
+		Session tools = toolsOf(verify(this.clinic, this.phone, "ENGLISH"));
+		for (int i = 0; i < 5; i++) {
+			this.fixtures.post(TOOLS + "/callbacks", tools, "{\"question\":\"Question " + i + "\"}")
+				.andExpect(status().isOk());
+		}
+		this.fixtures.post(TOOLS + "/callbacks", tools, "{\"question\":\"One more\"}").andExpect(status().isConflict());
+	}
+
+	@Test
+	void assistantReadsOnlyItsHospitalsInformation() throws Exception {
+		String text = "{\"title\":\"Parking\",\"topic\":\"OTHER\",\"content\":\"%s\"}";
+		String mine = TestFixtures.read(
+				this.fixtures.post("/api/v1/information", this.clinic.admin(), text.formatted("Free for patients")),
+				"$.id");
+		Clinic other = this.fixtures.clinic();
+		String foreign = TestFixtures
+			.read(this.fixtures.post("/api/v1/information", other.admin(), text.formatted("Closed")), "$.id");
+		Session tools = toolsOf(verify(this.clinic, this.phone, "ENGLISH"));
+		this.fixtures.get(TOOLS + "/information", tools)
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].id").value(mine))
+			.andExpect(jsonPath("$[0].content").doesNotExist());
+		this.fixtures.get(TOOLS + "/information/" + mine, tools)
+			.andExpect(jsonPath("$.content").value("Free for patients"));
+		this.fixtures.get(TOOLS + "/information/" + foreign, tools).andExpect(status().isNotFound());
 	}
 
 	@Test

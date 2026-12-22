@@ -70,7 +70,7 @@ them on every build.
 | `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
 | `knowledge` | Texts a hospital has approved for patients (timings, visiting rules, fees) | `knowledge_documents` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment, notification | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -85,7 +85,7 @@ flowchart BT
     knowledge --> shared
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
-    receptionist --> appointment & doctor & department & patient & hospital & notification
+    receptionist --> appointment & doctor & department & patient & hospital & knowledge & notification
     notification --> identity & appointment & doctor & patient & hospital
 ```
 

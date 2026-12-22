@@ -15,12 +15,16 @@ import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
 import com.niva.backend.receptionist.application.ReceptionistTools;
 import com.niva.backend.receptionist.web.AiToolDtos.AppointmentTool;
 import com.niva.backend.receptionist.web.AiToolDtos.BookToolRequest;
+import com.niva.backend.receptionist.web.AiToolDtos.CallbackTool;
+import com.niva.backend.receptionist.web.AiToolDtos.CallbackToolRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.CancelToolRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.DepartmentTool;
 import com.niva.backend.receptionist.web.AiToolDtos.DoctorTool;
 import com.niva.backend.receptionist.web.AiToolDtos.FindAppointmentsRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.FindOrCreatePatientRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.HospitalTool;
+import com.niva.backend.receptionist.web.AiToolDtos.InformationTitleTool;
+import com.niva.backend.receptionist.web.AiToolDtos.InformationTool;
 import com.niva.backend.receptionist.web.AiToolDtos.PatientTool;
 import com.niva.backend.receptionist.web.AiToolDtos.RescheduleToolRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.SlotTool;
@@ -67,6 +71,25 @@ class AiToolController {
 	@GetMapping("/hospital")
 	HospitalTool hospital(@AuthenticationPrincipal Jwt jwt) {
 		return HospitalTool.from(this.tools.hospital(caller(jwt)), this.clock.instant());
+	}
+
+	@Operation(summary = "Titles of the texts that may be used to answer questions about the hospital")
+	@GetMapping("/information")
+	List<InformationTitleTool> information(@AuthenticationPrincipal Jwt jwt) {
+		return this.tools.information(caller(jwt)).stream().map(InformationTitleTool::from).toList();
+	}
+
+	@Operation(summary = "One of these texts")
+	@GetMapping("/information/{id}")
+	InformationTool informationText(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		return InformationTool.from(this.tools.informationText(caller(jwt), id));
+	}
+
+	@Operation(summary = "Ask staff to call back about a question no text answers",
+			description = "Repeating a question that is still open returns the same task. 409 after 5 open ones.")
+	@PostMapping("/callbacks")
+	CallbackTool requestCallback(@Valid @RequestBody CallbackToolRequest request, @AuthenticationPrincipal Jwt jwt) {
+		return new CallbackTool(this.tools.requestCallback(caller(jwt), request.question()).getId());
 	}
 
 	@Operation(summary = "Find departments")

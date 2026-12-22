@@ -101,6 +101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-tools/callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask staff to call back about a question no text answers
+         * @description Repeating a question that is still open returns the same task. 409 after 5 open ones.
+         */
+        post: operations["requestCallback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-tools/departments": {
         parameters: {
             query?: never;
@@ -164,6 +184,40 @@ export interface paths {
         };
         /** Hospital name, time zone and today's date */
         get: operations["hospital_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-tools/information": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Titles of the texts that may be used to answer questions about the hospital */
+        get: operations["information"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-tools/information/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of these texts */
+        get: operations["informationText"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1108,9 +1162,49 @@ export interface paths {
          * What the AI receptionist did
          * @description Newest first. Hospital admins only.
          */
+        get: operations["list_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List questions that need a call back
+         * @description The AI receptionist had no approved information to answer them. Open ones oldest first.
+         */
         get: operations["list_9"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/callbacks/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a question after calling back
+         * @description Repeating it changes nothing.
+         */
+        post: operations["close"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1407,6 +1501,32 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        CallbackResponse: {
+            /** Format: date-time */
+            closedAt: string;
+            /** Format: uuid */
+            closedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            /** @description Verified number; null if staff ran the conversation */
+            phone: string;
+            question: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** @enum {string} */
+            status: "OPEN" | "DONE";
+        };
+        CallbackTool: {
+            /** Format: uuid */
+            id: string;
+        };
+        CallbackToolRequest: {
+            question: string;
+        };
         CancelRequest: {
             reason?: string;
         };
@@ -1622,6 +1742,18 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        InformationTitleTool: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            topic: string;
+        };
+        InformationTool: {
+            content: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         InviteAdminRequest: {
             /** Format: email */
             email: string;
@@ -1705,6 +1837,17 @@ export interface components {
         };
         PageResponseAuditResponse: {
             items: components["schemas"]["AuditResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseCallbackResponse: {
+            items: components["schemas"]["CallbackResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -2106,6 +2249,30 @@ export interface operations {
             };
         };
     };
+    requestCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallbackToolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CallbackTool"];
+                };
+            };
+        };
+    };
     departments: {
         parameters: {
             query?: {
@@ -2192,6 +2359,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HospitalTool"];
+                };
+            };
+        };
+    };
+    information: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InformationTitleTool"][];
+                };
+            };
+        };
+    };
+    informationText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InformationTool"];
                 };
             };
         };
@@ -3694,7 +3903,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 sessionId?: string;
@@ -3714,6 +3923,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAuditResponse"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "DONE";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCallbackResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CallbackResponse"];
                 };
             };
         };
