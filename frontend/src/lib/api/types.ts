@@ -35,5 +35,8 @@ export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId"
 export type Language = CurrentHospital["language"];
 export type PublicHospital = Schemas["PublicHospitalResponse"];
 export type PatientChatReply = Nullable<Schemas["PatientChatResponse"], "source">;
+export type PatientToken = Schemas["PatientTokenResponse"];
+export type PatientConversation = Omit<Schemas["ConversationResponse"], "messages"> & { messages: Nullable<Schemas["ConversationMessage"], "source">[] };
+export type MyDevice = Schemas["MyDevice"];
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

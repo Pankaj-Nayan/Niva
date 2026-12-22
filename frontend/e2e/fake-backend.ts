@@ -27,6 +27,12 @@ export class FakeBackend {
   secondStep: "VERIFY" | "SETUP" | undefined;
   verifying: Record<string, string>[] = [];
   patientTokenExpired = false;
+  /** Whether this phone stays signed in, as its cookie would tell the real backend. */
+  remembered = false;
+  confirmations: Record<string, unknown>[] = [];
+  resumes: Record<string, unknown>[] = [];
+  otherDevices = [{ id: "dev2", name: "Android, Chrome", signedInAt: "2026-11-02T10:00:00Z", lastUsedAt: "2026-12-01T10:00:00Z", current: false }];
+  private transcript: Record<string, unknown>[] = [];
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
 
   constructor(readonly role: Role) {}
@@ -51,6 +57,15 @@ export class FakeBackend {
         { kind: "REMINDER", channel: "SMS", outcome: "NOT_SENT", at },
       ];
       return [200, { timeZone: ZONE, appointments: this.appointments.map((a) => ({ id: a.id, doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, messages })) }];
+    }
+    if (call === "GET /my-care/devices") {
+      const current = { id: "dev1", name: "iPhone, Safari", signedInAt: new Date().toISOString(), lastUsedAt: new Date().toISOString(), current: true };
+      return [200, [...(this.remembered ? [current] : []), ...this.otherDevices]];
+    }
+    const removed = /^DELETE \/my-care\/devices\/(\w+)$/.exec(call);
+    if (removed) {
+      this.otherDevices = this.otherDevices.filter((d) => d.id !== removed[1]);
+      return [204, undefined];
     }
     if (call === "GET /my-care/doctors") return [200, [{ id: "d1", name: "Dr. Meera Rao", specialization: null, department: "Heart" }]];
     if (call === "GET /my-care/doctors/d1/slots") return [200, HOURS.map((hour) => ({ startAt: slot(url.searchParams.get("to") ?? "", hour).startAt }))];
@@ -127,14 +142,33 @@ export class FakeBackend {
         return body.token === "good" ? [201, { email: "new@city.test" }] : [400, { detail: "The invitation is invalid or has expired" }];
     }
     if (call.startsWith("GET /public/hospitals/")) {
-      return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH" }] : [404, { detail: "Online chat for this hospital not found" }];
+      return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH", countryCodes: ["+91"] }] : [404, { detail: "Online chat for this hospital not found" }];
     }
     if (call === "POST /public/hospitals/city-general/verifications") {
       this.verifying.push(body);
-      return [202, { id: "v1" }];
+      return [202, { id: "v1", resendAfter: 60 }];
     }
     if (call === "POST /public/hospitals/city-general/verifications/v1/confirm") {
-      return body.code === "123456" ? [200, { token: "patient", expiresIn: 3600 }] : [400, { detail: "The code is wrong or no longer valid" }];
+      this.confirmations.push(body);
+      if (body.code !== "123456") return [400, { detail: "The code is wrong or no longer valid" }];
+      this.remembered ||= Boolean(body.remember);
+      this.patientTokenExpired = false;
+      return [200, { token: "patient", expiresIn: 3600, conversationId: "c1" }];
+    }
+    if (call === "POST /public/hospitals/city-general/session/resume") {
+      this.resumes.push(body);
+      if (!this.remembered) return [204, undefined];
+      this.patientTokenExpired = false;
+      if (body.newConversation) this.transcript = [];
+      return [200, { token: "patient", expiresIn: 3600, conversationId: "c1" }];
+    }
+    if (call === "POST /public/hospitals/city-general/session/end") {
+      this.remembered = false;
+      return [204, undefined];
+    }
+    if (call === "GET /patient-chat/conversation") {
+      if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
+      return [200, { language: "ENGLISH", status: "ACTIVE", agreed: this.agreed && this.transcript.length > 0, messages: this.transcript }];
     }
     if (call === "POST /patient-chat/consent") {
       this.agreed = body.noticeVersion === "2026-12";
@@ -144,6 +178,8 @@ export class FakeBackend {
       if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
       if (!this.agreed) return [409, {}];
       this.chat.push(body.message ?? "");
+      this.transcript.push({ author: "CALLER", content: body.message, source: null });
+      if (body.message === "visiting hours") this.transcript.push({ author: "ASSISTANT", content: "From four to six", source: null });
       if (body.message === "chest pain") return [200, { reply: "Please call 112", awaitingConfirmation: false, status: "HANDOFF", emergency: true }];
       if (body.message === "visiting hours") {
         const quote = "Visitors are welcome from 16:00 to 18:00.";
