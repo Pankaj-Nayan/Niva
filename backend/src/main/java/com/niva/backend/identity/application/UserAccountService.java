@@ -19,8 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Account provisioning and lookup. There is intentionally no public self-registration. Accounts
- * are created by trusted callers: the bootstrap initializer today, and administrator workflows
- * once they are specified.
+ * are created by trusted callers only: the bootstrap initializer and invite acceptance.
  */
 @Service
 public class UserAccountService {
@@ -71,6 +70,11 @@ public class UserAccountService {
 	@Transactional(readOnly = true)
 	public boolean existsByEmail(String email) {
 		return this.users.existsByEmail(normalizeEmail(email));
+	}
+
+	@Transactional(readOnly = true)
+	public boolean platformAdminExists() {
+		return this.users.existsByRole(Role.PLATFORM_ADMIN);
 	}
 
 	static String normalizeEmail(String email) {

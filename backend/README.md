@@ -25,8 +25,8 @@ generated at startup, so tokens become invalid after every restart.
 ```
 com.niva.backend
 ├── shared/          open module: config, security, tenancy, web (errors)
-├── identity/        accounts, roles, JWT + refresh tokens           (implemented)
-├── hospital/        tenant registry                                 (entity + schema)
+├── identity/        accounts, invites, roles, JWT + refresh tokens  (implemented)
+├── hospital/        tenant registry, platform administration        (implemented)
 ├── department/ doctor/ patient/ appointment/ receptionist/ notification/   (declared)
 ```
 
@@ -65,7 +65,8 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_JWT_PRIVATE_KEY_LOCATION` | — | PKCS#8 PEM private key, e.g. `file:/run/secrets/jwt-private.pem` (**required outside dev/test**) |
 | `NIVA_JWT_PUBLIC_KEY_LOCATION` | — | Matching X.509 PEM public key |
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
-| `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup if it doesn't exist (idempotent) |
+| `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
+| `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `none` (prod) | `framework` only behind a trusted proxy that overwrites `X-Forwarded-For` |
 
 Generate a production key pair:
@@ -105,6 +106,11 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | POST | `/api/v1/auth/refresh` | Refresh cookie |
 | POST | `/api/v1/auth/logout` | Refresh cookie |
 | GET | `/api/v1/users/me` | Bearer |
+| POST, GET | `/api/v1/platform/hospitals`, `/{id}`, PATCH `/{id}/status` | PLATFORM_ADMIN |
+| POST, GET | `/api/v1/platform/hospitals/{id}/admin-invites`, POST `/{inviteId}/resend`, `/revoke` | PLATFORM_ADMIN |
+| POST, GET | `/api/v1/invites`, POST `/{id}/resend`, `/{id}/revoke` | HOSPITAL_ADMIN |
+| POST | `/api/v1/invites/accept` | Public, rate limited |
+| GET | `/api/v1/staff`, POST `/{id}/deactivate`, `/{id}/reactivate` | HOSPITAL_ADMIN |
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
 | * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |

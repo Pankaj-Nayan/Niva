@@ -57,4 +57,68 @@ public final class IdentityExceptions {
 
 	}
 
+	public static class HospitalSuspendedException extends ApiException {
+
+		public HospitalSuspendedException() {
+			super(HttpStatus.FORBIDDEN, "This hospital is suspended. Contact the platform administrator.");
+		}
+
+	}
+
+	public static class InvalidInviteException extends ApiException {
+
+		public InvalidInviteException() {
+			super(HttpStatus.BAD_REQUEST, "This invite is invalid, expired or already used");
+		}
+
+	}
+
+	public static class InviteNotFoundException extends ApiException {
+
+		public InviteNotFoundException() {
+			super(HttpStatus.NOT_FOUND, "Invite not found");
+		}
+
+	}
+
+	public static class InviteNotPendingException extends ApiException {
+
+		public InviteNotPendingException() {
+			super(HttpStatus.CONFLICT, "This invite has already been accepted or revoked");
+		}
+
+	}
+
+	public static class InviteAlreadyPendingException extends ApiException {
+
+		public InviteAlreadyPendingException() {
+			super(HttpStatus.CONFLICT, "An invite for this email is already pending. Resend or revoke it.");
+		}
+
+	}
+
+	public static class RoleNotInvitableException extends ApiException {
+
+		public RoleNotInvitableException() {
+			super(HttpStatus.FORBIDDEN, "You are not allowed to invite this role");
+		}
+
+	}
+
+	public static class StaffNotManageableException extends ApiException {
+
+		public StaffNotManageableException() {
+			super(HttpStatus.FORBIDDEN, "This account cannot be managed here");
+		}
+
+	}
+
+	public static class TooManyInviteAttemptsException extends ApiException {
+
+		public TooManyInviteAttemptsException() {
+			super(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later.");
+		}
+
+	}
+
 }

@@ -39,6 +39,10 @@ public class Hospital {
 	@Column(nullable = false, length = 200)
 	private String name;
 
+	/** Administrative contact of the hospital. Null only for hospitals created before V3. */
+	@Column(name = "contact_email", length = 320)
+	private String contactEmail;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
@@ -67,6 +71,16 @@ public class Hospital {
 		hospital.createdAt = now;
 		hospital.updatedAt = now;
 		return hospital;
+	}
+
+	public static Hospital create(String code, String name, String contactEmail, ZoneId timeZone, Instant now) {
+		Hospital hospital = create(code, name, timeZone, now);
+		hospital.contactEmail = contactEmail.strip().toLowerCase(Locale.ROOT);
+		return hospital;
+	}
+
+	public void changeStatus(HospitalStatus status) {
+		this.status = status;
 	}
 
 	public boolean isActive() {

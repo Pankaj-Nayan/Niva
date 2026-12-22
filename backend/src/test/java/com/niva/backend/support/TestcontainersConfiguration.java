@@ -1,5 +1,7 @@
 package com.niva.backend.support;
 
+import java.util.Map;
+
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -14,7 +16,9 @@ public class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection
 	MySQLContainer mysqlContainer() {
-		return new MySQLContainer(DockerImageName.parse("mysql:8.4"));
+		// Throwaway data: keep it in memory and skip fsync. Same engine, much faster commits.
+		return new MySQLContainer(DockerImageName.parse("mysql:8.4")).withTmpFs(Map.of("/var/lib/mysql", "rw"))
+			.withCommand("--innodb-flush-log-at-trx-commit=0", "--skip-log-bin");
 	}
 
 	@Bean

@@ -77,6 +77,12 @@ class RefreshTokenService {
 			.ifPresent(token -> this.repository.revokeFamily(token.getFamilyId(), this.clock.instant()));
 	}
 
+	/** Ends every session of the user. */
+	@Transactional
+	void revokeAllOf(UUID userId) {
+		this.repository.revokeAllOfUser(userId, this.clock.instant());
+	}
+
 	private IssuedRefreshToken issue(UUID userId, UUID familyId) {
 		byte[] bytes = new byte[TOKEN_BYTES];
 		this.random.nextBytes(bytes);

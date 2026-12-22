@@ -88,6 +88,14 @@ public class User {
 		return this.status == UserStatus.ACTIVE;
 	}
 
+	public void disable() {
+		this.status = UserStatus.DISABLED;
+	}
+
+	public void enable() {
+		this.status = UserStatus.ACTIVE;
+	}
+
 	@PreUpdate
 	void touch() {
 		this.updatedAt = Instant.now();

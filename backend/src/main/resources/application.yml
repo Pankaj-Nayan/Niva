@@ -83,6 +83,10 @@ niva:
       max-per-email: 5
       max-per-ip: 20
       window: 15m
+    invites:
+      ttl: ${NIVA_INVITE_TTL:72h}
+      max-accept-attempts-per-ip: 10
+      accept-window: 15m
     bootstrap-admin:
       email: ${NIVA_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${NIVA_BOOTSTRAP_ADMIN_PASSWORD:}

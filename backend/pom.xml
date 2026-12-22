@@ -29,6 +29,9 @@
 	<properties>
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
+		<!-- Test classes are split over two JVMs, each with its own MySQL and Redis containers. -->
+		<forkCount>2</forkCount>
+		<reuseForks>true</reuseForks>
 	</properties>
 	<dependencyManagement>
 		<dependencies>

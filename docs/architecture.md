@@ -63,8 +63,8 @@ them on every build.
 | Module (package) | Responsibility | Owns (tables) | May depend on | Status |
 |---|---|---|---|---|
 | `shared` (open) | Cross-cutting infrastructure: security, tenancy, error handling, config | none | none | Implemented |
-| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens` | shared | Implemented |
-| `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Entity + schema |
+| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites` | shared, hospital | Implemented |
+| `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Implemented |
 | `department` | Clinical departments of a hospital | `departments` | shared | Declared |
 | `doctor` | Doctor profiles, department membership, weekly availability | `doctors`, `doctor_schedules` | shared, department | Declared |
 | `patient` | Patient records (demographics, contacts, MRN) | `patients` | shared | Declared |
@@ -78,7 +78,7 @@ requirements. The planned schema is in §4.
 
 ```mermaid
 flowchart BT
-    identity --> shared
+    identity --> hospital
     hospital --> shared
     department --> shared
     patient --> shared
@@ -138,6 +138,7 @@ erDiagram
 | `hospitals` ✅ | `code` (unique), `name`, `status` (ACTIVE/SUSPENDED), `time_zone` | Tenant root; not tenant-filtered |
 | `identity_users` ✅ | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
 | `identity_refresh_tokens` ✅ | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
+| `identity_invites` ✅ | `hospital_id`, `email`, `role`, `department_id`, `token_hash` (unique), `expires_at`, `accepted_at`, `revoked_at`, `invited_by` | Single use. The raw token is generated at delivery and never stored |
 | `departments` | `hospital_id`, `code` (unique per hospital), `name`, `active` | |
 | `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `registration_number` (unique per hospital), `slot_minutes`, `active` | |
 | `doctor_schedules` | `hospital_id`, `doctor_id`, `day_of_week`, `start_time`, `end_time` | Weekly recurring availability in the hospital's time zone |
@@ -243,8 +244,11 @@ sequenceDiagram
 - **Passwords.** BCrypt via `DelegatingPasswordEncoder`; 8 characters to 72 bytes.
 - **Provisioning.** No public sign-up ([ADR-0008](adr/0008-account-provisioning-no-self-registration.md)).
   The first `PLATFORM_ADMIN` is created at startup from `NIVA_BOOTSTRAP_ADMIN_EMAIL` and
-  `NIVA_BOOTSTRAP_ADMIN_PASSWORD`. Later accounts are created by administrators, a workflow to be
-  specified.
+  `NIVA_BOOTSTRAP_ADMIN_PASSWORD`, only while none exists. Everyone else accepts a single-use
+  invite (72 h by default): platform admins onboard a hospital and invite its administrators;
+  hospital admins invite doctors and receptionists into their own hospital.
+- **Suspension.** Staff of a suspended hospital can neither log in nor refresh. Deactivating a
+  staff account also ends its sessions.
 - **Keys.** Production loads a PEM key pair (`NIVA_JWT_*_KEY_LOCATION`) and refuses to start
   without one. Dev and test use a throwaway key. `kid` is the key's RFC 7638 thumbprint.
 

@@ -11,7 +11,8 @@ public record IdentityProperties(
 		@DefaultValue("14d") Duration refreshTokenTtl,
 		@DefaultValue RefreshCookie refreshCookie,
 		@DefaultValue LoginAttempts loginAttempts,
-		@DefaultValue BootstrapAdmin bootstrapAdmin) {
+		@DefaultValue BootstrapAdmin bootstrapAdmin,
+		@DefaultValue Invites invites) {
 
 	/**
 	 * First platform administrator, created at startup if both email and password are set.
@@ -35,6 +36,16 @@ public record IdentityProperties(
 			@DefaultValue("niva_refresh") String name,
 			@DefaultValue("true") boolean secure,
 			@DefaultValue("/api/v1/auth") String path) {
+	}
+
+	/**
+	 * @param ttl how long an invite can be accepted after it was created or resent
+	 * @param maxAcceptAttemptsPerIp accept requests allowed per client IP and window
+	 */
+	public record Invites(
+			@DefaultValue("72h") Duration ttl,
+			@DefaultValue("10") int maxAcceptAttemptsPerIp,
+			@DefaultValue("15m") Duration acceptWindow) {
 	}
 
 	/** Failed-login throttling window, counted separately per email and per client IP. */
