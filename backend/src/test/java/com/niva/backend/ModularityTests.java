@@ -24,7 +24,7 @@ class ModularityTests {
 	void allPlannedModulesAreDetected() {
 		assertThat(this.modules.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
 			.containsExactlyInAnyOrder("shared", "identity", "hospital", "department", "doctor", "patient",
-					"appointment", "receptionist", "notification");
+					"appointment", "receptionist", "notification", "demo");
 	}
 
 }

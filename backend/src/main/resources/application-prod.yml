@@ -1,17 +1,35 @@
 # Deployed environments. Activate with SPRING_PROFILES_ACTIVE=prod.
-# Required: NIVA_DB_URL, NIVA_DB_USERNAME, NIVA_DB_PASSWORD, NIVA_REDIS_HOST,
-#           NIVA_JWT_PRIVATE_KEY_LOCATION, NIVA_JWT_PUBLIC_KEY_LOCATION, NIVA_CORS_ALLOWED_ORIGINS,
-#           NIVA_FRONTEND_BASE_URL, NIVA_NOTIFICATION_FROM, NIVA_SMTP_HOST (+ credentials).
+# Variables without a default here are required: startup fails if one is missing. ProductionGuard
+# checks that, and that no setting is one that is only safe in development.
 server:
   # Set to "framework" only behind a trusted reverse proxy that overwrites X-Forwarded-For;
   # otherwise clients could spoof their IP and bypass login throttling.
   forward-headers-strategy: ${NIVA_FORWARD_HEADERS_STRATEGY:none}
 
+spring:
+  datasource:
+    url: ${NIVA_DB_URL}
+    username: ${NIVA_DB_USERNAME}
+    password: ${NIVA_DB_PASSWORD}
+  data:
+    redis:
+      host: ${NIVA_REDIS_HOST}
+
 niva:
+  receptionist:
+    ai-url: ${NIVA_AI_RECEPTIONIST_URL}
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:smtp}
+    from: ${NIVA_NOTIFICATION_FROM}
+    frontend-base-url: ${NIVA_FRONTEND_BASE_URL}
+  security:
+    cors:
+      allowed-origins: ${NIVA_CORS_ALLOWED_ORIGINS}
+    jwt:
+      private-key-location: ${NIVA_JWT_PRIVATE_KEY_LOCATION}
+      public-key-location: ${NIVA_JWT_PUBLIC_KEY_LOCATION}
 
 logging:
   structured:
     format:
-      console: ecs # JSON logs for log aggregation
+      console: ecs # JSON logs for log aggregation; includes the correlation id

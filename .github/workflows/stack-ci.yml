@@ -1,0 +1,35 @@
+name: Stack CI
+
+# Builds all images, starts everything with Docker Compose and runs the smoke test.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: infrastructure/docker-compose.yml
+  COMPOSE_PROFILES: app
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose a password for this run
+        run: echo "NIVA_DEMO_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: python3 infrastructure/smoke_test.py
+      - name: The production image refuses to start without its settings
+        run: |
+          timeout 60 docker run --rm niva-backend > prod.log && exit 1
+          grep "Unsafe production configuration" prod.log
+      - if: failure()
+        run: docker compose logs --tail 200

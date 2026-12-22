@@ -58,7 +58,8 @@ and accounts, log in), and a test-only tenant-owned `TenantProbe` entity, with i
 ## Configuration
 
 Profiles: base `application.yml` (production-safe defaults), `dev` (default, local),
-`test`, and `prod` (`SPRING_PROFILES_ACTIVE=prod`: JSON logs, proxy header handling).
+`test`, `demo` (together with `dev`: sample hospital) and `prod` (required settings, safety checks, JSON logs; see
+[deployment](../docs/deployment.md)).
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -71,6 +72,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_JWT_PUBLIC_KEY_LOCATION` | — | Matching X.509 PEM public key |
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
+| `NIVA_DEMO_PASSWORD` | random, printed in the log | Password of the demo accounts (`demo` profile only) |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
 | `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://localhost:8000` | The AI receptionist service |

@@ -38,6 +38,11 @@ def configure_logging() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+    # Uvicorn brings its own plain-text handlers.
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        server_logger = logging.getLogger(name)
+        server_logger.handlers.clear()
+        server_logger.propagate = True
     # Request lines of the HTTP clients add nothing to our own logs.
     for name in ("httpx", "httpx2", "uvicorn.access"):
         logging.getLogger(name).setLevel(logging.WARNING)

@@ -101,3 +101,17 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Role checks in the browser | Client-side, for display only | The backend enforces them; the server that renders pages has no session. |
 | Languages | Interface in English; conversations in English, Hindi and Kannada | Only the receptionist was specified as multilingual. |
 | Browser tests | Simulated backend with the real refresh token rules | Fast and independent. The real services are exercised together by the smoke test of step 9. |
+
+## Step 9: deployment and hardening (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Compose | One file. Without a profile it starts MySQL and Redis, with `--profile app` everything | The existing development command keeps working. |
+| Ports | Bound to 127.0.0.1, the AI service not published at all | The compose file uses known development passwords. |
+| Production safety | Required variables have no default, and `ProductionGuard` checks the effective settings | Environment variables can override any property, so a safe file isn't enough. |
+| Backend image | Runs `prod` by default | Forgetting the profile must not start development mode. |
+| Demo data | Module `demo` with its own Spring profile, written with SQL | A script over the API would need the invitation tokens. A Flyway migration could reach production. |
+| Demo password | From `NIVA_DEMO_PASSWORD`, otherwise random and logged | No password in the repository. |
+| Request log | One line per API request, without query string | Together with the correlation id enough to follow a request. |
+| Verification | A smoke test drives all real services in CI | The unit and browser tests replace the neighbouring service. |
+| Hosting | Not chosen | Nothing in the brief depends on it; the images run anywhere. |

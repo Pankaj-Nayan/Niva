@@ -1,0 +1,115 @@
+"""Checks a running stack (docker compose --profile app) through its public addresses.
+
+Books, moves and cancels appointments in the demo hospital, by API and by chat, so the backend, the
+AI receptionist (mock provider), MySQL and Redis are all involved. Needs only Python's standard library.
+
+    NIVA_DEMO_PASSWORD=... python infrastructure/smoke_test.py
+"""
+
+import json
+import os
+import re
+import sys
+import uuid
+from datetime import date, timedelta
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+API = os.environ.get("API_URL", "http://localhost:8080")
+WEB = os.environ.get("WEB_URL", "http://localhost:3000")
+PASSWORD = os.environ.get("NIVA_DEMO_PASSWORD", "")
+
+
+def http(method, url, body=None, token=None, **headers):
+    headers = {name.replace("_", "-"): value for name, value in headers.items()}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    request = Request(url, None if body is None else json.dumps(body).encode(), headers, method=method)
+    try:
+        with urlopen(request, timeout=60) as response:
+            return response.status, response.read().decode(), response.headers
+    except HTTPError as error:
+        return error.code, error.read().decode(), error.headers
+
+
+def api(method, path, body=None, token=None, expect=200, **headers):
+    status, text, _ = http(method, f"{API}/api/v1{path}", body, token, **headers)
+    if status != expect:
+        sys.exit(f"FAILED {method} {path}: expected {expect}, got {status}: {text[:500]}")
+    return json.loads(text) if text else None
+
+
+def check(what, condition, detail=""):
+    if not condition:
+        sys.exit(f"FAILED {what} {detail}")
+    print(f"ok  {what}")
+
+
+def login(name):
+    return api("POST", "/auth/login", {"email": f"{name}@demo.test", "password": PASSWORD})["accessToken"]
+
+
+def main():
+    if not PASSWORD:
+        sys.exit("Set NIVA_DEMO_PASSWORD to the password of the demo accounts")
+
+    status, page, headers = http("GET", f"{WEB}/login")
+    check("frontend serves the login page", status == 200 and "Niva" in page)
+    check("frontend sends a content security policy", API in headers["Content-Security-Policy"])
+    status, _, headers = http(
+        "OPTIONS", f"{API}/api/v1/auth/login", Origin=WEB, Access_Control_Request_Method="POST"
+    )
+    check("backend accepts the frontend's origin", headers["Access-Control-Allow-Origin"] == WEB)
+    status, _, _ = http(
+        "OPTIONS", f"{API}/api/v1/auth/login", Origin="http://evil.test", Access_Control_Request_Method="POST"
+    )
+    check("backend rejects other origins", status == 403)
+    check("actuator exposes no environment", http("GET", f"{API}/actuator/env")[0] in (401, 404))
+
+    platform, admin, reception, doctor = map(login, ("platform", "admin", "reception", "doctor"))
+    check("all demo accounts can log in", True)
+    api("GET", "/staff", token=reception, expect=403)
+    api("GET", "/patients/" + str(uuid.uuid4()), token=platform, expect=403)
+    check("roles are enforced", len(api("GET", "/staff", token=admin)) == 3)
+
+    # By API: book, book again with the same key, take a used slot, move, cancel
+    me = api("GET", "/doctors/me", token=doctor)
+    day = date.today() + timedelta(days=8)
+    slots = api("GET", f"/doctors/{me['id']}/slots?from={day}&to={day}", token=reception)
+    phone = f"+9198{uuid.uuid4().int % 10**8:08d}"
+    patient = api("POST", "/patients", {"fullName": "Smoke Test", "phone": phone}, reception, 201)
+    booking = {"patientId": patient["id"], "doctorId": me["id"], "startAt": slots[0]["startAt"]}
+    key = str(uuid.uuid4())
+    first = api("POST", "/appointments", booking, reception, 201, Idempotency_Key=key)
+    status, text, _ = http("POST", f"{API}/api/v1/appointments", booking, reception, Idempotency_Key=key)
+    check("a repeated booking returns the first one", status in (200, 201) and json.loads(text)["id"] == first["id"])
+    api("POST", "/appointments", booking, reception, 409)
+    check("a slot can't be booked twice", True)
+    api("POST", f"/appointments/{first['id']}/reschedule", {"startAt": slots[1]["startAt"]}, reception)
+    api("POST", f"/appointments/{first['id']}/cancel", {"reason": "Smoke test"}, reception)
+    check("an appointment can be moved and cancelled", True)
+
+    # By chat: browser -> backend -> AI service -> tool API of the backend
+    chat = api("POST", "/receptionist/sessions", {"language": "ENGLISH"}, reception, 201)
+    path = f"/receptionist/sessions/{chat['id']}"
+    say = lambda message: api("POST", f"{path}/messages", {"message": message}, reception)  # noqa: E731
+    offer = say("I want to book an appointment with Dr. Meera Rao")
+    check("the assistant offers real free times", re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d", offer["reply"]), offer)
+    chat_phone = f"+9197{uuid.uuid4().int % 10**8:08d}"
+    question = say(f"1 please, my name is Ravi Kumar and my phone is {chat_phone}")
+    check("the assistant asks before booking", question["awaitingConfirmation"], question)
+    booked = say("yes")
+    appointment = api("GET", f"/appointments/{booked['changedAppointmentId']}", token=reception)
+    check("the chat booking is in the calendar", appointment["source"] == "AI_RECEPTIONIST", appointment)
+    say(f"Please cancel my appointment, my phone is {chat_phone}")
+    say("yes")
+    appointment = api("GET", f"/appointments/{appointment['id']}", token=reception)
+    check("the chat cancellation is in the calendar", appointment["status"] == "CANCELLED", appointment)
+    api("POST", f"{path}/end", token=reception)
+    print("All checks passed")
+
+
+if __name__ == "__main__":
+    main()

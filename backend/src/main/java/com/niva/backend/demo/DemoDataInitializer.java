@@ -1,0 +1,219 @@
+package com.niva.backend.demo;
+
+import java.nio.ByteBuffer;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import com.niva.backend.shared.security.Role;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.StringUtils;
+
+/**
+ * Creates the demo hospital at startup unless it exists. All people are made up, and all
+ * addresses are under the reserved domain {@code .test}. The password of the demo accounts is
+ * {@code niva.demo.password} (env {@code NIVA_DEMO_PASSWORD}); without one, a random password is
+ * chosen and written to the log.
+ */
+@Component
+@Profile("demo & !prod")
+class DemoDataInitializer implements ApplicationRunner {
+
+	static final String HOSPITAL_CODE = "demo";
+
+	private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);
+
+	private static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
+
+	private static final Set<DayOfWeek> EVERY_DAY = EnumSet.allOf(DayOfWeek.class);
+
+	private static final Set<DayOfWeek> WEEKDAYS = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
+
+	private final JdbcClient jdbc;
+
+	private final PasswordEncoder passwordEncoder;
+
+	private final TransactionTemplate transaction;
+
+	private final Clock clock;
+
+	private final String configuredPassword;
+
+	DemoDataInitializer(JdbcClient jdbc, PasswordEncoder passwordEncoder, PlatformTransactionManager transactionManager,
+			Clock clock, @Value("${niva.demo.password:}") String configuredPassword) {
+		this.jdbc = jdbc;
+		this.passwordEncoder = passwordEncoder;
+		this.transaction = new TransactionTemplate(transactionManager);
+		this.clock = clock;
+		this.configuredPassword = configuredPassword;
+	}
+
+	@Override
+	public void run(ApplicationArguments args) {
+		if (this.jdbc.sql("SELECT COUNT(*) FROM hospitals WHERE code = ?")
+			.param(HOSPITAL_CODE)
+			.query(Long.class)
+			.single() > 0) {
+			log.info("The demo hospital already exists; nothing was changed");
+			return;
+		}
+		boolean configured = StringUtils.hasText(this.configuredPassword);
+		String password = configured ? this.configuredPassword : UUID.randomUUID().toString();
+		this.transaction.executeWithoutResult(status -> new Writer(password).write());
+		log.info("Created the demo hospital. Log in as platform@demo.test, admin@demo.test, reception@demo.test or "
+				+ "doctor@demo.test with {}", configured ? "NIVA_DEMO_PASSWORD" : "password " + password);
+	}
+
+	/** Writes everything for one hospital. */
+	private final class Writer {
+
+		private final LocalDateTime now = utc(DemoDataInitializer.this.clock.instant());
+
+		private final LocalDate today = LocalDate.ofInstant(DemoDataInitializer.this.clock.instant(), ZONE);
+
+		private final byte[] hospital = id();
+
+		private final String passwordHash;
+
+		Writer(String password) {
+			this.passwordHash = DemoDataInitializer.this.passwordEncoder.encode(password);
+		}
+
+		void write() {
+			insert("hospitals (id, code, name, contact_email, status, time_zone, created_at, updated_at, version)",
+					this.hospital, HOSPITAL_CODE, "Niva Demo Hospital", "contact@demo.test", "ACTIVE", ZONE.getId(),
+					this.now, this.now, 0);
+			user("platform@demo.test", "Platform Admin", Role.PLATFORM_ADMIN, null);
+			user("admin@demo.test", "Kavita Shetty", Role.HOSPITAL_ADMIN, this.hospital);
+			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);
+			byte[] doctorLogin = user("doctor@demo.test", "Dr. Meera Rao", Role.DOCTOR, this.hospital);
+
+			byte[] general = department("General Medicine", "Fever, cough, colds, stomach problems and check-ups");
+			byte[] cardiology = department("Cardiology", "Heart, blood pressure and follow-up after a heart attack");
+			byte[] paediatrics = department("Paediatrics", "Children up to 16 years, and vaccinations");
+			byte[] orthopaedics = department("Orthopaedics", "Bones, joints, back pain and sports injuries");
+
+			Doctor rao = doctor(general, doctorLogin, "Dr. Meera Rao", "General physician", 20, EVERY_DAY);
+			Doctor nair = doctor(cardiology, null, "Dr. Arjun Nair", "Cardiologist", 30, WEEKDAYS);
+			Doctor khan = doctor(paediatrics, null, "Dr. Sana Khan", "Paediatrician", 15, WEEKDAYS);
+			doctor(orthopaedics, null, "Dr. Vikram Hegde", "Orthopaedic surgeon", 30, WEEKDAYS);
+
+			List<byte[]> patients = Stream
+				.of("Asha Verma", "Imran Sheikh", "Lakshmi Iyer", "Joseph D'Souza", "Priya Patil", "Harish Gowda")
+				.map(this::patient)
+				.toList();
+			for (int day = -1; day <= 3; day++) {
+				appointment(rao, patients.get(0), day, 1, "Fever since two days");
+				appointment(rao, patients.get(1), day, 4, null);
+				appointment(rao, patients.get(2), day, 13, "Blood test results");
+				appointment(nair, patients.get(3), day, 2, "Follow-up");
+				appointment(khan, patients.get(4), day, 5, "Vaccination");
+			}
+		}
+
+		private byte[] user(String email, String name, Role role, byte[] hospitalId) {
+			byte[] id = id();
+			insert("identity_users (id, hospital_id, email, password_hash, display_name, role, status, created_at, "
+					+ "updated_at, version)", id, hospitalId, email, this.passwordHash, name, role.name(), "ACTIVE",
+					this.now, this.now, 0);
+			return id;
+		}
+
+		private byte[] department(String name, String description) {
+			byte[] id = id();
+			insert("departments (id, hospital_id, name, description, active, created_at, updated_at, version)", id,
+					this.hospital, name, description, true, this.now, this.now, 0);
+			return id;
+		}
+
+		/** Works 09:00 to 13:00 and 14:00 to 18:00 on the given days. */
+		private Doctor doctor(byte[] department, byte[] userId, String name, String specialization, int minutes,
+				Set<DayOfWeek> days) {
+			byte[] id = id();
+			insert("doctors (id, hospital_id, department_id, user_id, full_name, specialization, "
+					+ "consultation_minutes, active, created_at, updated_at, version)", id, this.hospital, department,
+					userId, name, specialization, minutes, true, this.now, this.now, 0);
+			for (DayOfWeek day : days) {
+				for (int startHour : new int[] { 9, 14 }) {
+					insert("doctor_availability_rules (id, hospital_id, doctor_id, day_of_week, start_minute, end_minute)",
+							id(), this.hospital, id, day.name(), startHour * 60, (startHour + 4) * 60);
+				}
+			}
+			return new Doctor(id, department, minutes, days);
+		}
+
+		private int patientCount;
+
+		private byte[] patient(String name) {
+			byte[] id = id();
+			insert("patients (id, hospital_id, full_name, phone, created_at, updated_at, version)", id, this.hospital,
+					name, "+9190000000%02d".formatted(++this.patientCount), this.now, this.now, 0);
+			return id;
+		}
+
+		/** Books the nth slot of the day. Slots in the past are completed. */
+		private void appointment(Doctor doctor, byte[] patient, int inDays, int slot, String reason) {
+			LocalDate day = this.today.plusDays(inDays);
+			if (!doctor.days().contains(day.getDayOfWeek())) {
+				return;
+			}
+			int perHalfDay = 240 / doctor.minutes();
+			LocalTime time = LocalTime.of((slot < perHalfDay) ? 9 : 14, 0)
+				.plusMinutes((long) (slot % perHalfDay) * doctor.minutes());
+			LocalDateTime start = utc(day.atTime(time).atZone(ZONE).toInstant());
+			LocalDateTime end = start.plusMinutes(doctor.minutes());
+			insert("appointments (id, hospital_id, patient_id, doctor_id, department_id, start_at, end_at, status, "
+					+ "source, reason, created_at, updated_at, version)", id(), this.hospital, patient, doctor.id(),
+					doctor.department(), start, end, end.isBefore(this.now) ? "COMPLETED" : "BOOKED", "STAFF", reason,
+					this.now, this.now, 0);
+		}
+
+		private void insert(String tableAndColumns, Object... values) {
+			String placeholders = String.join(", ", Collections.nCopies(values.length, "?"));
+			DemoDataInitializer.this.jdbc.sql("INSERT INTO " + tableAndColumns + " VALUES (" + placeholders + ")")
+				.params(Arrays.asList(values))
+				.update();
+		}
+
+	}
+
+	private record Doctor(byte[] id, byte[] department, int minutes, Set<DayOfWeek> days) {
+	}
+
+	private static byte[] id() {
+		UUID uuid = UUID.randomUUID();
+		return ByteBuffer.allocate(16)
+			.putLong(uuid.getMostSignificantBits())
+			.putLong(uuid.getLeastSignificantBits())
+			.array();
+	}
+
+	/** DATETIME columns hold UTC. */
+	private static LocalDateTime utc(Instant instant) {
+		return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+	}
+
+}
