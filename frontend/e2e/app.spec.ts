@@ -110,7 +110,7 @@ test("book a free time on the board, then cancel it", async ({ page, context }) 
   const backend = new FakeBackend("RECEPTIONIST");
   await backend.attach(context);
   await page.goto("/appointments");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   // 10:00 in the hospital, although this browser is in New York.
   await page.getByRole("button", { name: "Book 10:00 with Dr. Meera Rao" }).click();
   await page.getByLabel("Find the patient").fill("asha");
