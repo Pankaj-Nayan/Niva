@@ -7,6 +7,7 @@ import com.niva.backend.receptionist.application.PatientVerification;
 import com.niva.backend.receptionist.application.PatientVerification.PatientAccess;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
+import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
@@ -145,11 +146,12 @@ class PatientChatController {
 	record PatientChatResponse(@PersonalData String reply,
 			@Schema(description = "The assistant asked for a yes or no") boolean awaitingConfirmation,
 			@Schema(description = "HANDOFF: staff will call back") SessionStatus status,
-			@Schema(description = "The message sounded like an emergency: show the emergency number") boolean emergency) {
+			@Schema(description = "The message sounded like an emergency: show the emergency number") boolean emergency,
+			@Schema(description = "Approved document the answer comes from; null if it needs none") MessageSource source) {
 
 		static PatientChatResponse from(ChatTurn turn) {
 			return new PatientChatResponse(turn.reply(), turn.awaitingConfirmation(), turn.status(),
-					"EMERGENCY".equals(turn.intent()));
+					"EMERGENCY".equals(turn.intent()), turn.source());
 		}
 
 		@Override

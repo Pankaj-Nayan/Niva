@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/api/types";
 
 const ENGLISH = {
-  intro: "Book, move or cancel your appointment here. First confirm your phone number.",
+  intro: "Book, move or cancel your appointment here, or ask about the hospital. First confirm your phone number.",
   language: "Language",
   phone: "Mobile number",
   phoneHint: "We send you a 6-digit code by SMS.",
@@ -20,6 +20,7 @@ const ENGLISH = {
   working: "The assistant is answering",
   you: "You",
   helper: "Assistant",
+  source: "From the hospital's information",
   end: "End chat",
   ended: "This chat has ended.",
   handoff: "Our staff will contact you on the number you confirmed.",
@@ -37,7 +38,7 @@ const ENGLISH = {
 export const TEXTS: Record<Language, typeof ENGLISH> = {
   ENGLISH,
   HINDI: {
-    intro: "यहाँ आप अपना अपॉइंटमेंट बुक कर सकते हैं, बदल सकते हैं या रद्द कर सकते हैं। पहले अपने फ़ोन नंबर की पुष्टि करें।",
+    intro: "यहाँ आप अपना अपॉइंटमेंट बुक कर सकते हैं, बदल सकते हैं या रद्द कर सकते हैं, या अस्पताल के बारे में पूछ सकते हैं। पहले अपने फ़ोन नंबर की पुष्टि करें।",
     language: "भाषा",
     phone: "मोबाइल नंबर",
     phoneHint: "हम आपको SMS से 6 अंकों का कोड भेजेंगे।",
@@ -56,6 +57,7 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     working: "सहायक जवाब दे रहा है",
     you: "आप",
     helper: "सहायक",
+    source: "अस्पताल की जानकारी से",
     end: "चैट समाप्त करें",
     ended: "यह चैट समाप्त हो गई है।",
     handoff: "हमारा स्टाफ आपके पुष्टि किए गए नंबर पर संपर्क करेगा।",
@@ -69,7 +71,7 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     failed: "यह नहीं हो पाया। कृपया फिर कोशिश करें।",
   },
   KANNADA: {
-    intro: "ಇಲ್ಲಿ ನೀವು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಬಹುದು, ಬದಲಾಯಿಸಬಹುದು ಅಥವಾ ರದ್ದು ಮಾಡಬಹುದು. ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ.",
+    intro: "ಇಲ್ಲಿ ನೀವು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಬಹುದು, ಬದಲಾಯಿಸಬಹುದು, ರದ್ದು ಮಾಡಬಹುದು ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಗ್ಗೆ ಕೇಳಬಹುದು. ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ.",
     language: "ಭಾಷೆ",
     phone: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
     phoneHint: "ನಾವು SMS ಮೂಲಕ 6 ಅಂಕಿಗಳ ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
@@ -88,6 +90,7 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     working: "ಸಹಾಯಕ ಉತ್ತರಿಸುತ್ತಿದೆ",
     you: "ನೀವು",
     helper: "ಸಹಾಯಕ",
+    source: "ಆಸ್ಪತ್ರೆಯ ಮಾಹಿತಿಯಿಂದ",
     end: "ಚಾಟ್ ಮುಗಿಸಿ",
     ended: "ಈ ಚಾಟ್ ಮುಗಿದಿದೆ.",
     handoff: "ನಮ್ಮ ಸಿಬ್ಬಂದಿ ನೀವು ದೃಢೀಕರಿಸಿದ ಸಂಖ್ಯೆಗೆ ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.",

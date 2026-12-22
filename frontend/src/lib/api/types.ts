@@ -23,10 +23,10 @@ export type Patient = Nullable<Schemas["PatientResponse"], "email" | "dateOfBirt
 export type PatientInput = Schemas["PatientRequest"];
 export type Appointment = Nullable<Schemas["AppointmentResponse"], "reason" | "cancelReason">;
 export type ChatSession = Nullable<Schemas["SessionResponse"], "lastIntent" | "handoffReason" | "endedAt" | "callerPhone" | "startedBy">;
-export type ChatMessage = Schemas["MessageResponse"];
-export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId">;
+export type ChatMessage = Nullable<Schemas["MessageResponse"], "source">;
+export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId" | "source">;
 export type Language = CurrentHospital["language"];
 export type PublicHospital = Schemas["PublicHospitalResponse"];
-export type PatientChatReply = Schemas["PatientChatResponse"];
+export type PatientChatReply = Nullable<Schemas["PatientChatResponse"], "source">;
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

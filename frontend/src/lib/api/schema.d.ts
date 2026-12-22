@@ -1559,6 +1559,8 @@ export interface components {
             changedAppointmentId: string;
             intent: string;
             reply: string;
+            /** @description Approved document the answer comes from; null if it needs none */
+            source: components["schemas"]["MessageSource"];
             /** @enum {string} */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
         };
@@ -1798,6 +1800,12 @@ export interface components {
             content: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description Approved document the answer comes from; null if it needs none */
+            source: components["schemas"]["MessageSource"];
+        };
+        MessageSource: {
+            quote: string;
+            title: string;
         };
         MfaChallengeResponse: {
             /** @description Needed for the next request */
@@ -1900,6 +1908,8 @@ export interface components {
             /** @description The message sounded like an emergency: show the emergency number */
             emergency: boolean;
             reply: string;
+            /** @description Approved document the answer comes from; null if it needs none */
+            source: components["schemas"]["MessageSource"];
             /**
              * @description HANDOFF: staff will call back
              * @enum {string}

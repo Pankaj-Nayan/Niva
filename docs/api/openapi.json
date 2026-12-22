@@ -369,12 +369,16 @@
           "reply" : {
             "type" : "string"
           },
+          "source" : {
+            "$ref" : "#/components/schemas/MessageSource",
+            "description" : "Approved document the answer comes from; null if it needs none"
+          },
           "status" : {
             "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
             "type" : "string"
           }
         },
-        "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "status" ],
+        "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "source", "status" ],
         "type" : "object"
       },
       "ConfirmCodeRequest" : {
@@ -929,9 +933,25 @@
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/MessageSource",
+            "description" : "Approved document the answer comes from; null if it needs none"
           }
         },
-        "required" : [ "author", "content", "createdAt" ],
+        "required" : [ "author", "content", "createdAt", "source" ],
+        "type" : "object"
+      },
+      "MessageSource" : {
+        "properties" : {
+          "quote" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "quote", "title" ],
         "type" : "object"
       },
       "MfaChallengeResponse" : {
@@ -1192,13 +1212,17 @@
           "reply" : {
             "type" : "string"
           },
+          "source" : {
+            "$ref" : "#/components/schemas/MessageSource",
+            "description" : "Approved document the answer comes from; null if it needs none"
+          },
           "status" : {
             "description" : "HANDOFF: staff will call back",
             "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
             "type" : "string"
           }
         },
-        "required" : [ "awaitingConfirmation", "emergency", "reply", "status" ],
+        "required" : [ "awaitingConfirmation", "emergency", "reply", "source", "status" ],
         "type" : "object"
       },
       "PatientMessageRequest" : {

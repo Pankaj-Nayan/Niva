@@ -37,7 +37,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
     mutationFn: (message: string) =>
       call<ChatReply>(api.POST("/api/v1/receptionist/sessions/{id}/messages", { params: { path: { id: sessionId } }, body: { message } })),
     onSuccess: async (reply, message) => {
-      setSent((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply }]);
+      setSent((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply, source: reply.source }]);
       setConfirming(reply.awaitingConfirmation);
       await updateSession({ status: reply.status });
       if (reply.changedAppointmentId) {
@@ -96,7 +96,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
           </p>
         )}
         {[...messages, ...sent].map((message, index) => (
-          <Bubble key={index} author={message.author} content={message.content} />
+          <Bubble key={index} {...message} />
         ))}
         {send.isPending && (
           <>
@@ -123,19 +123,29 @@ export function Chat({ sessionId }: { sessionId: string }) {
   );
 }
 
-export type Line = Pick<ChatMessage, "author" | "content">;
+export type Line = Pick<ChatMessage, "author" | "content"> & Partial<Pick<ChatMessage, "source">>;
+
+type BubbleProps = Line & { names?: Record<Line["author"], string>; sourceLabel?: string };
 
 /** `names` tells screen readers who is speaking. */
-export function Bubble({ author, content, names = STAFF_NAMES }: Line & { names?: Record<Line["author"], string> }) {
+export function Bubble({ author, content, source, names = STAFF_NAMES, sourceLabel = "Source" }: BubbleProps) {
   const caller = author === "CALLER";
   return (
     <div className={`mb-3 flex ${caller ? "justify-end" : ""}`}>
-      <p className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-gentian text-white" : "rounded-md rounded-bl-none bg-gentian-tint"}`}>
+      <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-gentian text-white" : "rounded-md rounded-bl-none bg-gentian-tint"}`}>
         <span lang={names === STAFF_NAMES ? "en" : undefined} className="sr-only">
           {names[author]}:{" "}
         </span>
         {content}
-      </p>
+        {source && (
+          <figure className="mt-2 border-t border-gentian/30 pt-2 text-sm">
+            <figcaption>
+              {sourceLabel}: <span className="font-medium">{source.title}</span>
+            </figcaption>
+            <blockquote>&ldquo;{source.quote}&rdquo;</blockquote>
+          </figure>
+        )}
+      </div>
     </div>
   );
 }

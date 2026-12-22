@@ -4,6 +4,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
 
+import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.privacy.PersonalData;
@@ -84,7 +85,7 @@ class AiReceptionistClient {
 	}
 
 	record AiReply(String reply, String intent, boolean awaitingConfirmation, boolean handoff, String handoffReason,
-			AiAction action) {
+			AiAction action, MessageSource source) {
 
 		@Override
 		public String toString() {

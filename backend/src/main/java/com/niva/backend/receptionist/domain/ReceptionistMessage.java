@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -49,17 +50,22 @@ public class ReceptionistMessage {
 	@Column(nullable = false)
 	private String content;
 
+	/** Null unless the answer came from a document. */
+	@Embedded
+	private MessageSource source;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
 	public static ReceptionistMessage of(ReceptionistSession session, MessageAuthor author, String content,
-			Instant now) {
+			MessageSource source, Instant now) {
 		ReceptionistMessage message = new ReceptionistMessage();
 		message.id = UUID.randomUUID();
 		message.sessionId = session.getId();
 		message.position = session.nextPosition(now);
 		message.author = author;
 		message.content = content;
+		message.source = source;
 		message.createdAt = now;
 		return message;
 	}

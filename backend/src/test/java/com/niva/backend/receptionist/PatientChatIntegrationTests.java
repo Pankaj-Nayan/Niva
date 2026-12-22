@@ -133,6 +133,20 @@ class PatientChatIntegrationTests {
 	}
 
 	@Test
+	void sourceOfAnAnswerIsShownAndKeptWithTheTranscript() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		send(patient, "hello").andExpect(jsonPath("$.source").isEmpty());
+		this.ai.answer(200, """
+				{"reply":"From 16:00","intent":"INFORMATION","awaitingConfirmation":false,"handoff":false,
+				"source":{"title":"Visiting rules","quote":"Visits from 16:00"}}""");
+		send(patient, "visiting hours?").andExpect(jsonPath("$.source.title").value("Visiting rules"))
+			.andExpect(jsonPath("$.source.quote").value("Visits from 16:00"));
+		this.fixtures.get("/api/v1/receptionist/sessions/" + sessionOf(patient), this.clinic.receptionist())
+			.andExpect(jsonPath("$.messages[1].source").isEmpty())
+			.andExpect(jsonPath("$.messages[3].source.title").value("Visiting rules"));
+	}
+
+	@Test
 	void questionWithoutAnApprovedAnswerBecomesATaskForStaff() throws Exception {
 		Session tools = toolsOf(verify(this.clinic, this.phone, "HINDI"));
 		String ask = "{\"question\":\"क्या पार्किंग है?\"}";

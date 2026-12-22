@@ -87,6 +87,10 @@ export class FakeBackend {
       if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
       this.chat.push(body.message ?? "");
       if (body.message === "chest pain") return [200, { reply: "Please call 112", awaitingConfirmation: false, status: "HANDOFF", emergency: true }];
+      if (body.message === "visiting hours") {
+        const quote = "Visitors are welcome from 16:00 to 18:00.";
+        return [200, { reply: "From four to six", awaitingConfirmation: false, status: "ACTIVE", emergency: false, source: { title: "Visiting rules", quote } }];
+      }
       const asks = this.chat.length === 1;
       return [200, { emergency: false, reply: asks ? "ಬುಕ್ ಮಾಡಲೇ?" : "ಬುಕ್ ಆಗಿದೆ", awaitingConfirmation: asks, status: this.chat.length === 3 ? "HANDOFF" : "ACTIVE" }];
     }

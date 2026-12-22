@@ -49,6 +49,20 @@ test("an expired chat leads back to the confirmation, and an unknown hospital ha
   await expect(page.getByText("no online chat right now")).toBeVisible();
 });
 
+test("an answer about the hospital shows the document it comes from", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/patient/city-general");
+  await page.getByLabel("Mobile number").fill("9123456789");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Start chat" }).click();
+  await page.getByLabel("Your message").fill("visiting hours");
+  await page.getByRole("button", { name: "Send" }).click();
+  const source = page.getByRole("figure");
+  await expect(source).toContainText("From the hospital's information: Visiting rules");
+  await expect(source).toContainText("Visitors are welcome from 16:00 to 18:00.");
+});
+
 test("an emergency shows the number to call in all three languages", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   await page.setViewportSize({ width: 360, height: 640 });

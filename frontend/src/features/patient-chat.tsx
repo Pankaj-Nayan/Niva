@@ -153,7 +153,7 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
   const send = useMutation({
     mutationFn: (message: string) => call<PatientChatReply>(api.POST("/api/v1/patient-chat/messages", { body: { message } })),
     onSuccess: (reply, message) => {
-      setLines((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply }]);
+      setLines((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply, source: reply.source }]);
       setConfirming(reply.awaitingConfirmation);
       setStatus(reply.status);
       setEmergency((old) => old || reply.emergency);
@@ -190,7 +190,7 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
       <div role="log" aria-label={texts.messages} tabIndex={0} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
         <p className="mb-4 text-ink-soft">{texts.assistant}</p>
         {lines.map((line, index) => (
-          <Bubble key={index} {...line} names={names} />
+          <Bubble key={index} {...line} names={names} sourceLabel={texts.source} />
         ))}
         {send.isPending && (
           <>

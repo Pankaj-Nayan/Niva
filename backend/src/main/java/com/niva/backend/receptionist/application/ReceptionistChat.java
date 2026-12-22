@@ -10,6 +10,7 @@ import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.receptionist.application.AiReceptionistClient.AiReply;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.MessageAuthor;
+import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -198,13 +199,15 @@ public class ReceptionistChat {
 		if (reply.handoff()) {
 			session.handOff((reply.handoffReason() != null) ? reply.handoffReason() : "Not specified");
 		}
-		ReceptionistMessage question = ReceptionistMessage.of(session, MessageAuthor.CALLER, text, received);
-		ReceptionistMessage answer = ReceptionistMessage.of(session, MessageAuthor.ASSISTANT, reply.reply(), now);
+		ReceptionistMessage question = ReceptionistMessage.of(session, MessageAuthor.CALLER, text, null,
+				received);
+		ReceptionistMessage answer = ReceptionistMessage.of(session, MessageAuthor.ASSISTANT, reply.reply(),
+				reply.source(), now);
 		if (settings().getTranscriptRetentionDays() > 0) {
 			this.messages.saveAll(List.of(question, answer));
 		}
 		return new ChatTurn(reply.reply(), reply.intent(), reply.awaitingConfirmation(), session.getStatus(),
-				(reply.action() != null) ? reply.action().appointmentId() : null);
+				(reply.action() != null) ? reply.action().appointmentId() : null, reply.source());
 	}
 
 	private ReceptionistSettings requireEnabled() {
@@ -215,9 +218,12 @@ public class ReceptionistChat {
 		return current;
 	}
 
-	/** @param changedAppointmentId the appointment booked, moved or cancelled in this turn, or null */
+	/**
+	 * @param changedAppointmentId the appointment booked, moved or cancelled in this turn, or null
+	 * @param source where a fact about the hospital comes from, or null
+	 */
 	public record ChatTurn(String reply, String intent, boolean awaitingConfirmation, SessionStatus status,
-			UUID changedAppointmentId) {
+			UUID changedAppointmentId, MessageSource source) {
 
 		@Override
 		public String toString() {

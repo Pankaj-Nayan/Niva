@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
 import com.niva.backend.receptionist.domain.MessageAuthor;
+import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
@@ -124,11 +125,12 @@ class ReceptionistController {
 	record ChatResponse(@PersonalData String reply, String intent,
 			@Schema(description = "The assistant asked for a yes or no") boolean awaitingConfirmation,
 			SessionStatus status,
-			@Schema(description = "Appointment booked, moved or cancelled by this message") UUID changedAppointmentId) {
+			@Schema(description = "Appointment booked, moved or cancelled by this message") UUID changedAppointmentId,
+			@Schema(description = "Approved document the answer comes from; null if it needs none") MessageSource source) {
 
 		static ChatResponse from(ChatTurn turn) {
 			return new ChatResponse(turn.reply(), turn.intent(), turn.awaitingConfirmation(), turn.status(),
-					turn.changedAppointmentId());
+					turn.changedAppointmentId(), turn.source());
 		}
 
 		@Override
@@ -160,10 +162,13 @@ class ReceptionistController {
 	record SessionDetailsResponse(SessionResponse session, List<MessageResponse> messages) {
 	}
 
-	record MessageResponse(MessageAuthor author, @PersonalData String content, Instant createdAt) {
+	record MessageResponse(MessageAuthor author, @PersonalData String content,
+			@Schema(description = "Approved document the answer comes from; null if it needs none") MessageSource source,
+			Instant createdAt) {
 
 		static MessageResponse from(ReceptionistMessage message) {
-			return new MessageResponse(message.getAuthor(), message.getContent(), message.getCreatedAt());
+			return new MessageResponse(message.getAuthor(), message.getContent(), message.getSource(),
+					message.getCreatedAt());
 		}
 
 		@Override
