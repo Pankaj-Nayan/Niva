@@ -9,6 +9,8 @@ RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -ntp -q package -DskipTests \
     && java -Djarmode=tools -jar target/niva-backend-*.jar extract --layers --launcher --destination extracted
 
 FROM eclipse-temurin:25-jre-alpine
+# Security fixes that are newer than the base image
+RUN apk upgrade --no-cache
 WORKDIR /srv
 RUN adduser -S -D -H -u 10001 niva
 COPY --from=build /build/extracted/dependencies/ ./

@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - { package-ecosystem: maven, directory: /backend, schedule: { interval: weekly }, groups: { all: { patterns: ["*"] } } }
+  - { package-ecosystem: npm, directory: /frontend, schedule: { interval: weekly }, groups: { all: { patterns: ["*"] } } }
+  - { package-ecosystem: pip, directory: /ai-services/ai-receptionist, schedule: { interval: weekly }, groups: { all: { patterns: ["*"] } } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, groups: { all: { patterns: ["*"] } } }
+  - { package-ecosystem: docker, directory: /backend, schedule: { interval: weekly } }
+  - { package-ecosystem: docker, directory: /frontend, schedule: { interval: weekly } }
+  - { package-ecosystem: docker, directory: /ai-services/ai-receptionist, schedule: { interval: weekly } }

@@ -11,6 +11,9 @@ RUN test -n "$NEXT_PUBLIC_API_URL" || { echo "Set the build argument NEXT_PUBLIC
 RUN npm run build
 
 FROM node:24-alpine
+# Security fixes that are newer than the base image. The server needs no package manager.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /opt/yarn* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /srv
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /build/.next/standalone ./
