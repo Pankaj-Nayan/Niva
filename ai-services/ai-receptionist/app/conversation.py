@@ -6,11 +6,20 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.backend import Appointment, BackendRejected, BackendTools, BackendUnavailable
+from app.grounding import problem_with
 from app.language import Answer, Intent, Language, classify_answer, detect_intent, format_time, say
 from app.llm.base import LlmProvider, Message, Refused
 from app.prompts import system_prompt
-from app.session import PendingBooking, PendingCancel, PendingReschedule, Session
-from app.tools import Handoff, Proposal, ToolBox, confirmation_question
+from app.session import Pending, PendingBooking, PendingCancel, PendingReschedule, Session
+from app.tools import (
+    CallbackRequest,
+    Handoff,
+    Outcome,
+    Source,
+    SourcedAnswer,
+    ToolBox,
+    confirmation_question,
+)
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +35,14 @@ class Reply(BaseModel):
     awaiting_confirmation: bool = False
     handoff_reason: str | None = None
     action: CompletedAction | None = None
+    source: Source | None = None
+
+
+_NOTE_UNGROUNDED = (
+    "[System note: The caller has not seen your last reply. {problem} Look it up with a tool in this turn, "
+    "use answer_from_document for facts about the hospital, or call request_callback.]"
+)
+_MAX_QUESTION = 500
 
 
 async def start_session(backend: BackendTools, language: Language, phone_verified: bool = False) -> Session:
@@ -88,10 +105,12 @@ class Conversation:
         session.messages.append(
             Message(role="user", text=f"{text}\n\n[System note: {note}]" if note else text)
         )
-        return await self._converse()
+        return await self._converse(text)
 
-    async def _converse(self) -> Reply:
+    async def _converse(self, asked: str) -> Reply:
         session = self._session
+        turn_start = len(session.messages)
+        corrected = False
         toolbox = ToolBox(self._backend, session.time_zone, self._verified_phone)
         for _ in range(self._max_tool_rounds):
             try:
@@ -101,36 +120,59 @@ class Conversation:
             if not message.tool_calls:
                 if not message.text:
                     return self._hand_off(None, "The assistant had no answer", session.intent)
+                turn = session.messages[turn_start:]
                 session.messages.append(message)
-                return Reply(text=message.text, intent=session.intent)
+                problem = problem_with(message.text, asked, turn, session.messages, session.system)
+                if problem is None:
+                    return Reply(text=message.text, intent=session.intent)
+                log.info("ungrounded reply withheld")
+                if corrected:
+                    return await self._promise_callback(asked)
+                corrected = True
+                note = _NOTE_UNGROUNDED.format(problem=problem)
+                session.messages.append(Message(role="user", text=note))
+                continue
 
             session.messages.append(message)
             results = []
-            proposal: Proposal | None = None
-            handoff: Handoff | None = None
+            end: Outcome | None = None
             for call in message.tool_calls:
                 result, outcome = await toolbox.run(call)
-                if isinstance(outcome, Handoff):
-                    handoff = outcome
+                if isinstance(outcome, Handoff) or end is None:
+                    end = outcome
                 elif outcome is not None:
-                    if proposal is None:
-                        proposal = outcome
-                    else:
-                        result.is_error = True
-                        result.content = "Only one change at a time. Try again after this one is confirmed."
+                    result.is_error = True
+                    result.content = "Only one thing at a time. Try again in the next turn."
                 results.append(result)
             session.messages.append(Message(role="tools", tool_results=results))
-            if handoff is not None:
-                return self._hand_off(None, handoff.reason, Intent.HUMAN)
-            if proposal is not None:
-                session.pending = proposal
-                session.intent = proposal.kind
-                question = confirmation_question(proposal, session.language)
-                session.messages.append(Message(role="assistant", text=question))
-                return Reply(text=question, intent=session.intent, awaiting_confirmation=True)
+            match end:
+                case None:
+                    continue
+                case Handoff():
+                    return self._hand_off(None, end.reason, Intent.HUMAN)
+                case SourcedAnswer():
+                    session.intent = Intent.INFORMATION
+                    reply = self._say(None, end.text)
+                    reply.source = end.source
+                    return reply
+                case CallbackRequest():
+                    return await self._promise_callback(end.question)
+                case _:
+                    session.pending = end
+                    session.intent = end.kind
+                    return self._say(None, confirmation_question(end, session.language), True)
         return self._hand_off(None, "The assistant got stuck", session.intent)
 
-    async def _carry_out(self, text: str, pending: Proposal) -> tuple[Reply | None, str | None]:
+    async def _promise_callback(self, question: str) -> Reply:
+        """The promise is made only once staff have the task."""
+        self._session.intent = Intent.INFORMATION
+        try:
+            await self._backend.request_callback(question[:_MAX_QUESTION])
+        except (BackendRejected, BackendUnavailable):
+            return self._hand_off(None, "A question without an approved answer", Intent.INFORMATION)
+        return self._say(None, say("callback", self._session.language))
+
+    async def _carry_out(self, text: str, pending: Pending) -> tuple[Reply | None, str | None]:
         """Returns a reply, or a note for the model if the backend refused the change."""
         session = self._session
         try:
@@ -153,7 +195,7 @@ class Conversation:
         reply.action = CompletedAction(type=pending.kind, appointment_id=appointment.id)
         return reply, None
 
-    async def _execute(self, pending: Proposal) -> Appointment:
+    async def _execute(self, pending: Pending) -> Appointment:
         match pending:
             case PendingBooking():
                 patient = await self._backend.find_or_create_patient(pending.name, pending.phone)

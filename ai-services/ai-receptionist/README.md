@@ -10,6 +10,7 @@ app/
 ├── auth.py           verifies the backend's tokens through JWKS
 ├── conversation.py   one turn: safety checks, confirmation, tool loop
 ├── tools.py          tools offered to the model
+├── grounding.py      withholds replies about the hospital that no document or tool supports
 ├── backend.py        client for the backend's tool API
 ├── language.py       fixed texts and word lists (en, hi, kn)
 ├── prompts.py        system prompt

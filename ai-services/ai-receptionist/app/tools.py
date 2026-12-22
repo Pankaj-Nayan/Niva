@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from app.backend import Appointment, BackendRejected, BackendTools, BackendUnavailable
+from app.grounding import is_quoted, numbers, squeeze
 from app.language import Language, format_time, say
 from app.llm.base import PROPOSED, Tool, ToolCall, ToolResult
 from app.session import PendingBooking, PendingCancel, PendingReschedule
@@ -76,6 +77,39 @@ class CancelAppointment(_Arguments):
     reason: Reason = None
 
 
+class FindInformation(_Arguments):
+    """List the titles of the hospital's approved documents, such as timings, visiting rules and fees."""
+
+
+class ReadInformation(_Arguments):
+    """Read one of these documents."""
+
+    document_id: UUID
+
+
+class AnswerFromDocument(_Arguments):
+    """Answer a question about the hospital from a document you have read. The system sends the answer to the
+    caller together with the quote, and refuses it if the quote is not in the document."""
+
+    document_id: UUID
+    quote: str = Field(
+        min_length=8, max_length=600, description="The passage that answers the question, copied exactly"
+    )
+    answer: str = Field(
+        min_length=1,
+        max_length=600,
+        description="Says only what the quote says, in the caller's language. Write numbers as in the quote",
+    )
+
+
+class RequestCallback(_Arguments):
+    """Tell the caller that a person will call back, if no document answers a question about the hospital."""
+
+    question: str = Field(
+        min_length=1, max_length=500, description="The caller's question, complete in itself"
+    )
+
+
 class HandOffToStaff(_Arguments):
     """End the automatic conversation and let a member of staff take over."""
 
@@ -90,6 +124,10 @@ _TOOLS: dict[str, type[_Arguments]] = {
     "book_appointment": BookAppointment,
     "reschedule_appointment": RescheduleAppointment,
     "cancel_appointment": CancelAppointment,
+    "find_information": FindInformation,
+    "read_information": ReadInformation,
+    "answer_from_document": AnswerFromDocument,
+    "request_callback": RequestCallback,
     "hand_off_to_staff": HandOffToStaff,
 }
 
@@ -117,6 +155,26 @@ class Handoff(BaseModel):
     reason: str
 
 
+class Source(BaseModel):
+    """The approved document an answer comes from."""
+
+    title: str
+    quote: str
+
+
+class SourcedAnswer(BaseModel):
+    text: str
+    source: Source
+
+
+class CallbackRequest(BaseModel):
+    question: str
+
+
+# Each ends the turn, except a second proposal, which is refused.
+Outcome = Proposal | Handoff | SourcedAnswer | CallbackRequest
+
+
 class ToolBox:
     """With a verified phone number, that number is used whatever the model asks for."""
 
@@ -126,7 +184,7 @@ class ToolBox:
         self._backend = backend
         self._zone = ZoneInfo(time_zone)
 
-    async def run(self, call: ToolCall) -> tuple[ToolResult, Proposal | Handoff | None]:
+    async def run(self, call: ToolCall) -> tuple[ToolResult, Outcome | None]:
         """Problems are reported to the model, which can correct itself or tell the caller."""
         try:
             model = _TOOLS.get(call.name)
@@ -143,12 +201,23 @@ class ToolBox:
             return _result(call, str(e), error=True), None
         except BackendUnavailable:
             return _result(call, "The appointment system is not reachable right now", error=True), None
+        if isinstance(outcome, SourcedAnswer | CallbackRequest):
+            return _result(call, "Done. The system tells the caller."), outcome
         if isinstance(outcome, BaseModel):
             return _result(call, PROPOSED), outcome
         return _result(call, json.dumps(outcome, ensure_ascii=False)), None
 
-    async def _run(self, arguments: _Arguments) -> Proposal | Handoff | list[dict[str, Any]]:
+    async def _run(self, arguments: _Arguments) -> Outcome | list[dict[str, Any]] | dict[str, Any]:
         match arguments:
+            case FindInformation():
+                return _dump(await self._backend.information())
+            case ReadInformation():
+                document = await self._backend.information_text(arguments.document_id)
+                return document.model_dump(mode="json", by_alias=True)
+            case AnswerFromDocument():
+                return await self._answer_from_document(arguments)
+            case RequestCallback():
+                return CallbackRequest(question=arguments.question)
             case FindDepartments():
                 return _dump(await self._backend.departments(arguments.query))
             case FindDoctors():
@@ -175,6 +244,17 @@ class ToolBox:
             case HandOffToStaff():
                 return Handoff(reason=arguments.reason)
         raise AssertionError("unreachable")
+
+    async def _answer_from_document(self, arguments: AnswerFromDocument) -> SourcedAnswer:
+        document = await self._backend.information_text(arguments.document_id)
+        if not is_quoted(arguments.quote, document.content):
+            raise BackendRejected(
+                "The quote is not in the document. Copy it exactly, or use request_callback"
+            )
+        if numbers(arguments.answer) - numbers(arguments.quote):
+            raise BackendRejected("The answer has numbers that are not in the quote")
+        source = Source(title=document.title, quote=squeeze(arguments.quote))
+        return SourcedAnswer(text=arguments.answer, source=source)
 
     # The facts the caller confirms are read from the backend, never taken from the model.
 

@@ -68,6 +68,18 @@ class Appointment(_Dto):
     status: str
 
 
+class InformationTitle(_Dto):
+    id: UUID
+    title: str
+    topic: str
+
+
+class Information(_Dto):
+    id: UUID
+    title: str
+    content: str
+
+
 class BackendTools:
     """The tool API as seen by one conversation turn."""
 
@@ -77,6 +89,16 @@ class BackendTools:
 
     async def hospital(self) -> Hospital:
         return Hospital.model_validate(await self._call("GET", "/hospital"))
+
+    async def information(self) -> list[InformationTitle]:
+        return TypeAdapter(list[InformationTitle]).validate_python(await self._call("GET", "/information"))
+
+    async def information_text(self, document_id: UUID) -> Information:
+        return Information.model_validate(await self._call("GET", f"/information/{document_id}"))
+
+    async def request_callback(self, question: str) -> None:
+        """Repeating it doesn't create another task."""
+        await self._call("POST", "/callbacks", json={"question": question})
 
     async def departments(self, query: str | None) -> list[Department]:
         found = await self._call("GET", "/departments", params=_present(query=query))

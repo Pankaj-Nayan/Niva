@@ -46,6 +46,11 @@ class ChatAction(_Dto):
     appointment_id: UUID
 
 
+class ChatSource(_Dto):
+    title: str
+    quote: str
+
+
 class ChatResponse(_Dto):
     reply: str
     intent: Intent
@@ -53,6 +58,7 @@ class ChatResponse(_Dto):
     handoff: bool
     handoff_reason: str | None
     action: ChatAction | None = Field(description="The change completed in this turn")
+    source: ChatSource | None = Field(description="The approved document a fact about the hospital is from")
 
 
 class Problem(Exception):
@@ -174,6 +180,7 @@ def create_app(
             handoff=reply.handoff_reason is not None,
             handoff_reason=reply.handoff_reason,
             action=ChatAction(**reply.action.model_dump()) if reply.action else None,
+            source=ChatSource(**reply.source.model_dump()) if reply.source else None,
         )
 
     @app.get("/health", summary="Liveness")

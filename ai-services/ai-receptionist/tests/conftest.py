@@ -4,6 +4,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import Any
 
 import httpx
 import jwt
@@ -13,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fakeredis import FakeAsyncRedis
 
 from app.config import Settings
-from app.llm.base import LlmProvider
+from app.llm.base import LlmProvider, Message, Tool, ToolCall
 from app.llm.mock_provider import MockProvider
 from app.main import create_app
 
@@ -50,6 +51,8 @@ class FakeBackend:
     appointments: dict[str, dict] = field(default_factory=dict)
     booked_by_key: dict[str, str] = field(default_factory=dict)
     patients: dict[str, str] = field(default_factory=dict)
+    documents: dict[str, tuple[str, str]] = field(default_factory=dict)  # id -> title, text
+    callbacks: list[str] = field(default_factory=list)
     requests: list[httpx.Request] = field(default_factory=list)
     # Path suffix -> responses or exceptions to use once each instead of the normal behaviour
     faults: dict[str, list[httpx.Response | Exception]] = field(default_factory=dict)
@@ -87,6 +90,16 @@ class FakeBackend:
         match path.removeprefix("/api/v1/ai-tools/").split("/"):
             case ["hospital"]:
                 return _ok({"name": "City Hospital", "timeZone": "Asia/Kolkata", "today": "2027-01-04"})
+            case ["information"]:
+                return _ok([{"id": i, "title": t, "topic": "OTHER"} for i, (t, _) in self.documents.items()])
+            case ["information", document_id]:
+                if document_id not in self.documents:
+                    return problem(404, "Document not found")
+                title, content = self.documents[document_id]
+                return _ok({"id": document_id, "title": title, "content": content})
+            case ["callbacks"]:
+                self.callbacks.append(body["question"])
+                return _ok({"id": str(uuid.uuid4())})
             case ["departments"]:
                 return _ok([{"id": DOCTOR, "name": "Cardiology"}])
             case ["doctors"]:
@@ -138,6 +151,32 @@ def _ok(body: object) -> httpx.Response:
 
 def problem(status: int, detail: str) -> httpx.Response:
     return httpx.Response(status, json={"title": "Problem", "status": status, "detail": detail})
+
+
+class Scripted(LlmProvider):
+    """Answers what the test put into its script, like a model that may break the rules."""
+
+    def __init__(self) -> None:
+        self.script: list[Message | Exception] = []
+        self.seen: list[list[Message]] = []
+
+    async def complete(self, system: str, messages: list[Message], tools: list[Tool]) -> Message:
+        self.seen.append([m.model_copy(deep=True) for m in messages])
+        step = self.script.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+    async def close(self) -> None:
+        pass
+
+
+def call(name: str, **arguments: Any) -> ToolCall:
+    return ToolCall(id=f"c-{name}", name=name, arguments=arguments)
+
+
+def calls(*tool_calls: ToolCall) -> Message:
+    return Message(role="assistant", tool_calls=list(tool_calls))
 
 
 class Caller:

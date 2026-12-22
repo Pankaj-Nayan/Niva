@@ -59,6 +59,16 @@ _KEYWORDS: dict[Intent, tuple[str, ...]] = {
         "समय बदल", "अपॉइंटमेंट बदल", "ಸಮಯ ಬದಲ", "ಮುಂದೂಡ",
     ),
     Intent.CANCEL: ("cancel", "cancellation", "radd", "raddu", "रद्द", "कैंसिल", "ರದ್ದು", "ಕ್ಯಾನ್ಸಲ್"),
+    Intent.INFORMATION: (
+        "fee", "fees", "cost", "costs", "price", "prices", "charge", "charges", "how much", "payment", "pay",
+        "refund", "insurance", "cashless", "visiting", "visitor", "visitors", "parking", "address",
+        "directions", "canteen", "cafeteria", "wifi", "wi-fi", "pharmacy", "wheelchair",
+        "shulk", "kharcha", "kitne paise", "bima", "milne ka samay", "shulka", "vime", "vilasa",
+        "शुल्क", "फीस", "फ़ीस", "खर्च", "ख़र्च", "कीमत", "क़ीमत", "कितने पैसे", "कितना पैसा", "भुगतान", "बीमा",
+        "मिलने का समय", "मुलाकात का समय", "मुलाक़ात का समय", "पार्किंग", "का पता", "कैंटीन", "फार्मेसी", "व्हीलचेयर",
+        "ಶುಲ್ಕ", "ಫೀಸ್", "ವೆಚ್ಚ", "ಬೆಲೆ", "ಎಷ್ಟು ಹಣ", "ಪಾವತಿ", "ವಿಮೆ", "ಭೇಟಿ ಸಮಯ", "ಭೇಟಿಯ ಸಮಯ", "ಭೇಟಿ ನೀಡುವ ಸಮಯ",
+        "ಸಂದರ್ಶಕ", "ಪಾರ್ಕಿಂಗ್", "ವಾಹನ ನಿಲುಗಡೆ", "ವಿಳಾಸ", "ಕ್ಯಾಂಟೀನ್", "ಔಷಧಾಲಯ", "ಗಾಲಿಕುರ್ಚಿ",
+    ),
     Intent.BOOK: (
         "book", "booking", "appointment", "see a doctor", "consult", "consultation", "dikhana", "bheti",
         "अपॉइंटमेंट", "अपॉइन्टमेंट", "बुक", "दिखाना", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್", "ಬುಕ್", "ಭೇಟಿ",
@@ -82,6 +92,46 @@ _PATTERNS = {intent: _pattern(words) for intent, words in _KEYWORDS.items()}
 def detect_intent(text: str) -> Intent | None:
     normalized = _normalize(text)
     return next((intent for intent, p in _PATTERNS.items() if p.search(normalized)), None)
+
+
+class InformationTopic(StrEnum):
+    HOSPITAL = "HOSPITAL"
+    TIMES = "TIMES"  # of the hospital, or of a doctor
+
+
+# Opening hours and a doctor's hours are asked for with the same words.
+_TIMES = _pattern((
+    "timing", "timings", "hours", "open", "opens", "closed", "close", "closes",
+    "kab khulta", "samay kya", "yavaga tereyuttade",
+    "समय क्या", "खुलता", "खुला", "खुलती", "बंद होता", "बंद होती", "ಸಮಯ ಏನು", "ತೆರೆ", "ಮುಚ್ಚ",
+))  # fmt: skip
+_QUESTION = _pattern((
+    "what", "when", "where", "which", "who", "how", "why", "is there", "are there", "do you", "does the",
+    "can i", "can we", "may i", "is it", "are you",
+    "kya", "kab", "kahan", "kitna", "kitne", "kaise", "yavaga", "elli", "eshtu", "hege", "ideya",
+    "क्या", "कब", "कहाँ", "कहां", "कितन", "कैसे", "कौन",
+    "ಏನು", "ಯಾವಾಗ", "ಎಲ್ಲಿ", "ಎಷ್ಟು", "ಹೇಗೆ", "ಯಾರು", "ಯಾವ", "ಇದೆಯಾ", "ಇದೆಯೇ", "ಬಹುದಾ", "ಬಹುದೇ",
+))  # fmt: skip
+_ABOUT_THE_ASSISTANT = _pattern((
+    "how are you", "who are you", "what can you do", "help me", "you help", "kaise ho", "hegiddira",
+    "आप कौन", "आप कैसे", "कैसे हैं", "मदद", "ನೀವು ಯಾರು", "ಹೇಗಿದ್ದೀರ", "ಸಹಾಯ",
+))  # fmt: skip
+
+
+def information_topic(text: str) -> InformationTopic | None:
+    """Whether the caller asks for something only the hospital's approved documents may answer."""
+    normalized = _normalize(text)
+    if _PATTERNS[Intent.INFORMATION].search(normalized):
+        return InformationTopic.HOSPITAL
+    return InformationTopic.TIMES if _TIMES.search(normalized) else None
+
+
+def is_question(text: str) -> bool:
+    """Except small talk and questions about the assistant or an appointment, which need no source."""
+    normalized = _normalize(text)
+    if _ABOUT_THE_ASSISTANT.search(normalized) or detect_intent(text) is not None:
+        return False
+    return "?" in normalized or _QUESTION.search(normalized) is not None
 
 
 _YES = {
@@ -143,8 +193,8 @@ _TEXTS: dict[str, dict[Language, str]] = {
     },
     "mock_who": {
         Language.ENGLISH: "May I have the patient's full name and phone number?",
-        Language.HINDI: "कृपया मरीज़ का पूरा नाम और फ़ोन नंबर बताएँ। (जैसे: मेरा नाम ..., 98...)",
-        Language.KANNADA: "ದಯವಿಟ್ಟು ರೋಗಿಯ ಪೂರ್ಣ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. (ಉದಾ: ನನ್ನ ಹೆಸರು ..., 98...)",
+        Language.HINDI: "कृपया मरीज़ का पूरा नाम और फ़ोन नंबर बताएँ। (जैसे: मेरा नाम ...)",
+        Language.KANNADA: "ದಯವಿಟ್ಟು ರೋಗಿಯ ಪೂರ್ಣ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. (ಉದಾ: ನನ್ನ ಹೆಸರು ...)",
     },
     "mock_name": {
         Language.ENGLISH: "What is the patient's full name? (For example: my name is ...)",
@@ -178,6 +228,14 @@ _TEXTS: dict[str, dict[Language, str]] = {
         "आपातकालीन विभाग जाएँ। मैं हमारे स्टाफ को भी सूचित कर रही हूँ।",
         Language.KANNADA: "ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಇರಬಹುದು. ದಯವಿಟ್ಟು ತಕ್ಷಣ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಹತ್ತಿರದ "
         "ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಹೋಗಿ. ನಮ್ಮ ಸಿಬ್ಬಂದಿಗೂ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ.",
+    },
+    "callback": {
+        Language.ENGLISH: "I have no approved information about that, so I don't want to guess. A member "
+        "of our staff will call you back about your question. Can I help with an appointment?",
+        Language.HINDI: "इस बारे में मेरे पास स्वीकृत जानकारी नहीं है, इसलिए मैं अनुमान नहीं लगाऊँगी। हमारे स्टाफ का "
+        "कोई सदस्य आपके प्रश्न के लिए आपको वापस कॉल करेगा। क्या मैं अपॉइंटमेंट में मदद करूँ?",
+        Language.KANNADA: "ಇದರ ಬಗ್ಗೆ ನನ್ನ ಬಳಿ ಅನುಮೋದಿತ ಮಾಹಿತಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಊಹಿಸಿ ಹೇಳುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರಶ್ನೆಯ ಬಗ್ಗೆ ನಮ್ಮ "
+        "ಸಿಬ್ಬಂದಿ ನಿಮಗೆ ಮರಳಿ ಕರೆ ಮಾಡುತ್ತಾರೆ. ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬಗ್ಗೆ ಸಹಾಯ ಬೇಕೇ?",
     },
     "handoff": {
         Language.ENGLISH: "I am passing this conversation to our staff. They will take over from here.",

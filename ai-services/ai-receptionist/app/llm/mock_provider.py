@@ -46,8 +46,30 @@ class MockProvider:
                 return self._book(speak, said, found, first_day)
             case Intent.CANCEL | Intent.RESCHEDULE:
                 return self._change(speak, intent, said, found, first_day)
+            case Intent.INFORMATION:
+                return self._inform(said[-1], found, recent)
             case _:
                 return speak("mock_hello")
+
+    def _inform(self, question: str, found: dict[str, Any], recent: list[Message]) -> Message:
+        """Answers with the line of a document that shares the most words with the question."""
+        if "find_information" not in found:
+            return self._call("find_information")
+        read = [json.loads(r.content) for m in recent for r in m.tool_results if r.name == "read_information"]
+        if found["find_information"] and not read:
+            calls = [
+                self._tool("read_information", document_id=d["id"]) for d in found["find_information"][:10]
+            ]
+            return Message(role="assistant", tool_calls=calls)
+        asked = _stems(question)
+        lines = [
+            (d, line.strip()) for d in read for line in d["content"].splitlines() if len(line.strip()) >= 8
+        ]
+        document, line = max(lines, key=lambda x: len(asked & _stems(x[1])), default=(None, ""))
+        if document is None or not asked & _stems(line):
+            return self._call("request_callback", question=question)
+        quote = line[:600]
+        return self._call("answer_from_document", document_id=document["id"], quote=quote, answer=quote)
 
     def _book(self, speak: "_Speaker", said: list[str], found: dict[str, Any], first_day: date) -> Message:
         if "find_doctors" not in found:
@@ -102,8 +124,10 @@ class MockProvider:
         )
 
     def _call(self, name: str, **arguments: str) -> Message:
-        call = ToolCall(id=f"mock-{next(self._ids)}", name=name, arguments=arguments)
-        return Message(role="assistant", tool_calls=[call])
+        return Message(role="assistant", tool_calls=[self._tool(name, **arguments)])
+
+    def _tool(self, name: str, **arguments: str) -> ToolCall:
+        return ToolCall(id=f"mock-{next(self._ids)}", name=name, arguments=arguments)
 
     async def close(self) -> None:
         pass
@@ -122,9 +146,25 @@ def _current_request(messages: list[Message]) -> tuple[int, Intent | None]:
             break
         if note and start is None:
             start = i
-        if (intent := detect_intent(text)) is not None:
+        intent = detect_intent(text)
+        if intent is Intent.INFORMATION and i != _last_question(messages):
+            continue  # answered already
+        if intent is not None:
             return (i if start is None else start), intent
     return 0, None
+
+
+def _last_question(messages: list[Message]) -> int:
+    return max(i for i, m in enumerate(messages) if m.role == "user")
+
+
+_COMMON = {"what", "when", "wher", "whic", "does", "have", "your", "hosp", "the", "are", "for", "how", "much",
+           "with", "is", "you", "do", "there", "ther", "and", "can"}  # fmt: skip
+
+
+def _stems(text: str) -> set[str]:
+    words = (w.strip(".,:;!?।()\"'") for w in text.lower().split())
+    return {w[:4] for w in words if len(w) > 2} - _COMMON
 
 
 def _pick_doctor(doctors: list[dict[str, Any]], said: list[str]) -> dict[str, Any] | None:

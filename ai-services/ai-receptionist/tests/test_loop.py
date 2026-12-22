@@ -3,34 +3,9 @@
 from typing import Any
 
 import pytest
-from conftest import DOCTOR, Caller, FakeBackend
+from conftest import DOCTOR, Caller, FakeBackend, Scripted, call, calls
 
-from app.llm.base import LlmProvider, Message, Refused, Tool, ToolCall
-
-
-class Scripted(LlmProvider):
-    def __init__(self) -> None:
-        self.script: list[Message | Exception] = []
-        self.seen: list[list[Message]] = []
-
-    async def complete(self, system: str, messages: list[Message], tools: list[Tool]) -> Message:
-        self.seen.append([m.model_copy(deep=True) for m in messages])
-        step = self.script.pop(0)
-        if isinstance(step, Exception):
-            raise step
-        return step
-
-    async def close(self) -> None:
-        pass
-
-
-def call(name: str, **arguments: Any) -> ToolCall:
-    return ToolCall(id=f"c-{name}", name=name, arguments=arguments)
-
-
-def calls(*tool_calls: ToolCall) -> Message:
-    return Message(role="assistant", tool_calls=list(tool_calls))
-
+from app.llm.base import Message, Refused, ToolCall
 
 BOOKING = {
     "doctor_id": DOCTOR,
