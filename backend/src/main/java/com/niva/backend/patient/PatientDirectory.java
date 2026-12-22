@@ -15,6 +15,7 @@ import com.niva.backend.patient.domain.PatientRepository;
 import com.niva.backend.shared.i18n.Language;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Patients of the current hospital, for other modules. */
@@ -36,6 +37,12 @@ public class PatientDirectory {
 
 	public Optional<PatientInfo> find(UUID id) {
 		return this.patients.findOneById(id).map(PatientDirectory::toInfo);
+	}
+
+	/** Locks the patient until the caller's transaction ends, for limits per patient. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void lock(UUID id) {
+		this.patients.findByIdForUpdate(id);
 	}
 
 	public Map<UUID, PatientInfo> findAll(Collection<UUID> ids) {

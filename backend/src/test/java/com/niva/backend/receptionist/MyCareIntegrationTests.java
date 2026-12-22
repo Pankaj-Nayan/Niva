@@ -1,10 +1,19 @@
 package com.niva.backend.receptionist;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ServiceTokenIssuer;
@@ -54,13 +63,16 @@ class MyCareIntegrationTests {
 
 	private Clinic clinic;
 
+	private String phone;
+
 	private Session patient;
 
 	@BeforeEach
 	void setUp() throws Exception {
 		this.clinic = this.fixtures.clinic();
 		openToPatients(this.clinic, true);
-		this.patient = patient(this.clinic, newPhone());
+		this.phone = newPhone();
+		this.patient = patient(this.clinic, this.phone);
 	}
 
 	@Test
@@ -153,12 +165,36 @@ class MyCareIntegrationTests {
 	}
 
 	@Test
-	void changesAreLimitedPerSession() throws Exception {
+	void bookingsAtTheSameTimeCannotExceedTheLimit() throws Exception {
+		for (int i = 0; i < 4; i++) {
+			book(this.patient, this.clinic.slot(2, "09:00").plusSeconds(1800L * i), "Ravi").andExpect(status().isOk());
+		}
+		// Another doctor each, so that the doctors' own locks don't put them in order.
+		List<Callable<Integer>> attempts = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			String doctor = anotherDoctor("Dr. " + i);
+			attempts.add(() -> book(this.patient, doctor, this.clinic.slot(3, "10:00"), "Ravi", UUID.randomUUID().toString())
+				.andReturn()
+				.getResponse()
+				.getStatus());
+		}
+		try (ExecutorService executor = Executors.newFixedThreadPool(attempts.size())) {
+			List<Integer> results = executor.invokeAll(attempts).stream().map(Future::resultNow).toList();
+			assertThat(results).containsOnlyOnce(200).filteredOn(status -> status == 409).hasSize(5);
+		}
+		mine().andExpect(jsonPath("$.upcoming.length()").value(5));
+	}
+
+	@Test
+	void changesAreLimitedPerNumberNotPerSession() throws Exception {
 		for (int i = 0; i < 20; i++) {
 			cancel(this.patient, UUID.randomUUID().toString()).andExpect(status().isNotFound());
 		}
 		cancel(this.patient, UUID.randomUUID().toString()).andExpect(status().isTooManyRequests());
 		mine().andExpect(status().isOk());
+		Session again = patient(this.clinic, this.phone);
+		cancel(again, UUID.randomUUID().toString()).andExpect(status().isTooManyRequests());
+		cancel(patient(this.clinic, newPhone()), UUID.randomUUID().toString()).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -205,11 +241,27 @@ class MyCareIntegrationTests {
 	}
 
 	private ResultActions book(Session as, Instant startAt, String name, String key) throws Exception {
+		return book(as, this.clinic.doctorId().toString(), startAt, name, key);
+	}
+
+	private String anotherDoctor(String name) throws Exception {
+		String id = TestFixtures.read(this.fixtures.post("/api/v1/doctors", this.clinic.admin(), """
+				{"departmentId":"%s","fullName":"%s","specialization":"Cardiologist","consultationMinutes":30}"""
+			.formatted(this.clinic.departmentId(), name)), "$.id");
+		String hours = Arrays.stream(DayOfWeek.values())
+			.map(day -> "{\"dayOfWeek\":\"%s\",\"startTime\":\"09:00\",\"endTime\":\"17:00\"}".formatted(day))
+			.collect(Collectors.joining(","));
+		this.fixtures.call(HttpMethod.PUT, "/api/v1/doctors/" + id + "/availability", this.clinic.admin(),
+				"{\"workingHours\":[" + hours + "]}").andExpect(status().isOk());
+		return id;
+	}
+
+	private ResultActions book(Session as, String doctor, Instant startAt, String name, String key) throws Exception {
 		return this.mvc.perform(MockMvcRequestBuilders.post(MINE)
 			.header(HttpHeaders.AUTHORIZATION, as.bearer())
 			.header("Idempotency-Key", key)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"doctorId\":\"%s\",\"startAt\":\"%s\"%s}".formatted(this.clinic.doctorId(), startAt,
+			.content("{\"doctorId\":\"%s\",\"startAt\":\"%s\"%s}".formatted(doctor, startAt,
 					(name != null) ? ",\"fullName\":\"" + name + "\"" : "")));
 	}
 

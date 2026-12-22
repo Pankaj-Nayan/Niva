@@ -166,10 +166,11 @@ public class MyCare {
 		return this.chat.requirePatientAccess(sessionId);
 	}
 
+	/** Counted per number: a new code gives a new session, but not more changes. */
 	private ReceptionistSession change(UUID sessionId) {
 		ReceptionistSession session = access(sessionId);
-		if (!this.rateLimiter.tryAcquire("my-care-changes:" + sessionId, this.limits.changesPerHour(),
-				Duration.ofHours(1))) {
+		if (!this.rateLimiter.tryAcquire("my-care-changes:" + Sha256.hex(session.getVerifiedPhone()),
+				this.limits.changesPerHour(), Duration.ofHours(1))) {
 			throw new TooManyRequestsException();
 		}
 		return session;

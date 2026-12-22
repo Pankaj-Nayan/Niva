@@ -2,10 +2,8 @@ package com.niva.backend.receptionist.application;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -77,7 +75,12 @@ public class PatientVerification {
 	}
 
 	/** The hospital, if it exists and offers the chat. */
-	public HospitalInfo hospital(String slug) {
+	public HospitalInfo hospital(String slug, String clientIp) {
+		requireFewRequests(clientIp);
+		return hospital(slug);
+	}
+
+	private HospitalInfo hospital(String slug) {
 		HospitalInfo hospital = this.hospitals.findActiveBySlug(slug).orElseThrow(PatientVerification::unavailable);
 		if (this.smsSender.isEmpty()
 				|| !TenantContext.callAs(TenantScope.hospital(hospital.id()), this.chat::isOpenToPatients)) {
@@ -98,7 +101,7 @@ public class PatientVerification {
 		String code = "%06d".formatted(this.random.nextInt(1_000_000));
 		String key = key(hospital.id(), id);
 		try {
-			this.redis.opsForValue().set(key, String.join("|", hash(id + code), language.name(), number),
+			this.redis.opsForValue().set(key, String.join("|", Sha256.hex(id + code), language.name(), number),
 					this.settings.codeTtl());
 			this.smsSender.orElseThrow().send(number, text(language, hospital.name(), code));
 		}
@@ -111,10 +114,11 @@ public class PatientVerification {
 	}
 
 	/** Exchanges the right code, once, for a conversation. */
-	public PatientAccess confirm(String slug, UUID id, String code) {
+	public PatientAccess confirm(String slug, UUID id, String code, String clientIp) {
+		requireFewRequests(clientIp);
 		HospitalInfo hospital = hospital(slug);
 		String key = key(hospital.id(), id);
-		String[] pending = take(key, hash(id + code));
+		String[] pending = take(key, Sha256.hex(id + code));
 		return TenantContext.callAs(TenantScope.hospital(hospital.id()), () -> {
 			ReceptionistSession session = this.chat.startForPatient(pending[2], Language.valueOf(pending[1]));
 			log.info("Patient conversation {} started", session.getId());
@@ -148,11 +152,21 @@ public class PatientVerification {
 		}
 	}
 
+	/** Generous, because many patients of a mobile network can share one address. */
+	private void requireFewRequests(String clientIp) {
+		if (!this.rateLimiter.tryAcquire("patient-public:ip:" + clientIp, this.settings.publicRequestsPerIpAndMinute(),
+				Duration.ofMinutes(1))) {
+			throw new TooManyRequestsException();
+		}
+	}
+
 	private void requireWithinLimits(UUID hospitalId, String number, String clientIp) {
 		if (!this.rateLimiter.tryAcquire("patient-code:ip:" + clientIp, this.settings.codesPerIp(),
 				this.settings.codeWindow())
-				|| !this.rateLimiter.tryAcquire("patient-code:phone:" + hash(number), this.settings.codesPerPhone(),
+				|| !this.rateLimiter.tryAcquire("patient-code:phone:" + Sha256.hex(number), this.settings.codesPerPhone(),
 						this.settings.codeWindow())
+				|| !this.rateLimiter.tryAcquire("patient-code:phone-day:" + Sha256.hex(number),
+						this.settings.codesPerPhoneAndDay(), Duration.ofDays(1))
 				|| !this.rateLimiter.tryAcquire("patient-code:hospital:" + hospitalId,
 						this.settings.codesPerHospitalAndHour(), Duration.ofHours(1))) {
 			throw new TooManyRequestsException();
@@ -176,16 +190,6 @@ public class PatientVerification {
 
 	private static String key(UUID hospitalId, UUID id) {
 		return PREFIX + hospitalId + ":" + id;
-	}
-
-	private static String hash(String value) {
-		try {
-			return HexFormat.of()
-				.formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-		}
-		catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException(ex);
-		}
 	}
 
 	public record PatientAccess(String token, Duration validFor) {

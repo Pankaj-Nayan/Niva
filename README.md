@@ -121,5 +121,6 @@ GitHub Actions runs all of them.
 
 - [Architecture](docs/architecture.md), [decision records](docs/adr/README.md) and [smaller decisions](docs/decisions-log.md)
 - [Deployment](docs/deployment.md)
+- [Security review of the patient pages](docs/security-review-patient-pages.md)
 - [API](docs/api/README.md): OpenAPI and Postman
 - [Backend modules](docs/modules/all-docs.adoc), generated from the code

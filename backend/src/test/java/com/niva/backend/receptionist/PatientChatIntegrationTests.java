@@ -1,5 +1,9 @@
 package com.niva.backend.receptionist;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -33,8 +37,10 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -415,23 +421,63 @@ class PatientChatIntegrationTests {
 		return TestFixtures.read(sendCode(at, number).andExpect(status().isAccepted()), "$.id");
 	}
 
+	@Test
+	void aNumberGetsFewCodesPerDay() throws Exception {
+		for (int i = 0; i < 10; i++) {
+			this.ip = randomIp();
+			sendCode(this.clinic, this.phone).andExpect(status().isAccepted());
+			this.redis.delete("rate-limit:patient-code:phone:" + sha256(this.phone)); // as if 15 minutes had passed
+		}
+		this.ip = randomIp();
+		sendCode(this.clinic, this.phone).andExpect(status().isTooManyRequests());
+		sendCode(this.fixtures.clinic(), this.phone).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void oneNumberCannotUseUpTheChatOfAHospital() throws Exception {
+		send(verify(this.clinic, this.phone, "ENGLISH"), "hi").andExpect(status().isOk());
+		this.redis.opsForValue().set("rate-limit:patient-chat-phone:" + sha256(this.phone), "100", Duration.ofHours(1));
+		send(verify(this.clinic, this.phone, "ENGLISH"), "hi").andExpect(status().isTooManyRequests()); // a new session
+		String other = "+9192%08d".formatted(ThreadLocalRandom.current().nextInt(100_000_000));
+		send(verify(this.clinic, other, "ENGLISH"), "hi").andExpect(status().isOk());
+	}
+
+	@Test
+	void publicPagesAreLimitedPerClient() throws Exception {
+		String unknown = UUID.randomUUID().toString();
+		for (int i = 0; i < 120; i++) {
+			confirm(this.clinic, unknown, "123456").andExpect(status().isBadRequest());
+		}
+		confirm(this.clinic, unknown, "123456").andExpect(status().isTooManyRequests());
+		this.mvc.perform(get(publicPath(this.clinic)).with(from(this.ip))).andExpect(status().isTooManyRequests());
+		this.mvc.perform(get(publicPath(this.clinic)).with(from(randomIp()))).andExpect(status().isOk());
+	}
+
+	private static String sha256(String value) throws Exception {
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+	}
+
+	private static RequestPostProcessor from(String ip) {
+		return request -> {
+			request.setRemoteAddr(ip);
+			return request;
+		};
+	}
+
 	private ResultActions sendCode(Clinic at, String number) throws Exception {
 		return sendCode(at, number, "ENGLISH");
 	}
 
 	private ResultActions sendCode(Clinic at, String number, String language) throws Exception {
-		String from = this.ip;
-		return this.mvc.perform(post(publicPath(at) + "/verifications").with(request -> {
-			request.setRemoteAddr(from);
-			return request;
-		})
+		return this.mvc.perform(post(publicPath(at) + "/verifications").with(from(this.ip))
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"phone\":\"%s\",\"language\":\"%s\"}".formatted(number, language)));
 	}
 
 	private ResultActions confirm(Clinic at, String id, String code) throws Exception {
-		return this.fixtures.post(publicPath(at) + "/verifications/" + id + "/confirm", null,
-				"{\"code\":\"" + code + "\"}");
+		return this.mvc.perform(post(publicPath(at) + "/verifications/" + id + "/confirm").with(from(this.ip))
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"code\":\"" + code + "\"}"));
 	}
 
 	private ResultActions send(Session patient, String message) throws Exception {

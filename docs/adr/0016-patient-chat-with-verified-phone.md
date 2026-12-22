@@ -21,8 +21,9 @@ protects other patients' data must not depend on the model.
 - **The hospital** is named by its public code in the address. That is not a tenant decision based on user input: before
   verification it selects nothing but the name, language and whether the chat is open. Afterwards the tenant comes from
   the token, as everywhere.
-- **Limits:** 3 codes per number and 10 per client address in 15 minutes, 100 per hospital and hour, only to numbers with
-  configured prefixes (`+91`); 10 messages per minute and conversation, 1000 per hospital and hour.
+- **Limits:** 3 codes per number and 10 per client address in 15 minutes, 10 per number and day, 100 per hospital and hour,
+  only to numbers with configured prefixes (`+91`); 10 messages per minute and conversation, 100 per number and hour, 1000
+  per hospital and hour. See the [security review](../security-review-patient-pages.md).
 - **`SmsSender`** is the provider interface. The only implementation logs, for development; `prod` refuses it. Without a
   sender the chat is closed. Codes are sent directly rather than through the outbox, which would store them.
 - **Off by default.** A hospital admin opens the chat in the receptionist's settings.

@@ -3,9 +3,12 @@ package com.niva.backend.patient.domain;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,6 +17,10 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 	Optional<Patient> findOneById(UUID id);
 
 	Optional<Patient> findByPhone(String phone);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select p from Patient p where p.id = :id")
+	Optional<Patient> findByIdForUpdate(@Param("id") UUID id);
 
 	/** Patterns are ready-made {@code LIKE} patterns with {@code !} as escape character. */
 	@Query("select p from Patient p where p.fullName like :name escape '!' "
