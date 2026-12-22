@@ -57,7 +57,7 @@ class ReceptionistChatIntegrationTests {
 
 	@Test
 	void chatPassesScopedTokensAndKeepsATranscript() throws Exception {
-		String id = start(this.clinic.receptionist(), "{\"language\":\"HINDI\"}");
+		String id = start(this.clinic.receptionist(), "{\"language\":\"HINDI\",\"callerAgreed\":true}");
 		send(id, "Namaste").andExpect(status().isOk())
 			.andExpect(jsonPath("$.reply").value("Hello!"))
 			.andExpect(jsonPath("$.status").value("ACTIVE"));
@@ -85,7 +85,7 @@ class ReceptionistChatIntegrationTests {
 
 	@Test
 	void handoffStopsTheChatUntilStaffDealtWithIt() throws Exception {
-		String id = start(this.clinic.receptionist(), "{}");
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		this.ai.answer(200, """
 				{"reply":"Call 112","intent":"EMERGENCY","awaitingConfirmation":false,"handoff":true,
 				"handoffReason":"Possible emergency"}""");
@@ -102,7 +102,7 @@ class ReceptionistChatIntegrationTests {
 	@Test
 	void completedActionIsReported() throws Exception {
 		UUID appointmentId = UUID.randomUUID();
-		String id = start(this.clinic.receptionist(), "{}");
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		this.ai.answer(200, """
 				{"reply":"Booked","intent":"BOOK","awaitingConfirmation":false,"handoff":false,
 				"action":{"type":"BOOK","appointmentId":"%s"}}""".formatted(appointmentId));
@@ -111,7 +111,7 @@ class ReceptionistChatIntegrationTests {
 
 	@Test
 	void failuresOfTheAiServiceAreTranslatedAndLeaveNoTrace() throws Exception {
-		String id = start(this.clinic.receptionist(), "{}");
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		this.ai.answer(503, "{\"detail\":\"internal detail\"}");
 		send(id, "hi").andExpect(status().isServiceUnavailable())
 			.andExpect(jsonPath("$.detail").value("The AI receptionist is not available right now. Try again."));
@@ -124,7 +124,7 @@ class ReceptionistChatIntegrationTests {
 
 	@Test
 	void idleConversationCannotBeContinued() throws Exception {
-		String id = start(this.clinic.receptionist(), "{}");
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		this.jdbc.update("update receptionist_sessions set last_activity_at = utc_timestamp() - interval 31 minute "
 				+ "where id = uuid_to_bin(?)", id);
 		send(id, "hi").andExpect(status().isConflict());
@@ -135,7 +135,7 @@ class ReceptionistChatIntegrationTests {
 
 	@Test
 	void hospitalsAndRolesAreSeparated() throws Exception {
-		String id = start(this.clinic.receptionist(), "{}");
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		send(id, "private").andExpect(status().isOk());
 		Clinic other = this.fixtures.clinic();
 
@@ -161,9 +161,9 @@ class ReceptionistChatIntegrationTests {
 			.andExpect(jsonPath("$.transcriptRetentionDays").value(30));
 		saveSettings(this.clinic.admin(), true, 400).andExpect(status().isBadRequest());
 
-		String recent = start(this.clinic.receptionist(), "{}");
+		String recent = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		send(recent, "hi").andExpect(status().isOk());
-		String old = start(this.clinic.receptionist(), "{}");
+		String old = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		send(old, "hi").andExpect(status().isOk());
 		this.jdbc.update("update receptionist_messages set created_at = utc_timestamp() - interval 8 day "
 				+ "where session_id = uuid_to_bin(?)", old);
@@ -175,13 +175,25 @@ class ReceptionistChatIntegrationTests {
 		assertThat(messagesOf(recent)).isEqualTo(2);
 
 		saveSettings(this.clinic.admin(), true, 0).andExpect(status().isOk());
-		String unrecorded = start(this.clinic.receptionist(), "{}");
+		String unrecorded = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
 		send(unrecorded, "hi").andExpect(status().isOk());
 		assertThat(messagesOf(unrecorded)).isZero();
 
 		saveSettings(this.clinic.admin(), false, 7).andExpect(status().isOk());
 		send(recent, "hi").andExpect(status().isConflict());
-		this.fixtures.post(SESSIONS, this.clinic.receptionist(), "{}").andExpect(status().isConflict());
+		this.fixtures.post(SESSIONS, this.clinic.receptionist(), "{\"callerAgreed\":true}").andExpect(status().isConflict());
+	}
+
+	@Test
+	void staffConfirmThatTheCallerAgreedToTheAi() throws Exception {
+		for (String body : new String[] { "{}", "{\"callerAgreed\":false}" }) {
+			this.fixtures.post(SESSIONS, this.clinic.receptionist(), body).andExpect(status().isBadRequest());
+		}
+		String id = start(this.clinic.receptionist(), "{\"callerAgreed\":true}");
+		this.fixtures.get(SESSIONS + "/" + id, this.clinic.admin())
+			.andExpect(jsonPath("$.consent.agreedAt").isNotEmpty())
+			.andExpect(jsonPath("$.consent.noticeVersion").value("2026-12"))
+			.andExpect(jsonPath("$.consent.recordedBy").isNotEmpty());
 	}
 
 	private String start(Session user, String body) throws Exception {

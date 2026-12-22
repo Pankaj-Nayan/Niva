@@ -8,7 +8,7 @@ import { Button, TextField } from "@/components/ui";
 import { Bubble, Composer, type Line } from "@/features/chat";
 import { MyCare } from "@/features/my-care";
 import { MY_CARE_TEXTS } from "@/features/my-care-texts";
-import { TEXTS } from "@/features/patient-chat-texts";
+import { NOTICE_VERSION, TEXTS } from "@/features/patient-chat-texts";
 import { explain, Problem } from "@/features/patient-problem";
 import { useVoice, VoiceControls } from "@/features/voice";
 import { call, patientApi, publicApi } from "@/lib/api/client";
@@ -149,6 +149,7 @@ type AreaProps = { token: string; language: Language; texts: Texts; voice: boole
 function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
   const [api] = useState(() => patientApi(token));
   const [shown, setShown] = useState<"chat" | "care">("chat");
+  const [agreed, setAgreed] = useState(false);
   const labels = MY_CARE_TEXTS[language];
   const expired = useCallback(() => onRestart("expired"), [onRestart]);
   return (
@@ -161,12 +162,42 @@ function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
         ))}
       </nav>
       <div className={shown === "chat" ? "contents" : "hidden"}>
-        <Conversation api={api} language={language} texts={texts} voice={voice} visible={shown === "chat"} onRestart={onRestart} />
+        {agreed ? (
+          <Conversation api={api} language={language} texts={texts} voice={voice} visible={shown === "chat"} onRestart={onRestart} />
+        ) : (
+          <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={() => setShown("care")} onExpired={expired} />
+        )}
       </div>
       <div className={shown === "care" ? "grow overflow-y-auto p-4" : "hidden"}>
         <MyCare api={api} language={language} visible={shown === "care"} onExpired={expired} />
       </div>
     </>
+  );
+}
+
+type ConsentProps = { api: ReturnType<typeof patientApi>; texts: Texts; onAgreed: () => void; onDeclined: () => void; onExpired: () => void };
+
+/** The backend passes nothing on to the assistant before this. */
+function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) {
+  const agree = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/patient-chat/consent", { body: { noticeVersion: NOTICE_VERSION } })),
+    onSuccess: onAgreed,
+    onError: (error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 409)) {
+        onExpired();
+      }
+    },
+  });
+  return (
+    <div className="grow overflow-y-auto p-4">
+      <Step submit={texts.agree} busy={agree.isPending} problem={agree.error && explain(agree.error, texts, texts.failed)} onSubmit={() => agree.mutate()}>
+        <p>{texts.consent}</p>
+        <p className="font-semibold">{texts.emergency}</p>
+      </Step>
+      <Button look="quiet" className="mt-4" onClick={onDeclined}>
+        {texts.decline}
+      </Button>
+    </div>
   );
 }
 

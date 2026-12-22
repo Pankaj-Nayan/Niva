@@ -476,6 +476,37 @@
         "required" : [ "code" ],
         "type" : "object"
       },
+      "ConsentRequest" : {
+        "properties" : {
+          "noticeVersion" : {
+            "description" : "Of the notice the patient has read",
+            "example" : "2026-12",
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "noticeVersion" ],
+        "type" : "object"
+      },
+      "ConsentResponse" : {
+        "properties" : {
+          "agreedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "noticeVersion" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "description" : "Staff who asked the caller; null if the patient agreed on the website",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "agreedAt", "noticeVersion", "recordedBy" ],
+        "type" : "object"
+      },
       "CreateDepartmentRequest" : {
         "properties" : {
           "description" : {
@@ -1718,6 +1749,10 @@
       },
       "SessionDetailsResponse" : {
         "properties" : {
+          "consent" : {
+            "$ref" : "#/components/schemas/ConsentResponse",
+            "description" : "Null if the caller hasn't agreed to the AI"
+          },
           "messages" : {
             "items" : {
               "$ref" : "#/components/schemas/MessageResponse"
@@ -1728,7 +1763,7 @@
             "$ref" : "#/components/schemas/SessionResponse"
           }
         },
-        "required" : [ "messages", "session" ],
+        "required" : [ "consent", "messages", "session" ],
         "type" : "object"
       },
       "SessionResponse" : {
@@ -1867,12 +1902,17 @@
       },
       "StartSessionRequest" : {
         "properties" : {
+          "callerAgreed" : {
+            "description" : "The caller was told that an AI helps, and agrees. Must be true",
+            "type" : "boolean"
+          },
           "language" : {
             "description" : "Default: the hospital's language",
             "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
             "type" : "string"
           }
         },
+        "required" : [ "callerAgreed" ],
         "type" : "object"
       },
       "UpdateDepartmentRequest" : {
@@ -4064,6 +4104,29 @@
         "tags" : [ "My Care" ]
       }
     },
+    "/api/v1/patient-chat/consent" : {
+      "post" : {
+        "description" : "Needed before the first message. Repeating it changes nothing. 400 if the notice has changed since it was read.",
+        "operationId" : "agree",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Agree to the AI assistant",
+        "tags" : [ "Patient chat" ]
+      }
+    },
     "/api/v1/patient-chat/end" : {
       "post" : {
         "operationId" : "end_1",
@@ -4078,7 +4141,7 @@
     },
     "/api/v1/patient-chat/messages" : {
       "post" : {
-        "description" : "Needs a patient token; user tokens are rejected. 409 once the conversation has ended or was handed over to staff.",
+        "description" : "Needs a patient token; user tokens are rejected. 409 before the patient agreed to the assistant, once the conversation has ended or was handed over to staff.",
         "operationId" : "send_1",
         "requestBody" : {
           "content" : {

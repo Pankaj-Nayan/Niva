@@ -18,6 +18,9 @@ test("a patient confirms a number and chats in their language", async ({ page, c
   await expect(page.getByText("ಕೋಡ್ ತಪ್ಪಾಗಿದೆ")).toBeVisible();
   await page.getByLabel("6 ಅಂಕಿಗಳ ಕೋಡ್").fill("123456");
   await page.getByRole("button", { name: "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ" }).click();
+  await expect(page.getByText("112")).toBeVisible();
+  await expect(page.getByLabel("ನಿಮ್ಮ ಸಂದೇಶ")).toHaveCount(0);
+  await page.getByRole("button", { name: "ನಾನು ಒಪ್ಪುತ್ತೇನೆ" }).click();
   await page.getByLabel("ನಿಮ್ಮ ಸಂದೇಶ").fill("ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬೇಕು");
   await page.getByRole("button", { name: "ಕಳುಹಿಸಿ" }).click();
   await page.getByRole("button", { name: "ಹೌದು" }).click();
@@ -39,6 +42,8 @@ test("an expired chat leads back to the confirmation, and an unknown hospital ha
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: "Start chat" }).click();
+  await page.getByRole("button", { name: "I agree" }).click();
+  await expect(page.getByLabel("Your message")).toBeVisible();
   backend.patientTokenExpired = true;
   await page.getByLabel("Your message").fill("hello");
   await page.getByRole("button", { name: "Send" }).click();
@@ -56,6 +61,7 @@ test("an answer about the hospital shows the document it comes from", async ({ p
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: "Start chat" }).click();
+  await page.getByRole("button", { name: "I agree" }).click();
   await page.getByLabel("Your message").fill("visiting hours");
   await page.getByRole("button", { name: "Send" }).click();
   const source = page.getByRole("figure");
@@ -71,6 +77,7 @@ test("an emergency shows the number to call in all three languages", async ({ pa
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: "Start chat" }).click();
+  await page.getByRole("button", { name: "I agree" }).click();
   await page.getByLabel("Your message").fill("chest pain");
   await page.getByRole("button", { name: "Send" }).click();
   const notice = page.getByRole("alert").filter({ hasText: "This may be an emergency" });
