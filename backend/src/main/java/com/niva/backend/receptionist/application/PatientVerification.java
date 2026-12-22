@@ -10,6 +10,7 @@ import java.util.UUID;
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.hospital.HospitalInfo;
 import com.niva.backend.notification.SmsSender;
+import com.niva.backend.notification.SmsSender.NumberRefusedException;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -103,7 +104,11 @@ public class PatientVerification {
 		try {
 			this.redis.opsForValue().set(key, String.join("|", Sha256.hex(id + code), language.name(), number),
 					this.settings.codeTtl());
-			this.smsSender.orElseThrow().send(number, text(language, hospital.name(), code));
+			this.smsSender.orElseThrow().send(number, text(language, hospital.name(), code), this.settings.codeTtl());
+		}
+		catch (NumberRefusedException ex) {
+			this.redis.delete(key);
+			throw new InvalidRequestException("This number can't receive text messages");
 		}
 		catch (RuntimeException ex) {
 			// Without the message: a provider might quote the number.

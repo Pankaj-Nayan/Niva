@@ -370,6 +370,10 @@ class PatientChatIntegrationTests {
 		this.sms.failFor(this.phone);
 		sendCode(this.clinic, this.phone).andExpect(status().isServiceUnavailable())
 			.andExpect(jsonPath("$.detail").value("The code could not be sent. Try again."));
+		String landline = "+918012345678";
+		this.sms.refuse(landline);
+		sendCode(this.clinic, landline).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("This number can't receive text messages"));
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package com.niva.backend.support;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -19,8 +20,13 @@ public class RecordingSmsSender implements SmsSender {
 
 	private volatile String failing;
 
+	private volatile String refused;
+
 	@Override
-	public void send(String phone, String text) {
+	public void send(String phone, String text, Duration validFor) {
+		if (phone.equals(this.refused)) {
+			throw new NumberRefusedException();
+		}
 		if (phone.equals(this.failing)) {
 			throw new IllegalStateException("no route to " + phone);
 		}
@@ -38,6 +44,10 @@ public class RecordingSmsSender implements SmsSender {
 			throw new AssertionError("No code was sent");
 		}
 		return matcher.group();
+	}
+
+	public void refuse(String phone) {
+		this.refused = phone;
 	}
 
 	public void failFor(String phone) {

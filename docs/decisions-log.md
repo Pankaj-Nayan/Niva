@@ -270,3 +270,14 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | What is stored | Time, version of the text, conversation, and staff who asked | The conversation has the phone number, for as long as it is kept. A second copy would outlive it. |
 | Changing the text | A new version in `Consent` and `patient-chat-texts.ts` | Shows what somebody agreed to. An open page with the old text is rejected. |
 | Wording | Needs a legal review, and native speakers for Hindi and Kannada | It must fit the hospital, the AI provider and the law that applies. |
+
+## Text messages through Twilio (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Provider | Twilio, behind `SmsSender` | Works in India and elsewhere without registration to start with. An Indian provider can be added as another implementation. |
+| Library | None, one HTTP call | One endpoint doesn't justify the SDK and its dependencies. |
+| Validity | 5 minutes for codes, 10 hours (Twilio's maximum) for other messages | A code that arrives after it expired only confuses. |
+| Refused numbers | Not tried again; patients are told | Not a mobile number, or opted out: the next attempt fails, too. |
+| Other errors | Tried again by the outbox, not by the sender | After a timeout the message may have been sent. The outbox may send one twice, which is better than none. |
+| Unknown provider names | Stop the start in `prod` | A typing error would silently close the patient chat. |

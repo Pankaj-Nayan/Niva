@@ -6,6 +6,7 @@
 |* `c.n.b.n.NotificationSender` (via `c.n.b.n.application.LogNotificationSender`)
 * `c.n.b.n.SmsSender` (via `c.n.b.n.application.LogSmsSender`)
 * `c.n.b.n.NotificationSender` (via `c.n.b.n.application.SmtpNotificationSender`)
+* `c.n.b.n.SmsSender` (via `c.n.b.n.application.TwilioSmsSender`)
 |Bean references
 |* `c.n.b.h.HospitalDirectory` (in Hospital Management)
 * `c.n.b.d.DoctorDirectory` (in Doctor Management)

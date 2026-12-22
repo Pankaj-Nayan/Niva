@@ -62,8 +62,9 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 		requireValue(environment, "niva.security.public-api-docs", "false", problems);
 		requireValue(environment, "springdoc.api-docs.enabled", "false", problems);
 		requireValue(environment, "niva.notification.log-content", "false", problems);
-		if (value(environment, "niva.notification.sms-sender").equals("log")) {
-			problems.add("niva.notification.sms-sender must not be log");
+		// A typing error would otherwise look like no provider.
+		if (!List.of("none", "twilio").contains(value(environment, "niva.notification.sms-sender"))) {
+			problems.add("niva.notification.sms-sender must be none or twilio");
 		}
 		requireHttps(environment, "niva.security.cors.allowed-origins", problems);
 		requireHttps(environment, "niva.notification.frontend-base-url", problems);
