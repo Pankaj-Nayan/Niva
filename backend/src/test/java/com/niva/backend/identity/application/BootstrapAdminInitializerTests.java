@@ -1,10 +1,12 @@
 package com.niva.backend.identity.application;
 
 import java.time.Duration;
+import java.util.Set;
 
 import com.niva.backend.identity.application.IdentityProperties.BootstrapAdmin;
 import com.niva.backend.identity.application.IdentityProperties.Invites;
 import com.niva.backend.identity.application.IdentityProperties.LoginAttempts;
+import com.niva.backend.identity.application.IdentityProperties.Mfa;
 import com.niva.backend.identity.application.IdentityProperties.PasswordResets;
 import com.niva.backend.identity.application.IdentityProperties.RefreshCookie;
 import com.niva.backend.identity.domain.User;
@@ -67,7 +69,8 @@ class BootstrapAdminInitializerTests {
 		IdentityProperties properties = new IdentityProperties(Duration.ofMinutes(15), Duration.ofDays(14),
 				new RefreshCookie("niva_refresh", true, "/api/v1/auth"), new LoginAttempts(5, 20, Duration.ofMinutes(15)),
 				bootstrapAdmin, new Invites(Duration.ofHours(72), 10, Duration.ofMinutes(15)),
-				new PasswordResets(Duration.ofHours(1), 3, 10, 10, Duration.ofHours(1)));
+				new PasswordResets(Duration.ofHours(1), 3, 10, 10, Duration.ofHours(1)),
+				new Mfa(Set.of(), Duration.ofMinutes(10), 30));
 		return new BootstrapAdminInitializer(this.accounts, properties);
 	}
 

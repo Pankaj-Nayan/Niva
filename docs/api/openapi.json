@@ -772,6 +772,82 @@
         "required" : [ "author", "content", "createdAt" ],
         "type" : "object"
       },
+      "MfaChallengeResponse" : {
+        "properties" : {
+          "challenge" : {
+            "description" : "Needed for the next request",
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "description" : "Seconds",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "step" : {
+            "description" : "VERIFY: enter a code. SETUP: set up an authenticator app first",
+            "enum" : [ "VERIFY", "SETUP" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "challenge", "expiresIn", "step" ],
+        "type" : "object"
+      },
+      "MfaCodeRequest" : {
+        "properties" : {
+          "challenge" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "challenge", "code" ],
+        "type" : "object"
+      },
+      "MfaSetupDoneResponse" : {
+        "properties" : {
+          "recoveryCodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/AuthResponse"
+          }
+        },
+        "required" : [ "recoveryCodes", "session" ],
+        "type" : "object"
+      },
+      "MfaSetupRequest" : {
+        "properties" : {
+          "challenge" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "challenge" ],
+        "type" : "object"
+      },
+      "MfaSetupResponse" : {
+        "properties" : {
+          "secret" : {
+            "description" : "To type into the app",
+            "type" : "string"
+          },
+          "uri" : {
+            "description" : "To show as a QR code",
+            "type" : "string"
+          }
+        },
+        "required" : [ "secret", "uri" ],
+        "type" : "object"
+      },
       "NewPasswordRequest" : {
         "properties" : {
           "password" : {
@@ -1122,6 +1198,18 @@
         "required" : [ "phone", "startAt" ],
         "type" : "object"
       },
+      "ResetMfaRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
       "SendCodeRequest" : {
         "properties" : {
           "language" : {
@@ -1271,6 +1359,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "mfaEnabled" : {
+            "description" : "Logs in with a second step",
+            "type" : "boolean"
+          },
           "role" : {
             "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
             "type" : "string"
@@ -1280,7 +1372,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "displayName", "email", "id", "role", "status" ],
+        "required" : [ "displayName", "email", "id", "mfaEnabled", "role", "status" ],
         "type" : "object"
       },
       "StartSessionRequest" : {
@@ -2023,7 +2115,7 @@
     },
     "/api/v1/auth/login" : {
       "post" : {
-        "description" : "Returns an access token and sets the refresh-token cookie. 401 on bad credentials, 429 when throttled.",
+        "description" : "Returns an access token and sets the refresh-token cookie. 202 with a challenge if a second step is needed. 401 on bad credentials, 429 when throttled.",
         "operationId" : "login",
         "requestBody" : {
           "content" : {
@@ -2044,7 +2136,17 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Logged in"
+          },
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MfaChallengeResponse"
+                }
+              }
+            },
+            "description" : "Second step needed"
           }
         },
         "security" : [ ],
@@ -2063,6 +2165,109 @@
         },
         "security" : [ ],
         "summary" : "Log out",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/mfa/setup" : {
+      "post" : {
+        "description" : "For a challenge with step SETUP. Each call replaces the secret.",
+        "operationId" : "beginMfaSetup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MfaSetupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MfaSetupResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Second step: get a secret for the authenticator app",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/mfa/setup/confirm" : {
+      "post" : {
+        "description" : "With the first code of the app. Logs in and returns the recovery codes, which can't be shown again.",
+        "operationId" : "confirmMfaSetup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MfaSetupDoneResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Second step: finish the setup",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/mfa/verify" : {
+      "post" : {
+        "description" : "From the authenticator app, or a recovery code. A recovery code removes the lost device, and the answer is 202 with a challenge to set up a new one.",
+        "operationId" : "verifyMfa",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description" : "Logged in"
+          },
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MfaChallengeResponse"
+                }
+              }
+            },
+            "description" : "Set up a new device"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Second step: enter a code",
         "tags" : [ "Authentication" ]
       }
     },
@@ -3326,6 +3531,29 @@
         "tags" : [ "Platform: hospitals" ]
       }
     },
+    "/api/v1/platform/users/reset-mfa" : {
+      "post" : {
+        "description" : "For a lost device without recovery codes. Verify who is asking by another channel first. Not possible for your own account.",
+        "operationId" : "resetMfa_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetMfaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove the second login step of an administrator",
+        "tags" : [ "Platform administration" ]
+      }
+    },
     "/api/v1/public/hospitals/{slug}" : {
       "get" : {
         "description" : "404 if it doesn't.",
@@ -3789,6 +4017,28 @@
           }
         },
         "summary" : "Reactivate a deactivated account",
+        "tags" : [ "Staff" ]
+      }
+    },
+    "/api/v1/staff/{id}/reset-mfa" : {
+      "post" : {
+        "description" : "For a lost device without recovery codes. Ends all their sessions. Not possible for your own account.",
+        "operationId" : "resetMfa",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove the second login step of a colleague",
         "tags" : [ "Staff" ]
       }
     },

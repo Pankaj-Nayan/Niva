@@ -27,7 +27,7 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 	private static final List<String> REQUIRED = List.of("spring.datasource.url", "spring.datasource.username",
 			"spring.datasource.password", "spring.data.redis.host", "niva.receptionist.ai-url",
 			"niva.notification.from", "niva.notification.frontend-base-url", "niva.security.cors.allowed-origins",
-			"niva.security.jwt.private-key-location", "niva.security.jwt.public-key-location");
+			"niva.encryption.key", "niva.security.jwt.private-key-location", "niva.security.jwt.public-key-location");
 
 	private Environment environment;
 
@@ -53,6 +53,11 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 			}
 		}
 		requireValue(environment, "niva.identity.refresh-cookie.secure", "true", problems);
+		requireValue(environment, "niva.encryption.development-key", "false", problems);
+		List<String> mfaRoles = List.of(StringUtils.commaDelimitedListToStringArray(value(environment, "niva.identity.mfa.required-roles")));
+		if (!mfaRoles.containsAll(List.of("HOSPITAL_ADMIN", "PLATFORM_ADMIN"))) {
+			problems.add("niva.identity.mfa.required-roles must contain HOSPITAL_ADMIN and PLATFORM_ADMIN");
+		}
 		requireValue(environment, "niva.security.jwt.generate-ephemeral-key", "false", problems);
 		requireValue(environment, "niva.security.public-api-docs", "false", problems);
 		requireValue(environment, "springdoc.api-docs.enabled", "false", problems);

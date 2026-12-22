@@ -1,6 +1,9 @@
 package com.niva.backend.identity.application;
 
 import java.time.Duration;
+import java.util.Set;
+
+import com.niva.backend.shared.security.Role;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -13,7 +16,20 @@ public record IdentityProperties(
 		@DefaultValue LoginAttempts loginAttempts,
 		@DefaultValue BootstrapAdmin bootstrapAdmin,
 		@DefaultValue Invites invites,
-		@DefaultValue PasswordResets passwordResets) {
+		@DefaultValue PasswordResets passwordResets,
+		@DefaultValue Mfa mfa) {
+
+	/**
+	 * @param requiredRoles these users can't log in without a second step
+	 * @param challengeTtl time to finish the second step
+	 * @param maxAttemptsPerDay codes checked per account and day, right ones included. Only somebody who
+	 *     knows the password can use them up
+	 */
+	public record Mfa(
+			@DefaultValue({ "HOSPITAL_ADMIN", "PLATFORM_ADMIN" }) Set<Role> requiredRoles,
+			@DefaultValue("10m") Duration challengeTtl,
+			@DefaultValue("30") int maxAttemptsPerDay) {
+	}
 
 	/**
 	 * First platform administrator, created at startup if both email and password are set.

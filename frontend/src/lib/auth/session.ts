@@ -64,8 +64,9 @@ async function post(path: string, body?: unknown, token?: string): Promise<Respo
   }
 }
 
-async function toSession(response: Response): Promise<Session> {
-  const body = (await response.json()) as { accessToken: string; expiresIn: number; user: User };
+type SessionBody = { accessToken: string; expiresIn: number; user: User };
+
+function toSession(body: SessionBody): Session {
   return {
     status: "authenticated",
     user: body.user,
@@ -85,7 +86,7 @@ export function refresh(stale?: string): Promise<Session> {
     }
     const response = await post("refresh");
     if (response.ok) {
-      change(await toSession(response), true);
+      change(toSession((await response.json()) as SessionBody), true);
     } else if (response.status === 401 || response.status === 403) {
       change({ status: "anonymous" }, true);
     } else {
@@ -103,26 +104,56 @@ async function exclusively<T>(action: () => Promise<T>): Promise<T> {
   return navigator.locks ? await navigator.locks.request(LOCK, action) : await action();
 }
 
-export async function login(email: string, password: string): Promise<void> {
-  // Under the same lock, so a refresh in another tab can't overwrite the new cookie.
-  await exclusively(async () => {
-    const response = await post("login", { email, password });
-    if (!response.ok) {
-      throw toApiError(response.status, await response.json().catch(() => undefined));
-    }
-    change(await toSession(response), true);
+/** What is still to do after the password. */
+export type Challenge = { step: "VERIFY" | "SETUP"; challenge: string };
+
+/** Resolves to a challenge if a second step is needed. */
+export function login(email: string, password: string): Promise<Challenge | undefined> {
+  return start("login", { email, password });
+}
+
+export function verifyCode(challenge: string, code: string): Promise<Challenge | undefined> {
+  return start("mfa/verify", { challenge, code });
+}
+
+/**
+ * Finishes setting up the authenticator app. The session starts only with `enter`, so that the recovery
+ * codes can be shown first.
+ */
+export async function confirmSetup(challenge: string, code: string): Promise<{ recoveryCodes: string[]; enter: () => void }> {
+  return exclusively(async () => {
+    const response = await succeeded(post("mfa/setup/confirm", { challenge, code }));
+    const body = (await response.json()) as { session: SessionBody; recoveryCodes: string[] };
+    const started = toSession(body.session);
+    return { recoveryCodes: body.recoveryCodes, enter: () => change(started, true) };
   });
+}
+
+// Under the same lock as refreshes, so a refresh in another tab can't overwrite the new cookie.
+function start(path: string, body: unknown): Promise<Challenge | undefined> {
+  return exclusively(async () => {
+    const response = await succeeded(post(path, body));
+    if (response.status === 202) {
+      return (await response.json()) as Challenge;
+    }
+    change(toSession((await response.json()) as SessionBody), true);
+  });
+}
+
+async function succeeded(request: Promise<Response>): Promise<Response> {
+  const response = await request;
+  if (!response.ok) {
+    throw toApiError(response.status, await response.json().catch(() => undefined));
+  }
+  return response;
 }
 
 /** Ends the sessions on all other devices. This one goes on with new tokens. */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   const token = await accessToken();
   await exclusively(async () => {
-    const response = await post("password", { currentPassword, newPassword }, token);
-    if (!response.ok) {
-      throw toApiError(response.status, await response.json().catch(() => undefined));
-    }
-    change(await toSession(response), true);
+    const response = await succeeded(post("password", { currentPassword, newPassword }, token));
+    change(toSession((await response.json()) as SessionBody), true);
   });
 }
 

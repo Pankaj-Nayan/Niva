@@ -318,7 +318,7 @@ export interface paths {
         put?: never;
         /**
          * Log in with email and password
-         * @description Returns an access token and sets the refresh-token cookie. 401 on bad credentials, 429 when throttled.
+         * @description Returns an access token and sets the refresh-token cookie. 202 with a challenge if a second step is needed. 401 on bad credentials, 429 when throttled.
          */
         post: operations["login"];
         delete?: never;
@@ -341,6 +341,66 @@ export interface paths {
          * @description Revokes the session behind the refresh-token cookie and clears the cookie.
          */
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Second step: get a secret for the authenticator app
+         * @description For a challenge with step SETUP. Each call replaces the secret.
+         */
+        post: operations["beginMfaSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/setup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Second step: finish the setup
+         * @description With the first code of the app. Logs in and returns the recovery codes, which can't be shown again.
+         */
+        post: operations["confirmMfaSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Second step: enter a code
+         * @description From the authenticator app, or a recovery code. A recovery code removes the lost device, and the answer is 202 with a challenge to set up a new one.
+         */
+        post: operations["verifyMfa"];
         delete?: never;
         options?: never;
         head?: never;
@@ -914,6 +974,26 @@ export interface paths {
         patch: operations["changeStatus"];
         trace?: never;
     };
+    "/api/v1/platform/users/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove the second login step of an administrator
+         * @description For a lost device without recovery codes. Verify who is asking by another channel first. Not possible for your own account.
+         */
+        post: operations["resetMfa_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/hospitals/{slug}": {
         parameters: {
             query?: never;
@@ -1147,6 +1227,26 @@ export interface paths {
         put?: never;
         /** Reactivate a deactivated account */
         post: operations["reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/{id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove the second login step of a colleague
+         * @description For a lost device without recovery codes. Ends all their sessions. Not possible for your own account.
+         */
+        post: operations["resetMfa"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1494,6 +1594,37 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        MfaChallengeResponse: {
+            /** @description Needed for the next request */
+            challenge: string;
+            /**
+             * Format: int64
+             * @description Seconds
+             */
+            expiresIn: number;
+            /**
+             * @description VERIFY: enter a code. SETUP: set up an authenticator app first
+             * @enum {string}
+             */
+            step: "VERIFY" | "SETUP";
+        };
+        MfaCodeRequest: {
+            challenge: string;
+            code: string;
+        };
+        MfaSetupDoneResponse: {
+            recoveryCodes: string[];
+            session: components["schemas"]["AuthResponse"];
+        };
+        MfaSetupRequest: {
+            challenge: string;
+        };
+        MfaSetupResponse: {
+            /** @description To type into the app */
+            secret: string;
+            /** @description To show as a QR code */
+            uri: string;
+        };
         NewPasswordRequest: {
             password: string;
             /** @description The part after token= in the e-mailed link */
@@ -1637,6 +1768,10 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        ResetMfaRequest: {
+            /** Format: email */
+            email: string;
+        };
         SendCodeRequest: {
             /**
              * @description Of the SMS and the conversation
@@ -1708,6 +1843,8 @@ export interface components {
             email: string;
             /** Format: uuid */
             id: string;
+            /** @description Logs in with a second step */
+            mfaEnabled: boolean;
             /** @enum {string} */
             role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST";
             /** @enum {string} */
@@ -2191,13 +2328,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Logged in */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Second step needed */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MfaChallengeResponse"];
                 };
             };
         };
@@ -2217,6 +2363,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    beginMfaSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MfaSetupResponse"];
+                };
+            };
+        };
+    };
+    confirmMfaSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MfaSetupDoneResponse"];
+                };
+            };
+        };
+    };
+    verifyMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Logged in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Set up a new device */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MfaChallengeResponse"];
+                };
             };
         };
     };
@@ -3183,6 +3410,28 @@ export interface operations {
             };
         };
     };
+    resetMfa_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetMfaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     hospital: {
         parameters: {
             query?: never;
@@ -3505,6 +3754,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["StaffResponse"];
                 };
+            };
+        };
+    };
+    resetMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

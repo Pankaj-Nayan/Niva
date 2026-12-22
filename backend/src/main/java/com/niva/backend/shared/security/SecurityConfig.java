@@ -13,6 +13,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +24,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -46,7 +48,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 class SecurityConfig {
 
 	private static final String[] PUBLIC_AUTH_ENDPOINTS = { "/api/v1/auth/login", "/api/v1/auth/refresh",
-			"/api/v1/auth/logout", "/api/v1/auth/password-reset", "/api/v1/auth/password-reset/confirm",
+			"/api/v1/auth/logout", "/api/v1/auth/mfa/verify", "/api/v1/auth/mfa/setup",
+			"/api/v1/auth/mfa/setup/confirm", "/api/v1/auth/password-reset", "/api/v1/auth/password-reset/confirm",
 			"/api/v1/invites/accept" };
 
 	/**
@@ -76,6 +79,7 @@ class SecurityConfig {
 		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
 		JwtDecoder decoder = JwtConfig.decoderFor(audience, jwtSigningKey, jwtProperties);
 		http.securityMatcher(path)
+			.headers(SecurityConfig::headers)
 			.cors(cors -> {
 			})
 			.csrf(csrf -> csrf.disable())
@@ -99,7 +103,8 @@ class SecurityConfig {
 			AccessRevocation revocation) throws Exception {
 		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
 		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
-		http.csrf(csrf -> csrf.disable()) // stateless bearer tokens; refresh cookie is SameSite=Strict
+		http.headers(SecurityConfig::headers)
+			.csrf(csrf -> csrf.disable()) // stateless bearer tokens; refresh cookie is SameSite=Strict
 			.cors(cors -> {
 			})
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -131,6 +136,20 @@ class SecurityConfig {
 			.addFilterAfter(new RevocationFilter(revocation, entryPoint), BearerTokenAuthenticationFilter.class)
 			.addFilterAfter(new TenantContextFilter(problems), RevocationFilter.class);
 		return http.build();
+	}
+
+	/**
+	 * In addition to Spring Security's defaults (nosniff, no-store, X-Frame-Options, and HSTS over HTTPS).
+	 * Responses are data, so a browser that shows one must not run or load anything. Only Swagger UI, which
+	 * is off in production, is a page.
+	 */
+	private static void headers(HeadersConfigurer<HttpSecurity> headers) {
+		headers.referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER))
+			.addHeaderWriter((request, response) -> {
+				if (!request.getRequestURI().startsWith("/swagger-ui")) {
+					response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+				}
+			});
 	}
 
 	@Bean

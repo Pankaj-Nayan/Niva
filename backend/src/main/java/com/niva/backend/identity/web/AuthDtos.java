@@ -1,7 +1,9 @@
 package com.niva.backend.identity.web;
 
+import java.util.List;
 import java.util.UUID;
 
+import com.niva.backend.identity.application.MfaService;
 import com.niva.backend.identity.domain.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -37,6 +39,36 @@ final class AuthDtos {
 			return "ChangePasswordRequest[***]";
 		}
 
+	}
+
+	record MfaChallengeResponse(@Schema(description = "VERIFY: enter a code. SETUP: set up an authenticator app first") MfaService.Step step,
+			@Schema(description = "Needed for the next request") String challenge,
+			@Schema(description = "Seconds") long expiresIn) {
+	}
+
+	record MfaSetupRequest(@NotBlank @Size(max = 100) String challenge) {
+
+		@Override
+		public String toString() {
+			return "MfaSetupRequest[***]";
+		}
+
+	}
+
+	record MfaCodeRequest(@NotBlank @Size(max = 100) String challenge, @NotBlank @Size(max = 40) String code) {
+
+		@Override
+		public String toString() {
+			return "MfaCodeRequest[***]";
+		}
+
+	}
+
+	record MfaSetupResponse(@Schema(description = "To type into the app") String secret,
+			@Schema(description = "To show as a QR code") String uri) {
+	}
+
+	record MfaSetupDoneResponse(AuthResponse session, List<String> recoveryCodes) {
 	}
 
 	record AuthResponse(String accessToken, @Schema(example = "Bearer") String tokenType,

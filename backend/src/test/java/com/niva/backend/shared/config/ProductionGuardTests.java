@@ -20,7 +20,8 @@ class ProductionGuardTests {
 				"NIVA_DB_USERNAME=niva", "NIVA_DB_PASSWORD=test", "NIVA_REDIS_HOST=redis",
 				"NIVA_JWT_PRIVATE_KEY_LOCATION=file:private.pem", "NIVA_JWT_PUBLIC_KEY_LOCATION=file:public.pem",
 				"NIVA_AI_RECEPTIONIST_URL=http://ai:8000", "NIVA_NOTIFICATION_FROM=no-reply@example.com", "NIVA_CORS_ALLOWED_ORIGINS=https://app.example.com",
-				"NIVA_FRONTEND_BASE_URL=https://app.example.com");
+				"NIVA_FRONTEND_BASE_URL=https://app.example.com",
+				"NIVA_ENCRYPTION_KEY=test");
 
 	@Test
 	void theProductionDefaultsAreSafe() {
@@ -36,7 +37,8 @@ class ProductionGuardTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "niva.identity.refresh-cookie.secure=false", "niva.security.jwt.generate-ephemeral-key=true",
-			"niva.security.public-api-docs=true", "springdoc.api-docs.enabled=true", "niva.notification.log-content=true", "NIVA_SMS_SENDER=log",
+			"niva.security.public-api-docs=true", "springdoc.api-docs.enabled=true", "niva.notification.log-content=true", "NIVA_SMS_SENDER=log", "niva.encryption.development-key=true", "NIVA_ENCRYPTION_KEY=",
+			"NIVA_MFA_REQUIRED_ROLES=PLATFORM_ADMIN", "NIVA_MFA_REQUIRED_ROLES=",
 			"NIVA_CORS_ALLOWED_ORIGINS=http://localhost:3000", "NIVA_CORS_ALLOWED_ORIGINS=*",
 			"NIVA_CORS_ALLOWED_ORIGINS=https://app.example.com,http://evil.example", "NIVA_FRONTEND_BASE_URL=" })
 	void unsafeSettingsStopTheStart(String setting) {

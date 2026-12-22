@@ -17,6 +17,7 @@ export class FakeBackend {
   appointments: Appointment[] = [];
   chat: string[] = [];
   language = "ENGLISH";
+  secondStep: "VERIFY" | "SETUP" | undefined;
   verifying: Record<string, string>[] = [];
   patientTokenExpired = false;
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
@@ -50,7 +51,15 @@ export class FakeBackend {
   private async respond(call: string, body: Record<string, string>, url: URL, authorization?: string): Promise<[number, unknown]> {
     switch (call) {
       case "POST /auth/login":
+        if (body.password === "correct-password" && this.secondStep) return [202, { step: this.secondStep, challenge: "c1", expiresIn: 600 }];
         return body.password === "correct-password" ? this.issue() : [401, { detail: "Invalid email or password" }];
+      case "POST /auth/mfa/verify":
+        if (body.code === "AAAA-BBBB") return [202, { step: "SETUP", challenge: "c2", expiresIn: 600 }];
+        return body.code === "123456" ? this.issue() : [400, { detail: "The code is wrong or was already used" }];
+      case "POST /auth/mfa/setup":
+        return [200, { secret: "ABCDEFGHIJKLMNOP", uri: "otpauth://totp/Niva:user?secret=ABCDEFGHIJKLMNOP&issuer=Niva" }];
+      case "POST /auth/mfa/setup/confirm":
+        return [200, { session: this.issue()[1], recoveryCodes: ["CCCC-DDDD", "EEEE-FFFF"] }];
       case "POST /auth/refresh":
         return this.refresh();
       case "POST /auth/logout":

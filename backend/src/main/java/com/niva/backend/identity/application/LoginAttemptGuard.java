@@ -1,84 +1,59 @@
 package com.niva.backend.identity.application;
 
 import com.niva.backend.identity.application.IdentityExceptions.TooManyLoginAttemptsException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.niva.backend.shared.ratelimit.RateLimiter;
 
-import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Throttles failed logins using Redis counters with a fixed window. Emails are hashed so no
- * PII is written to Redis. If Redis is unavailable the guard fails open (logins keep working)
- * and logs a warning.
+ * Locks out an address or client after too many failed logins, for a fixed time. Every attempt is
+ * counted before the password is checked and taken back when the login succeeds, so attempts sent
+ * at the same time can't get past the limit. Unknown addresses are locked like known ones. Emails
+ * are hashed, so no personal data is written to Redis. If Redis is unavailable, logins keep working.
  */
 @Component
 class LoginAttemptGuard {
 
-	private static final Logger log = LoggerFactory.getLogger(LoginAttemptGuard.class);
-
-	private static final String PREFIX = "identity:login-failures:";
-
-	private final StringRedisTemplate redis;
+	private final RateLimiter rateLimiter;
 
 	private final IdentityProperties.LoginAttempts limits;
 
-	LoginAttemptGuard(StringRedisTemplate redis, IdentityProperties properties) {
-		this.redis = redis;
+	LoginAttemptGuard(RateLimiter rateLimiter, IdentityProperties properties) {
+		this.rateLimiter = rateLimiter;
 		this.limits = properties.loginAttempts();
 	}
 
-	void checkAllowed(String normalizedEmail, String clientIp) {
-		if (count(emailKey(normalizedEmail)) >= this.limits.maxPerEmail()
-				|| count(ipKey(clientIp)) >= this.limits.maxPerIp()) {
+	/** Counts an attempt. Counts as failed until {@link #succeeded} is called. */
+	void begin(String normalizedEmail, String clientIp) {
+		// In this order: attempts on a locked address must not lock everybody behind a shared client IP.
+		if (!this.rateLimiter.tryAcquire(emailKey(normalizedEmail), this.limits.maxPerEmail(), this.limits.window())
+				|| !this.rateLimiter.tryAcquire(ipKey(clientIp), this.limits.maxPerIp(), this.limits.window())) {
 			throw new TooManyLoginAttemptsException();
 		}
 	}
 
-	void recordFailure(String normalizedEmail, String clientIp) {
-		increment(emailKey(normalizedEmail));
-		increment(ipKey(clientIp));
-	}
-
-	void recordSuccess(String normalizedEmail) {
-		try {
-			this.redis.delete(emailKey(normalizedEmail));
-		}
-		catch (DataAccessException ex) {
-			log.warn("Could not reset login failure counter: {}", ex.getMessage());
+	/** The second step belongs to an attempt whose client was already counted. */
+	void beginSecondStep(String normalizedEmail) {
+		if (!this.rateLimiter.tryAcquire(emailKey(normalizedEmail), this.limits.maxPerEmail(), this.limits.window())) {
+			throw new TooManyLoginAttemptsException();
 		}
 	}
 
-	private long count(String key) {
-		try {
-			String value = this.redis.opsForValue().get(key);
-			return (value != null) ? Long.parseLong(value) : 0;
-		}
-		catch (DataAccessException ex) {
-			log.warn("Login throttling unavailable (Redis error): {}", ex.getMessage());
-			return 0;
-		}
+	void succeeded(String normalizedEmail, String clientIp) {
+		unlock(normalizedEmail);
+		this.rateLimiter.release(ipKey(clientIp));
 	}
 
-	private void increment(String key) {
-		try {
-			Long value = this.redis.opsForValue().increment(key);
-			if (value != null && value == 1L) {
-				this.redis.expire(key, this.limits.window());
-			}
-		}
-		catch (DataAccessException ex) {
-			log.warn("Could not record login failure (Redis error): {}", ex.getMessage());
-		}
+	void unlock(String normalizedEmail) {
+		this.rateLimiter.reset(emailKey(normalizedEmail));
 	}
 
 	private static String emailKey(String normalizedEmail) {
-		return PREFIX + "email:" + RefreshTokenService.hash(normalizedEmail);
+		return "login:email:" + RefreshTokenService.hash(normalizedEmail);
 	}
 
 	private static String ipKey(String clientIp) {
-		return PREFIX + "ip:" + clientIp;
+		return "login:ip:" + clientIp;
 	}
 
 }

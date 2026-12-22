@@ -1,6 +1,7 @@
 package com.niva.backend.identity.application;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.niva.backend.identity.application.IdentityExceptions.StaffNotManageableException;
@@ -25,9 +26,12 @@ public class StaffService {
 
 	private final RefreshTokenService refreshTokens;
 
-	StaffService(UserRepository users, RefreshTokenService refreshTokens) {
+	private final MfaService mfa;
+
+	StaffService(UserRepository users, RefreshTokenService refreshTokens, MfaService mfa) {
 		this.users = users;
 		this.refreshTokens = refreshTokens;
+		this.mfa = mfa;
 	}
 
 	@Transactional(readOnly = true)
@@ -51,6 +55,36 @@ public class StaffService {
 		user.enable();
 		log.info("Staff account {} reactivated", userId);
 		return user;
+	}
+
+	@Transactional(readOnly = true)
+	public Set<UUID> withMfa() {
+		return this.mfa.enabledAmong(TenantContext.requireHospitalId());
+	}
+
+	/** For somebody who lost both the device and the recovery codes. They set it up again at the next login. */
+	@Transactional
+	public void resetMfa(UUID userId, UUID actor) {
+		resetMfa(this.users.findByIdAndHospitalId(userId, TenantContext.requireHospitalId())
+			.orElseThrow(UserNotFoundException::new), actor);
+	}
+
+	/** For the only administrator of a hospital, or another platform administrator. */
+	@Transactional
+	public void resetMfaByPlatform(String email, UUID actor) {
+		resetMfa(this.users.findByEmail(UserAccountService.normalizeEmail(email))
+			.filter(user -> user.getRole() == Role.HOSPITAL_ADMIN || user.getRole() == Role.PLATFORM_ADMIN)
+			.orElseThrow(UserNotFoundException::new), actor);
+	}
+
+	private void resetMfa(User user, UUID actor) {
+		if (user.getId().equals(actor)) {
+			throw new StaffNotManageableException(); // a stolen session must not be able to replace the device
+		}
+		this.mfa.remove(user.getId());
+		user.invalidateTokens();
+		this.refreshTokens.revokeAllOf(user.getId());
+		log.warn("MFA of user {} was reset by {}", user.getId(), actor);
 	}
 
 	private User manageable(UUID userId) {

@@ -177,3 +177,26 @@ Main decision: [ADR-0016](adr/0016-patient-chat-with-verified-phone.md).
 |---|---|---|
 | Other sessions | All end; the caller gets new tokens | Somebody may change the password because it leaked. |
 | Wrong current password | 400, and counts as a failed login | 401 means "log in again" to clients. The shared limit stops guessing with a stolen session. |
+
+## Production readiness, 3: security hardening (2026-12-22)
+
+Second login step: [ADR-0017](adr/0017-second-login-step-for-administrators.md).
+
+Review of the account lockout (5 failures per address, 20 per client, 15 minutes):
+
+| Finding | Change |
+|---|---|
+| Attempts were counted after the password check, so parallel requests could exceed the limit | Counted before the check, and taken back after a successful login |
+| A crash between two Redis commands could leave a counter without expiry, a permanent lockout | One atomic script, for all rate limits |
+| The second step could have been used to reset the count | A login counts as failed until it is complete |
+| Somebody can lock out others by failing on purpose | Kept: the lock is short, and resetting the password by e-mail ends it. Attempts on a locked address don't count against a shared client address |
+| Without Redis there is no lockout | Kept: a cache outage must not stop a hospital. Logged as a warning |
+| Behind a proxy all users could share one address | `NIVA_FORWARD_HEADERS_STRATEGY`, see `deployment.md` |
+
+| Topic | Decision | Why |
+|---|---|---|
+| Development and demo | No second step unless `NIVA_MFA_REQUIRED_ROLES` is set; a key from the source code encrypts | Logging in to a demo should stay simple. `prod` refuses both. |
+| Policy for scripts in the frontend | A nonce per response instead of `unsafe-inline`; pages are rendered per request | Injected markup can't run scripts. The pages have no static content worth caching. |
+| Inline styles | Still allowed | React needs them. They can't run code. |
+| Vulnerability scans | Fail on HIGH and CRITICAL with a fix available, on every push and weekly | Findings without a fix can't be acted on. |
+| Package tools | Removed from the runtime images | npm and pip had the only findings, and nothing uses them there. |

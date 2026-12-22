@@ -14,6 +14,8 @@ springdoc:
     enabled: true
 
 niva:
+  encryption:
+    development-key: true # used unless NIVA_ENCRYPTION_KEY is set
   notification:
     sms-sender: ${NIVA_SMS_SENDER:log}
     log-content: true # the log sender prints whole messages, including invite links and
@@ -23,6 +25,8 @@ niva:
     jwt:
       generate-ephemeral-key: true
   identity:
+    mfa:
+      required-roles: ${NIVA_MFA_REQUIRED_ROLES:} # set to HOSPITAL_ADMIN,PLATFORM_ADMIN to try it
     refresh-cookie:
       secure: false # plain HTTP on localhost
 

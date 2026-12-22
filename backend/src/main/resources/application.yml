@@ -110,7 +110,13 @@ niva:
       private-key-location: ${NIVA_JWT_PRIVATE_KEY_LOCATION:}
       public-key-location: ${NIVA_JWT_PUBLIC_KEY_LOCATION:}
       generate-ephemeral-key: false
+  encryption: # of single values in the database
+    key: ${NIVA_ENCRYPTION_KEY:}
+    development-key: false
+    previous-keys: ${NIVA_ENCRYPTION_PREVIOUS_KEYS:}
   identity:
+    mfa:
+      required-roles: ${NIVA_MFA_REQUIRED_ROLES:HOSPITAL_ADMIN,PLATFORM_ADMIN}
     access-token-ttl: 15m
     refresh-token-ttl: 14d
     refresh-cookie:

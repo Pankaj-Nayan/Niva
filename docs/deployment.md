@@ -38,6 +38,8 @@ The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says othe
 | `NIVA_DB_URL`, `NIVA_DB_USERNAME`, `NIVA_DB_PASSWORD` | `jdbc:mysql://db:3306/niva?connectionTimeZone=UTC&sslMode=VERIFY_IDENTITY` |
 | `NIVA_REDIS_HOST` | `redis` (add `SPRING_DATA_REDIS_PASSWORD`, `SPRING_DATA_REDIS_SSL_ENABLED=true` as needed) |
 | `NIVA_JWT_PRIVATE_KEY_LOCATION`, `NIVA_JWT_PUBLIC_KEY_LOCATION` | `file:/run/secrets/jwt-private.pem` |
+| `NIVA_ENCRYPTION_KEY` | `openssl rand -base64 32`. Encrypts values in the database. **Back it up separately: without it they are lost** |
+| `NIVA_ENCRYPTION_PREVIOUS_KEYS` | Former keys, comma separated, after replacing the key |
 | `NIVA_CORS_ALLOWED_ORIGINS`, `NIVA_FRONTEND_BASE_URL` | `https://app.example.com` |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://ai-receptionist:8000` |
 | `NIVA_NOTIFICATION_FROM`, `NIVA_SMTP_HOST`, `NIVA_SMTP_USERNAME`, `NIVA_SMTP_PASSWORD` | |
@@ -56,6 +58,20 @@ What the `prod` profile guarantees:
 
 Several instances can run at once: sessions, limits and locks are in MySQL and Redis, and scheduled jobs are safe to
 run in parallel. Flyway migrates the database at the start.
+
+### A platform administrator who lost the second step
+
+Another platform administrator can call `POST /api/v1/platform/users/reset-mfa`. If there is none, verify the person, then
+run on the database:
+
+```sql
+DELETE FROM identity_mfa WHERE user_id = (SELECT id FROM identity_users WHERE email = '...');
+```
+
+### Replacing the encryption key
+
+Move the current value of `NIVA_ENCRYPTION_KEY` to `NIVA_ENCRYPTION_PREVIOUS_KEYS` and set a new one. Everything new uses
+the new key. Keep the former one until nothing refers to it.
 
 ## AI receptionist
 

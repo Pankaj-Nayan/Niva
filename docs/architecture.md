@@ -63,7 +63,7 @@ them on every build.
 | Module (package) | Responsibility | Owns (tables) | May depend on | Status |
 |---|---|---|---|---|
 | `shared` (open) | Cross-cutting infrastructure: security, tenancy, error handling, config | none | none | Implemented |
-| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites` | shared, hospital, department | Implemented |
+| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites`, `identity_password_resets`, `identity_mfa`, `identity_mfa_recovery_codes` | shared, hospital, department | Implemented |
 | `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Implemented |
 | `department` | Clinical departments of a hospital | `departments` | shared | Implemented |
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
@@ -138,6 +138,7 @@ erDiagram
 | `hospitals` | `code` (unique), `name`, `status` (ACTIVE/SUSPENDED), `time_zone` | Tenant root; not tenant-filtered |
 | `identity_users` | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
 | `identity_refresh_tokens` | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
+| `identity_mfa`, `identity_mfa_recovery_codes` | `user_id`, `secret` (encrypted), `confirmed_at`, `last_used_step`; `code_hash` | Second login step |
 | `identity_invites` | `hospital_id`, `email`, `role`, `department_id`, `token_hash` (unique), `expires_at`, `accepted_at`, `revoked_at`, `invited_by` | Single use. The raw token is generated at delivery and never stored |
 | `departments` | `hospital_id`, `name` (unique per hospital), `description`, `active` | |
 | `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
@@ -251,7 +252,11 @@ sequenceDiagram
 
 - **Rotation and reuse detection.** Each login creates a token family (one session). Presenting
   an already-rotated refresh token revokes the whole family.
-- **Throttling.** 5 failed logins per email or 20 per IP in 15 minutes returns 429 (Redis).
+- **Second step.** Administrators get `202` and a challenge after the password, and tokens only after a code from an
+  authenticator app ([ADR-0017](adr/0017-second-login-step-for-administrators.md)).
+- **Lockout.** 5 failed logins per email or 20 per client address in 15 minutes return 429 (Redis). Attempts are counted
+  before the check, and a login counts as failed until its last step is done.
+- **Changing the password.** `POST /auth/password` needs the current one and ends all other sessions.
 - **Forgotten passwords.** `POST /auth/password-reset` always answers 202 and looks the account up afterwards, so neither
   the content nor the duration of the answer tells whether it exists. The e-mailed link works once, for one hour. Only the
   hash of its token is stored. Using it ends all sessions. Limits: 3 requests per address and 10 per IP in an hour.
@@ -266,6 +271,14 @@ sequenceDiagram
   ([ADR-0015](adr/0015-immediate-access-revocation.md)). Refresh and login fail as well.
 - **Keys.** Production loads a PEM key pair (`NIVA_JWT_*_KEY_LOCATION`) and refuses to start
   without one. Dev and test use a throwaway key. `kid` is the key's RFC 7638 thumbprint.
+
+### Browser protection
+
+- The API answers with `Content-Security-Policy: default-src 'none'`, `nosniff`, `no-store`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` and, over HTTPS, HSTS.
+- The frontend's policy allows scripts only with the nonce of the response (`src/proxy.ts`), requests only to itself and the
+  API, and framing only for the patient chat.
+- `security-ci.yml` scans dependencies, images and the history for vulnerabilities and secrets, weekly as well.
 
 ### 6.2 Authorization
 

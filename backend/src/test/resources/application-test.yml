@@ -8,6 +8,13 @@ springdoc:
     enabled: true
 
 niva:
+  encryption:
+    development-key: true
+  identity:
+    login-attempts:
+      max-per-ip: 1000 # all tests share one address; MfaIntegrationTests covers the limit
+    mfa:
+      required-roles: "" # MfaIntegrationTests turns it on
   receptionist:
     tool-calls-per-minute: 30
   notification:

@@ -5,11 +5,13 @@
 |Spring components
 |_Configuration properties_
 
+* `c.n.b.s.crypto.EncryptionProperties`
 * `c.n.b.s.security.JwtProperties`
 * `c.n.b.s.security.NivaSecurityProperties`
 
 _Others_
 
+* `c.n.b.s.crypto.Encryption`
 * `c.n.b.s.ratelimit.RateLimiter`
 * `c.n.b.s.security.JwtConfig`
 * `c.n.b.s.web.CorrelationIdFilter`

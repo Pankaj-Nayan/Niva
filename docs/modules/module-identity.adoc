@@ -13,6 +13,7 @@
 * `c.n.b.h.HospitalDirectory` (in Hospital Management)
 * `c.n.b.d.DepartmentDirectory` (in Department Management)
 * `c.n.b.s.ratelimit.RateLimiter` (in Shared)
+* `c.n.b.s.crypto.Encryption` (in Shared)
 |Events listened to
 |* `c.n.b.h.HospitalOnboarded` 
 |===

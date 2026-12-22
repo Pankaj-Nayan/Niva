@@ -41,6 +41,22 @@ public final class IdentityExceptions {
 
 	}
 
+	public static class InvalidMfaCodeException extends ApiException {
+
+		public InvalidMfaCodeException() {
+			super(HttpStatus.BAD_REQUEST, "The code is wrong or was already used");
+		}
+
+	}
+
+	public static class MfaExpiredException extends ApiException {
+
+		public MfaExpiredException() {
+			super(HttpStatus.UNAUTHORIZED, "The login took too long. Start again with your password.");
+		}
+
+	}
+
 	public static class WrongCurrentPasswordException extends ApiException {
 
 		public WrongCurrentPasswordException() {

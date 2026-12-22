@@ -1,5 +1,11 @@
 package com.niva.backend.identity;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.Base64;
 
 import com.jayway.jsonpath.JsonPath;
@@ -23,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -108,6 +115,35 @@ class AuthFlowIntegrationTests {
 			.andExpect(jsonPath("$.detail").value("Invalid email or password"));
 		login(TestFixtures.uniqueEmail(), TestFixtures.PASSWORD).andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.detail").value("Invalid email or password"));
+	}
+
+	@Test
+	void parallelGuessesCannotGetPastTheLimit() throws Exception {
+		User user = this.fixtures.user(Role.DOCTOR, this.fixtures.hospital().getId());
+		Callable<Integer> guess = () -> login(user.getEmail(), "wrong-password").andReturn().getResponse().getStatus();
+		try (ExecutorService executor = Executors.newFixedThreadPool(8)) {
+			List<Integer> results = executor.invokeAll(Collections.nCopies(12, guess))
+				.stream()
+				.map(Future::resultNow)
+				.toList();
+			assertThat(results).filteredOn(status -> status == 401).hasSize(5);
+			assertThat(results).filteredOn(status -> status == 429).hasSize(7);
+		}
+		// The refused ones don't count for the client, which others may share.
+		login(this.fixtures.user(Role.DOCTOR, this.fixtures.hospital().getId()).getEmail(), TestFixtures.PASSWORD)
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void responsesCarrySecurityHeaders() throws Exception {
+		for (String path : List.of("/api/v1/users/me", "/api/v1/ai-tools/hospital", "/actuator/health")) {
+			this.mvc.perform(get(path).secure(true))
+				.andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("X-Frame-Options", "DENY"))
+				.andExpect(header().string("Referrer-Policy", "no-referrer"))
+				.andExpect(header().exists("Strict-Transport-Security"));
+		}
 	}
 
 	@Test

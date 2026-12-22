@@ -97,6 +97,11 @@ public class User {
 		this.tokenVersion++;
 	}
 
+	/** Every access token issued so far stops working. */
+	public void invalidateTokens() {
+		this.tokenVersion++;
+	}
+
 	public void disable() {
 		this.tokenVersion++;
 		this.status = UserStatus.DISABLED;

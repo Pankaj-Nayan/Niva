@@ -13,6 +13,7 @@ import { useDepartments } from "@/lib/queries";
 
 export default function StaffPage() {
   const [inviting, setInviting] = useState(false);
+  const [resetting, setResetting] = useState<Staff>();
   const me = useSession().user?.id;
   const client = useQueryClient();
   const staff = useQuery({ queryKey: ["staff"], queryFn: () => call<Staff[]>(api.GET("/api/v1/staff")) });
@@ -23,6 +24,14 @@ export default function StaffPage() {
       return call(status === "ACTIVE" ? api.POST("/api/v1/staff/{id}/deactivate", { params }) : api.POST("/api/v1/staff/{id}/reactivate", { params }));
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["staff"] }),
+  });
+
+  const resetMfa = useMutation({
+    mutationFn: ({ id }: Staff) => call(api.POST("/api/v1/staff/{id}/reset-mfa", { params: { path: { id } } })),
+    onSuccess: () => {
+      setResetting(undefined);
+      return client.invalidateQueries({ queryKey: ["staff"] });
+    },
   });
 
   return (
@@ -48,6 +57,12 @@ export default function StaffPage() {
               <Cell>
                 {member.id === me ? (
                   <span className="text-ink-soft">This is you</span>
+                ) : member.role === "HOSPITAL_ADMIN" ? (
+                  member.mfaEnabled && (
+                    <Button look="quiet" aria-label={`Reset second login step of ${member.displayName}`} onClick={() => setResetting(member)}>
+                      Reset second step
+                    </Button>
+                  )
                 ) : (
                   <Button look="quiet" busy={change.isPending} aria-label={`${member.status === "ACTIVE" ? "Deactivate" : "Reactivate"} ${member.displayName}`} onClick={() => change.mutate(member)}>
                     {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
@@ -67,6 +82,15 @@ export default function StaffPage() {
           resend={(id) => call(api.POST("/api/v1/invites/{id}/resend", { params: { path: { id } } }))}
           revoke={(id) => call(api.POST("/api/v1/invites/{id}/revoke", { params: { path: { id } } }))}
         />
+      )}
+      {resetting && (
+        <Dialog title={`Reset the second login step of ${resetting.displayName}?`} onClose={() => setResetting(undefined)}>
+          <p className="mb-4">Do this only if they asked you in person or by phone. They are logged out everywhere, and set up a new device at the next login.</p>
+          <ErrorNote error={resetMfa.error} />
+          <Button look="primary" className="mt-2" busy={resetMfa.isPending} onClick={() => resetMfa.mutate(resetting)}>
+            Reset second step
+          </Button>
+        </Dialog>
       )}
       {inviting && <InviteDialog onClose={() => setInviting(false)} />}
     </>

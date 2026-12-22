@@ -157,7 +157,7 @@ public class PasswordResetService implements PasswordResetTokens {
 		this.accounts.changePassword(user, newPassword);
 		this.resets.closeAllOfUser(user.getId(), now);
 		this.refreshTokens.revokeAllOf(user.getId());
-		this.loginAttempts.recordSuccess(user.getEmail()); // a locked-out user can log in at once
+		this.loginAttempts.unlock(user.getEmail()); // a locked-out user can log in at once
 		log.info("Password of user {} was reset", user.getId());
 	}
 

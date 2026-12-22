@@ -16,6 +16,8 @@ spring:
       host: ${NIVA_REDIS_HOST}
 
 niva:
+  encryption:
+    key: ${NIVA_ENCRYPTION_KEY}
   receptionist:
     ai-url: ${NIVA_AI_RECEPTIONIST_URL}
   notification:

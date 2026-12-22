@@ -19,10 +19,44 @@ test("login shows errors, then opens the start page of the role", async ({ page,
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
 });
 
+test("an admin logs in with a code, and replaces a lost device with a recovery code", async ({ page, context }) => {
+  const backend = new FakeBackend("HOSPITAL_ADMIN");
+  backend.secondStep = "VERIFY";
+  await backend.attach(context, false);
+  const enterPassword = async () => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("user@city.test");
+    await page.getByLabel("Password").fill("correct-password");
+    await page.getByRole("button", { name: "Log in" }).click();
+  };
+  await enterPassword();
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("The code is wrong")).toBeVisible();
+  await page.getByRole("button", { name: "I lost my device" }).click();
+  await page.getByLabel("Recovery code").fill("AAAA-BBBB");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("img", { name: "QR code" })).toBeVisible();
+  await expect(page.getByText("ABCD EFGH IJKL MNOP")).toBeVisible();
+  await page.getByLabel("6-digit code from the app").fill("123456");
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByText("CCCC-DDDD")).toBeVisible();
+  await page.getByRole("button", { name: "I saved them" }).click();
+  await expect(page).toHaveURL("/appointments");
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/login");
+  await enterPassword();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/appointments");
+});
+
 test("a forgotten password is replaced through the e-mailed link", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page).toHaveURL("/forgot-password");
   await page.getByLabel("Email").fill("user@city.test");
   await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByText("If user@city.test has an account")).toBeVisible();
