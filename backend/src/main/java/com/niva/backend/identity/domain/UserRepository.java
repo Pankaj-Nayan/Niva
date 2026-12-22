@@ -1,5 +1,6 @@
 package com.niva.backend.identity.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
 	/** Accounts are not tenant-filtered, so the hospital is always an explicit argument. */
 	Optional<User> findByIdAndHospitalId(UUID id, UUID hospitalId);
+
+	List<User> findByIdInAndHospitalId(Collection<UUID> ids, UUID hospitalId);
 
 	List<User> findByHospitalIdOrderByDisplayName(UUID hospitalId);
 

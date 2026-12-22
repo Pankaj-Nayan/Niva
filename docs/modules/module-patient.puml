@@ -17,13 +17,16 @@ top to bottom direction
 
 System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
-    Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.AccessTrail, "Access Trail", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
+Rel(NivaBackendApplication.NivaBackendApplication.AccessTrail, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.AccessTrail, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

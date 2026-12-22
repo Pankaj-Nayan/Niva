@@ -6,4 +6,6 @@
 |_Services_
 
 * `c.n.b.p.PatientDirectory`
+|Bean references
+|* `c.n.b.a.AccessTrail` (in Access Trail)
 |===

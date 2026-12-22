@@ -12,6 +12,8 @@ import com.niva.backend.appointment.AppointmentStatus;
 import com.niva.backend.appointment.Appointments;
 import com.niva.backend.appointment.Appointments.BookingResult;
 import com.niva.backend.appointment.BookingCommand;
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.department.DepartmentDirectory;
 import com.niva.backend.department.DepartmentInfo;
 import com.niva.backend.doctor.DoctorDirectory;
@@ -60,12 +62,15 @@ class AppointmentController {
 
 	private final DepartmentDirectory departments;
 
+	private final AccessTrail trail;
+
 	AppointmentController(Appointments appointments, DoctorDirectory doctors, PatientDirectory patients,
-			DepartmentDirectory departments) {
+			DepartmentDirectory departments, AccessTrail trail) {
 		this.appointments = appointments;
 		this.doctors = doctors;
 		this.patients = patients;
 		this.departments = departments;
+		this.trail = trail;
 	}
 
 	@Operation(summary = "Book an appointment", description = "startAt must be the start of a free slot. With an "
@@ -90,15 +95,21 @@ class AppointmentController {
 			@RequestParam(required = false) UUID doctorId, @RequestParam(required = false) UUID patientId,
 			@RequestParam(required = false) AppointmentStatus status, @AuthenticationPrincipal Jwt jwt) {
 		UUID ownDoctorId = ownDoctorId(jwt);
-		return respond(this.appointments.list(from, to, (ownDoctorId != null) ? ownDoctorId : doctorId, patientId,
-				status));
+		List<AppointmentInfo> found = this.appointments.list(from, to, (ownDoctorId != null) ? ownDoctorId : doctorId,
+				patientId, status);
+		this.trail.viewed(found.stream()
+			.map(appointment -> AccessedRecord.appointment(appointment.id(), appointment.patientId()))
+			.toList());
+		return respond(found);
 	}
 
 	@Operation(summary = "Get an appointment")
 	@GetMapping("/{id}")
 	@PreAuthorize(Access.STAFF)
 	AppointmentResponse get(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-		return respond(requireVisible(id, jwt));
+		AppointmentInfo appointment = requireVisible(id, jwt);
+		this.trail.viewed(AccessedRecord.appointment(id, appointment.patientId()));
+		return respond(appointment);
 	}
 
 	@Operation(summary = "Move an appointment to another free slot of the same doctor")

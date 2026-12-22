@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Pager } from "@/components/pager";
@@ -7,11 +8,13 @@ import { Button, Cell, Dialog, Empty, ErrorNote, Loading, PageHeader, Row, Table
 import { PatientForm } from "@/features/patient-form";
 import { usePatientSearch } from "@/features/patient-search";
 import type { Patient } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/use-session";
 
 export default function PatientsPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Patient | "new">();
+  const admin = useSession().user?.role === "HOSPITAL_ADMIN";
   const patients = usePatientSearch(query, page, 20);
   return (
     <>
@@ -53,6 +56,11 @@ export default function PatientsPage() {
                   <Button look="quiet" aria-label={`Edit ${patient.fullName}`} onClick={() => setEditing(patient)}>
                     Edit
                   </Button>
+                  {admin && (
+                    <Link href={`/access-log?patient=${patient.id}`} aria-label={`Access log of ${patient.fullName}`} className="ml-3 font-medium text-gentian underline">
+                      Access log
+                    </Link>
+                  )}
                 </Cell>
               </Row>
             ))}

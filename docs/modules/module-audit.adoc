@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.audit`
+|Spring components
+|_Services_
+
+* `c.n.b.a.AccessTrail`
+|===

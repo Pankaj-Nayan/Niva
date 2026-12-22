@@ -27,6 +27,7 @@ export type QueueTicket = Nullable<Schemas["QueueTicket"], "calledAt">;
 export type MyAppointment = Omit<Schemas["MyAppointmentResponse"], "token"> & { token: Schemas["MyTokenResponse"] | null };
 export type MyCareOverview = Omit<Schemas["MyCareResponse"], "patientName" | "upcoming" | "past"> & { patientName: string | null; upcoming: MyAppointment[]; past: MyAppointment[] };
 export type DoctorChoice = Nullable<Schemas["DoctorChoice"], "specialization">;
+export type AccessEntry = Nullable<Schemas["AccessEntryResponse"], "actorId" | "actorName" | "patientId" | "patientName" | "correlationId">;
 export type Callback = Nullable<Schemas["CallbackResponse"], "phone" | "closedAt" | "closedBy">;
 export type ChatMessage = Nullable<Schemas["MessageResponse"], "source">;
 export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId" | "source">;

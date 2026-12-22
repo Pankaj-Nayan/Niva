@@ -234,3 +234,16 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Reading aloud | Off until the patient turns it on; only with voices installed on the device | A waiting room should not hear the appointments. For other voices the browser sends the text away, and that text is personal. |
 | Missing support | The buttons are not shown; typing always works | Firefox can't recognize speech, and many computers have no Kannada voice. |
 | Reading the switch | When the server starts, not when it is built | One image and one test build for both. |
+
+## Access trail (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| What counts as a view | Every patient, appointment or conversation in a response to staff, also in lists | "Who has seen this patient" must include people who only searched for the name. |
+| Repeated views | One entry per person, record and hour | The day board refreshes every minute. Each refresh would add a row per appointment. |
+| If recording fails | The request fails | An unrecorded view can't be found out later. The table is in the same database, so this is not a new way to fail. |
+| Content | Ids, never what was changed, searched or read | The log must not become a second copy of patient data. |
+| Patients viewing their own data | Not recorded; their changes are | It is their data. Changes explain why an appointment moved. |
+| What the AI reads | Stays in `ai_audit_log` | It is there already, per tool call. Its changes are in both. |
+| Retention | 365 days, `NIVA_AUDIT_RETENTION` | Long enough to look into complaints. Check it against the rules that apply to the hospital. |
+| Protection against administrators of the database | None | Would need a separate, write-only store. |

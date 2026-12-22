@@ -14,7 +14,7 @@
  * ({@code sub} = user id, {@code roles}, {@code hospital_id}) and the {@code TenantContext}.
  */
 @ApplicationModule(displayName = "Identity and Access Management", 
-		allowedDependencies = { "shared", "hospital", "department" })
+		allowedDependencies = { "shared", "audit", "hospital", "department" })
 package com.niva.backend.identity;
 
 import org.springframework.modulith.ApplicationModule;

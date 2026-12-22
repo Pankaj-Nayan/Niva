@@ -17,6 +17,9 @@ import com.niva.backend.appointment.application.AppointmentProperties;
 import com.niva.backend.appointment.domain.Appointment;
 import com.niva.backend.appointment.domain.AppointmentRepository;
 import com.niva.backend.appointment.domain.QueueTokenRepository;
+import com.niva.backend.audit.AccessAction;
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.doctor.DoctorAvailability;
 import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.doctor.DoctorInfo;
@@ -58,13 +61,15 @@ public class Appointments {
 
 	private final ApplicationEventPublisher events;
 
+	private final AccessTrail trail;
+
 	private final Duration reminderLead;
 
 	private final Clock clock;
 
 	Appointments(AppointmentRepository appointments, QueueTokenRepository queueTokens, DoctorDirectory doctors,
 			DoctorAvailability availability, PatientDirectory patients, HospitalDirectory hospitals, ApplicationEventPublisher events,
-			AppointmentProperties properties, Clock clock) {
+			AccessTrail trail, AppointmentProperties properties, Clock clock) {
 		this.appointments = appointments;
 		this.queueTokens = queueTokens;
 		this.doctors = doctors;
@@ -72,6 +77,7 @@ public class Appointments {
 		this.patients = patients;
 		this.hospitals = hospitals;
 		this.events = events;
+		this.trail = trail;
 		this.reminderLead = properties.reminderLead();
 		this.clock = clock;
 	}
@@ -97,6 +103,7 @@ public class Appointments {
 		Appointment appointment = Appointment.book(command, doctor.departmentId(), slot.endAt(), requestHash,
 				reminderDue(slot.startAt()), this.clock.instant());
 		save(appointment);
+		record(AccessAction.BOOKED, appointment);
 		publish(AppointmentEvent.Type.BOOKED, appointment);
 		return new BookingResult(toInfo(appointment), false);
 	}
@@ -116,6 +123,7 @@ public class Appointments {
 		appointment.reschedule(slot.startAt(), slot.endAt(), reminderDue(slot.startAt()));
 		save(appointment);
 		leaveQueue(appointment);
+		record(AccessAction.MOVED, appointment);
 		publish(AppointmentEvent.Type.RESCHEDULED, appointment);
 		return toInfo(appointment);
 	}
@@ -124,6 +132,7 @@ public class Appointments {
 	public AppointmentInfo cancel(UUID id, String reason) {
 		Appointment appointment = transition(id, AppointmentStatus.CANCELLED);
 		appointment.setCancelReason(reason);
+		record(AccessAction.CANCELLED, appointment);
 		if (appointment.getStartAt().isAfter(this.clock.instant())) {
 			publish(AppointmentEvent.Type.CANCELLED, appointment); // nobody needs a message about the past
 		}
@@ -212,6 +221,7 @@ public class Appointments {
 				&& !(status == AppointmentStatus.COMPLETED && wasCalled(id))) {
 			throw new ConflictException("The appointment has not started yet");
 		}
+		record((status == AppointmentStatus.COMPLETED) ? AccessAction.COMPLETED : AccessAction.NO_SHOW, appointment);
 		return appointment;
 	}
 
@@ -257,6 +267,10 @@ public class Appointments {
 	private Instant reminderDue(Instant startAt) {
 		Instant due = startAt.minus(this.reminderLead);
 		return due.isAfter(this.clock.instant()) ? due : null;
+	}
+
+	private void record(AccessAction action, Appointment appointment) {
+		this.trail.changed(action, AccessedRecord.appointment(appointment.getId(), appointment.getPatientId()));
 	}
 
 	private void publish(AppointmentEvent.Type type, Appointment appointment) {

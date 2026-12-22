@@ -754,6 +754,68 @@
       ]
     },
     {
+      "name": "Access log",
+      "item": [
+        {
+          "name": "Search the access log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/access-log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "access-log"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "<patientId>",
+                  "disabled": true
+                },
+                {
+                  "key": "actorId",
+                  "value": "<actorId>",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "VIEWED",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2027-01-05T04:30:00Z",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-05T04:30:00Z",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "1",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Newest first. Without dates, the last 30 days. Viewing the same record repeatedly appears once per person and hour."
+          }
+        }
+      ]
+    },
+    {
       "name": "Appointments",
       "item": [
         {
