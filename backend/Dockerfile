@@ -4,6 +4,14 @@ WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY src src
+# The wrapper fetches Maven once and gives up on any error, such as Maven Central limiting requests
+# (429). Maven itself retries those when it downloads the dependencies.
+RUN --mount=type=cache,target=/root/.m2 \
+    for pause in 10 30 60 none; do \
+        sh mvnw -B -ntp -q --version > /dev/null && break; \
+        [ "$pause" = none ] && exit 1; \
+        echo "Fetching Maven failed, trying again in ${pause}s"; sleep "$pause"; \
+    done
 # The tests need Docker, so they run before the image is built (see backend-ci.yml).
 RUN --mount=type=cache,target=/root/.m2 sh mvnw -B -ntp -q package -DskipTests \
     && java -Djarmode=tools -jar target/niva-backend-*.jar extract --layers --launcher --destination extracted
