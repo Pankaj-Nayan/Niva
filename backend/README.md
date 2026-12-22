@@ -81,6 +81,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_AI_TOOL_CALLS_PER_MINUTE` | `120` | Limit for AI tool calls per hospital |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
+| `NIVA_SMS_SENDER` | `none` (dev: `log`) | `twilio` sends text messages; needs `NIVA_TWILIO_*`, see [deployment](../docs/deployment.md#text-messages) |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
 | `NIVA_FRONTEND_BASE_URL` | `http://localhost:3000` | Base of links in messages |
 | `NIVA_SMTP_HOST` / `NIVA_SMTP_PORT` / `NIVA_SMTP_USERNAME` / `NIVA_SMTP_PASSWORD` | `localhost` / `587` / — / — | Mail server for the `smtp` sender |

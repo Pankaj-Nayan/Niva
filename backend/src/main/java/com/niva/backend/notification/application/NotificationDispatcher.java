@@ -14,6 +14,7 @@ import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 import com.niva.backend.notification.SmsSender;
+import com.niva.backend.notification.SmsSender.NumberRefusedException;
 import com.niva.backend.notification.application.TemplateRenderer.Rendered;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationRepository;
@@ -41,7 +42,11 @@ public class NotificationDispatcher {
 
 	private static final int BATCH_SIZE = 20;
 
-	private static final Duration LEASE = Duration.ofMinutes(2);
+	/** Longer than a batch takes, even if every SMS runs into the provider's timeout. */
+	private static final Duration LEASE = Duration.ofMinutes(5);
+
+	/** News about an appointment is of little use much later. */
+	private static final Duration SMS_VALIDITY = Duration.ofHours(10);
 
 	private final NotificationRepository notifications;
 
@@ -122,12 +127,17 @@ public class NotificationDispatcher {
 			}
 			Rendered text = this.renderer.render(claimed.getTemplate(), claimed.getLanguage(), variables);
 			if (claimed.getChannel() == NotificationChannel.SMS) {
-				this.smsSender.orElseThrow().send(claimed.getRecipient(), text.body().strip());
+				this.smsSender.orElseThrow().send(claimed.getRecipient(), text.body().strip(), SMS_VALIDITY);
 			}
 			else {
 				this.sender.send(new OutboundMessage(claimed.getId(), claimed.getChannel(), claimed.getRecipient(),
 						text.subject(), text.body()));
 			}
+		}
+		catch (NumberRefusedException ex) {
+			log.warn("Notification {} can't be delivered: the number was refused", claimed.getId());
+			finish(claimed.getId(), notification -> notification.giveUp("The provider refused the number"));
+			return;
 		}
 		catch (RuntimeException ex) {
 			// Provider messages can quote the recipient, so only the exception type is kept.

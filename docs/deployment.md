@@ -48,7 +48,9 @@ The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says othe
 | `NIVA_CORS_ALLOWED_ORIGINS`, `NIVA_FRONTEND_BASE_URL` | `https://app.example.com` |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://ai-receptionist:8000` |
 | `NIVA_NOTIFICATION_FROM`, `NIVA_SMTP_HOST`, `NIVA_SMTP_USERNAME`, `NIVA_SMTP_PASSWORD` | |
-| `NIVA_SMS_SENDER` | `none` until a provider is implemented (`SmsSender`). The patient chat stays closed without one; `log` is refused |
+| `NIVA_SMS_SENDER` | `twilio`, or `none`: then the patient chat stays closed and patients without e-mail get no messages. See [Text messages](#text-messages) |
+| `NIVA_TWILIO_ACCOUNT_SID`, `NIVA_TWILIO_API_KEY_SID`, `NIVA_TWILIO_API_KEY_SECRET` | From the Twilio console. The secret belongs in the secret store |
+| `NIVA_TWILIO_FROM` or `NIVA_TWILIO_MESSAGING_SERVICE_SID` | The sender: a phone number or registered name, or a messaging service |
 | `NIVA_SMS_PREFIXES` | Countries that get verification codes, `+91` by default |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL`, `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | First start only; remove afterwards |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `framework`, if the proxy overwrites `X-Forwarded-For`. Without it, the limits per address count all users together: logins, and the codes for patients (10 in 15 minutes) |
@@ -82,6 +84,24 @@ the new key. Keep the former one for good: patient details keep it until they ar
 
 Back up the database and stop every running backend first. The new version encrypts the existing rows when it starts
 (migrations `V20` and `V21`). The old version can't read them ([ADR-0019](adr/0019-encrypted-patient-details.md)).
+
+## Text messages
+
+Niva sends verification codes, and messages to patients without e-mail, through [Twilio](https://www.twilio.com/docs/messaging/api/message-resource).
+
+1. Create an API key for Niva alone (type *Standard*), so that it can be revoked without affecting anything else.
+2. Allow only the countries you need under the messaging geographic permissions, and set a spending limit or alert.
+   Verification codes cost money, and `NIVA_SMS_PREFIXES` is the only limit on countries in Niva.
+3. Choose how much of the messages Twilio keeps. They contain names, doctors and times.
+
+**India** ([Twilio's guidelines](https://www.twilio.com/en-us/guidelines/in/sms)): without registration, messages arrive from
+changing short codes. To show the hospital's name, register the company, sender and every text on an operator's DLT portal
+and then with Twilio. The operators reject texts that differ from the registered ones. The texts are in
+`notification-templates` and `PatientVerification`; **they aren't registered, and Niva doesn't send DLT template ids**.
+Ask Twilio whether your route needs them.
+
+`SENT` means that Twilio accepted a message. Whether it arrived is in Twilio's console. The backend's log has Twilio's
+[error code](https://www.twilio.com/docs/api/errors) for rejected messages, without the number.
 
 ## AI receptionist
 

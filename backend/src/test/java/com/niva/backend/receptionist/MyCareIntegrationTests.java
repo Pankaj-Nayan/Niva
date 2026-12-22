@@ -199,6 +199,9 @@ class MyCareIntegrationTests {
 
 	@Test
 	void onTheDayThePatientSeesTheTokenAndHowManyAreAhead() throws Exception {
+		this.clinic = this.fixtures.clinicAtNoon();
+		openToPatients(this.clinic, true);
+		this.patient = patient(this.clinic, this.phone);
 		String before = TestFixtures.read(this.fixtures.post("/api/v1/appointments", this.clinic.receptionist(), """
 				{"patientId":"%s","doctorId":"%s","startAt":"%s"}""".formatted(this.clinic.patientId(),
 				this.clinic.doctorId(), this.clinic.slot(2, "09:00"))), "$.id");

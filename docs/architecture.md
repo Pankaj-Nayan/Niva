@@ -421,7 +421,8 @@ Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
 - Domain events are handled synchronously by writing an outbox row (`notifications`) in the
   publisher's transaction. A scheduled dispatcher delivers it with retries and backoff.
 - `NotificationSender` delivers e-mail (`log` for development, `smtp`), `SmsSender` text messages (`log` for
-  development only so far). Without an `SmsSender`, SMS are recorded as `SKIPPED`.
+  development, `twilio`). Without an `SmsSender`, SMS are recorded as `SKIPPED`. A number the provider refuses isn't tried
+  again. `SENT` means accepted by the provider, not delivered.
 - **Languages.** Each template exists in English, Hindi and Kannada (`notification-templates/<language>/`). Patients get
   the language in their record, otherwise the hospital's, which also applies to staff. Hospital admins set it under
   Settings. A patient registered by the AI receptionist keeps the language of that conversation.
@@ -474,8 +475,8 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
 
 - **More channels for patients.** Besides the website, telephony and WhatsApp are possible. They can use the same
   verification.
-- **SMS.** No provider is connected. Until one implements `SmsSender`, SMS notifications are `SKIPPED` and patients can't
-  use the chat on the website outside development.
+- **SMS.** Twilio doesn't report back whether a message arrived. Registered senders in India (DLT) need setup outside of
+  Niva, see [deployment](deployment.md#text-messages).
 - **Families.** A phone number belongs to one patient per hospital, so relatives can't share one, and whoever
   holds the phone can manage its appointments.
 - **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native

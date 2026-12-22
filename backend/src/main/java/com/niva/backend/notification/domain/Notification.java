@@ -127,12 +127,18 @@ public class Notification {
 		this.variables = null;
 	}
 
+	/** Trying again would not help. */
+	public void giveUp(String reason) {
+		this.status = NotificationStatus.FAILED;
+		this.lastError = reason;
+		this.variables = null;
+	}
+
 	/** Schedules the next attempt with exponential backoff, or gives up. */
 	public void markFailed(String error, int maxAttempts, Duration retryDelay, Instant now) {
 		this.lastError = error;
 		if (this.attempts >= maxAttempts) {
-			this.status = NotificationStatus.FAILED;
-			this.variables = null;
+			giveUp(error);
 			return;
 		}
 		this.nextAttemptAt = now.plus(retryDelay.multipliedBy(1L << (this.attempts - 1)));

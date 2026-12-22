@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -49,8 +50,12 @@ public class TestFixtures {
 	}
 
 	public Hospital hospital() {
+		return hospital(ZoneId.of("Asia/Kolkata"));
+	}
+
+	private Hospital hospital(ZoneId zone) {
 		String code = "h-" + UUID.randomUUID().toString().substring(0, 8);
-		return this.hospitals.save(Hospital.create(code, "Hospital " + code, ZoneId.of("Asia/Kolkata"), Instant.now()));
+		return this.hospitals.save(Hospital.create(code, "Hospital " + code, zone, Instant.now()));
 	}
 
 	public User user(Role role, UUID hospitalId) {
@@ -103,7 +108,19 @@ public class TestFixtures {
 
 	/** A hospital with one bookable doctor (30-minute slots, 09:00-17:00 every day) and a patient. */
 	public Clinic clinic() throws Exception {
-		Hospital hospital = hospital();
+		return clinic(hospital());
+	}
+
+	/**
+	 * A clinic in a time zone where it is between 12:00 and 13:00 now. For tests with appointments today:
+	 * elsewhere, whether a time has passed, or even the day, depends on when the tests run.
+	 */
+	public Clinic clinicAtNoon() throws Exception {
+		int hoursAheadOfUtc = 12 - Instant.now().atOffset(ZoneOffset.UTC).getHour();
+		return clinic(hospital(ZoneOffset.ofHours(hoursAheadOfUtc)));
+	}
+
+	private Clinic clinic(Hospital hospital) throws Exception {
 		Session admin = sessionOf(Role.HOSPITAL_ADMIN, hospital.getId());
 		User doctorUser = user(Role.DOCTOR, hospital.getId());
 		String departmentId = read(post("/api/v1/departments", admin, "{\"name\":\"Cardiology\"}"), "$.id");

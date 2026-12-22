@@ -24,7 +24,7 @@ protects other patients' data must not depend on the model.
 - **Limits:** 3 codes per number and 10 per client address in 15 minutes, 10 per number and day, 100 per hospital and hour,
   only to numbers with configured prefixes (`+91`); 10 messages per minute and conversation, 100 per number and hour, 1000
   per hospital and hour. See the [security review](../security-review-patient-pages.md).
-- **`SmsSender`** is the provider interface. The only implementation logs, for development; `prod` refuses it. Without a
+- **`SmsSender`** is the provider interface. Twilio is implemented; another one logs, for development, and `prod` refuses it. Without a
   sender the chat is closed. Codes are sent directly rather than through the outbox, which would store them.
 - **Off by default.** A hospital admin opens the chat in the receptionist's settings.
 - **Embedding.** `widget.js` adds a button and shows `/chat/{code}` in a frame. This page alone may be framed by other sites.

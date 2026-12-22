@@ -95,7 +95,13 @@ niva:
     default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
-    sms-sender: ${NIVA_SMS_SENDER:none} # none | log (development only); add a provider by implementing SmsSender
+    sms-sender: ${NIVA_SMS_SENDER:none} # none | twilio | log (development only)
+    twilio:
+      account-sid: ${NIVA_TWILIO_ACCOUNT_SID:}
+      api-key-sid: ${NIVA_TWILIO_API_KEY_SID:}
+      api-key-secret: ${NIVA_TWILIO_API_KEY_SECRET:}
+      from: ${NIVA_TWILIO_FROM:}
+      messaging-service-sid: ${NIVA_TWILIO_MESSAGING_SERVICE_SID:}
     from: ${NIVA_NOTIFICATION_FROM:no-reply@niva.local}
     frontend-base-url: ${NIVA_FRONTEND_BASE_URL:http://localhost:3000}
     log-content: false

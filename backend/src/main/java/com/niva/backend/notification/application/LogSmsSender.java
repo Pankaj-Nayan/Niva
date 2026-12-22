@@ -1,5 +1,7 @@
 package com.niva.backend.notification.application;
 
+import java.time.Duration;
+
 import com.niva.backend.notification.SmsSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +23,7 @@ class LogSmsSender implements SmsSender {
 	}
 
 	@Override
-	public void send(String phone, String text) {
+	public void send(String phone, String text, Duration validFor) {
 		if (this.logContent) {
 			log.info("[dev SMS] to {}: {}", phone, text);
 		}
