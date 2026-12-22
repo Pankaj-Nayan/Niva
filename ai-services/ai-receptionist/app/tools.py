@@ -11,8 +11,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 
 from app.backend import Appointment, BackendRejected, BackendTools, BackendUnavailable
 from app.grounding import is_quoted, numbers, squeeze
+from app.journey import Journey
 from app.language import Language, format_time, say
-from app.llm.base import PROPOSED, Tool, ToolCall, ToolResult
+from app.llm.base import PROPOSED, Message, Tool, ToolCall, ToolResult
 from app.session import PendingBooking, PendingCancel, PendingReschedule
 
 Phone = Annotated[str, Field(min_length=5, max_length=30, description="As given by the caller")]
@@ -176,13 +177,25 @@ Outcome = Proposal | Handoff | SourcedAnswer | CallbackRequest
 
 
 class ToolBox:
-    """With a verified phone number, that number is used whatever the model asks for."""
+    """With a verified phone number, that number is used whatever the model asks for.
 
-    def __init__(self, backend: BackendTools, time_zone: str, verified_phone: str | None = None) -> None:
+    The journey decides which changes may be proposed, and learns from what the lookups return.
+    """
+
+    def __init__(
+        self,
+        backend: BackendTools,
+        time_zone: str,
+        verified_phone: str | None = None,
+        journey: Journey | None = None,
+        history: list[Message] | None = None,
+    ) -> None:
         self.definitions = DEFINITIONS if verified_phone is None else _WITHOUT_PHONE
         self._verified_phone = verified_phone
         self._backend = backend
         self._zone = ZoneInfo(time_zone)
+        self._journey = journey if journey is not None else Journey()
+        self._history = history if history is not None else []
 
     async def run(self, call: ToolCall) -> tuple[ToolResult, Outcome | None]:
         """Problems are reported to the model, which can correct itself or tell the caller."""
@@ -193,7 +206,11 @@ class ToolBox:
             arguments = call.arguments
             if self._verified_phone is not None and "phone" in model.model_fields:
                 arguments = {**arguments, "phone": self._verified_phone}
-            outcome = await self._run(model.model_validate(arguments))
+            parsed = model.model_validate(arguments)
+            refusal = self._journey.refuse(call.name, parsed, self._history, self._verified_phone is not None)
+            if refusal is not None:
+                return _result(call, str(refusal), error=True), None
+            outcome = await self._run(parsed)
         except ValidationError as e:
             problems = "; ".join(f"{'.'.join(map(str, p['loc']))}: {p['msg']}" for p in e.errors())
             return _result(call, f"Invalid arguments: {problems}", error=True), None
@@ -223,11 +240,13 @@ class ToolBox:
             case FindDoctors():
                 return _dump(await self._backend.doctors(arguments.department_id, arguments.query))
             case GetSlots():
-                return _dump(
-                    await self._backend.slots(arguments.doctor_id, arguments.from_date, arguments.to_date)
-                )
+                slots = await self._backend.slots(arguments.doctor_id, arguments.from_date, arguments.to_date)
+                self._journey.saw_slots([slot.start_at for slot in slots])
+                return _dump(slots)
             case FindAppointments():
-                return _dump(await self._backend.appointments(arguments.phone))
+                appointments = await self._backend.appointments(arguments.phone)
+                self._journey.saw_appointments([appointment.id for appointment in appointments])
+                return _dump(appointments)
             case BookAppointment():
                 return await self._propose_booking(arguments)
             case RescheduleAppointment():

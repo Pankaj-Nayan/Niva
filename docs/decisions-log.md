@@ -305,3 +305,14 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Refused numbers | Not tried again; patients are told | Not a mobile number, or opted out: the next attempt fails, too. |
 | Other errors | Tried again by the outbox, not by the sender | After a timeout the message may have been sent. The outbox may send one twice, which is better than none. |
 | Unknown provider names | Stop the start in `prod` | A typing error would silently close the patient chat. |
+
+## AI receptionist guards (ADR-0021)
+
+| Question | Choice | Why |
+|---|---|---|
+| Where guards run | In the tool box, before the backend is called | The model gets the reason in the same turn and can correct itself. |
+| Guarding names | No | Transliteration between scripts; the backend matches by phone. |
+| Checking replies | Word lists per language | Deterministic and testable; a second model would be slower, cost more, and also make mistakes. |
+| After a withheld reply | One note to the model, then a fixed text | Usually corrected once; never loops. |
+| Claims after `find_appointments` | Allowed | "You have Tuesday booked" is then a report, not a claim. |
+| Retrying cancel and move | Yes, like other calls | Both give the same answer again (backend), so a lost answer no longer reads as a failure. |

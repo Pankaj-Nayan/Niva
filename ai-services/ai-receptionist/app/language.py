@@ -281,6 +281,22 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.HINDI: "ठीक है, मैंने कुछ नहीं बदला। आप इसके बजाय क्या करना चाहेंगे?",
         Language.KANNADA: "ಸರಿ, ನಾನು ಏನನ್ನೂ ಬದಲಾಯಿಸಿಲ್ಲ. ಬದಲಿಗೆ ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
     },
+    "no_medical_advice": {
+        Language.ENGLISH: "I can't give medical advice, name illnesses or suggest medicines. A doctor can "
+        "help with that: shall I book you an appointment? In an emergency, call 112.",
+        Language.HINDI: "मैं चिकित्सा सलाह नहीं दे सकती, बीमारी नहीं बता सकती और दवा नहीं सुझा सकती। इसमें डॉक्टर मदद "
+        "कर सकते हैं: क्या मैं आपके लिए अपॉइंटमेंट बुक करूँ? आपातकाल में 112 पर कॉल करें।",
+        Language.KANNADA: "ನಾನು ವೈದ್ಯಕೀಯ ಸಲಹೆ ನೀಡಲು, ಕಾಯಿಲೆಯನ್ನು ಹೇಳಲು ಅಥವಾ ಔಷಧಿ ಸೂಚಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ವೈದ್ಯರು ಇದರಲ್ಲಿ ಸಹಾಯ "
+        "ಮಾಡುತ್ತಾರೆ: ನಿಮಗೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲೇ? ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ.",
+    },
+    "nothing_changed": {
+        Language.ENGLISH: "Nothing has been booked, moved or cancelled yet. Tell me what you would like, "
+        "and I will ask you to confirm before I change anything.",
+        Language.HINDI: "अभी तक कुछ भी बुक, बदला या रद्द नहीं किया गया है। बताइए आप क्या चाहते हैं, कुछ भी बदलने से "
+        "पहले मैं आपसे पुष्टि लूँगी।",
+        Language.KANNADA: "ಇನ್ನೂ ಏನನ್ನೂ ಬುಕ್ ಮಾಡಿಲ್ಲ, ಬದಲಾಯಿಸಿಲ್ಲ ಅಥವಾ ರದ್ದು ಮಾಡಿಲ್ಲ. ನಿಮಗೆ ಏನು ಬೇಕು ಎಂದು ತಿಳಿಸಿ, ಏನನ್ನಾದರೂ "
+        "ಬದಲಾಯಿಸುವ ಮೊದಲು ನಿಮ್ಮಿಂದ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳುತ್ತೇನೆ.",
+    },
     "try_again": {
         Language.ENGLISH: "I could not reach the appointment system. Please say yes to try again.",
         Language.HINDI: "मैं अपॉइंटमेंट सिस्टम से संपर्क नहीं कर पाई। फिर कोशिश करने के लिए हाँ कहें।",

@@ -138,6 +138,10 @@ class AiToolsIntegrationTests {
 			.andExpect(jsonPath("$.startAt").value(newTime));
 		this.fixtures.post(path + "/cancel", this.service, "{\"phone\":\"" + PHONE + "\"}")
 			.andExpect(jsonPath("$.status").value("CANCELLED"));
+		// Both are repeated when an answer got lost, and must give the same result.
+		this.fixtures.post(path + "/cancel", this.service, "{\"phone\":\"" + PHONE + "\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("CANCELLED"));
 
 		assertThat(this.jdbc.queryForObject("select count(*) from ai_audit_log where session_id = uuid_to_bin(?) "
 				+ "and outcome = 'REJECTED'", Integer.class, this.sessionId.toString()))

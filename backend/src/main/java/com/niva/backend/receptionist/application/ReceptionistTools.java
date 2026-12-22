@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.niva.backend.appointment.AppointmentInfo;
 import com.niva.backend.appointment.AppointmentSource;
+import com.niva.backend.appointment.AppointmentStatus;
 import com.niva.backend.appointment.Appointments;
 import com.niva.backend.appointment.Appointments.BookingResult;
 import com.niva.backend.appointment.BookingCommand;
@@ -179,7 +180,10 @@ public class ReceptionistTools {
 				arguments("appointmentId", appointmentId, "phone", mask(phone)), () -> {
 					requireMayUse(caller, phone);
 					requireBookedWith(appointmentId, phone);
-					return this.appointments.cancel(appointmentId, reason);
+					// Repeated after a lost answer, it must not report a failure: the first one worked.
+					AppointmentInfo current = this.appointments.get(appointmentId);
+					return (current.status() == AppointmentStatus.CANCELLED) ? current
+							: this.appointments.cancel(appointmentId, reason);
 				}, appointment -> "appointment " + appointment.id() + " cancelled");
 	}
 
