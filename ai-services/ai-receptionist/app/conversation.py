@@ -10,6 +10,7 @@ from app.grounding import problem_with
 from app.language import Answer, Intent, Language, classify_answer, detect_intent, format_time, say
 from app.llm.base import LlmProvider, Message, Refused
 from app.prompts import system_prompt
+from app.safety import Unsafe, unsafe
 from app.session import Pending, PendingBooking, PendingCancel, PendingReschedule, Session
 from app.tools import (
     CallbackRequest,
@@ -42,6 +43,20 @@ _NOTE_UNGROUNDED = (
     "[System note: The caller has not seen your last reply. {problem} Look it up with a tool in this turn, "
     "use answer_from_document for facts about the hospital, or call request_callback.]"
 )
+_NOTE_UNSAFE = {
+    Unsafe.MEDICAL: (
+        "[System note: The caller has not seen your last reply. It named a condition, a medicine or a "
+        "dose. You are not a clinician: don't do that. You may suggest a department or doctor and offer "
+        "an appointment.]"
+    ),
+    Unsafe.CLAIM: (
+        "[System note: The caller has not seen your last reply. It said that something was booked, moved "
+        "or cancelled, but nothing was changed. Only the system confirms changes, after the caller says "
+        "yes. Call the tool for the change, or tell the caller what you still need.]"
+    ),
+}
+# Said instead when the model repeats the problem after the note.
+_FALLBACK = {Unsafe.MEDICAL: "no_medical_advice", Unsafe.CLAIM: "nothing_changed"}
 _MAX_QUESTION = 500
 
 
@@ -94,9 +109,11 @@ class Conversation:
                         return reply
                 case Answer.NO:
                     session.pending = None
+                    session.journey.finished(changed=False)
                     return self._say(text, say("declined", session.language))
                 case Answer.OTHER:
                     session.pending = None
+                    session.journey.finished(changed=False)
                     note = "The caller did not confirm, so nothing was changed."
         if detected is not None:
             session.intent = detected
@@ -111,7 +128,9 @@ class Conversation:
         session = self._session
         turn_start = len(session.messages)
         corrected = False
-        toolbox = ToolBox(self._backend, session.time_zone, self._verified_phone)
+        toolbox = ToolBox(
+            self._backend, session.time_zone, self._verified_phone, session.journey, session.messages
+        )
         for _ in range(self._max_tool_rounds):
             try:
                 message = await self._llm.complete(session.system, session.messages, toolbox.definitions)
@@ -122,6 +141,17 @@ class Conversation:
                     return self._hand_off(None, "The assistant had no answer", session.intent)
                 turn = session.messages[turn_start:]
                 session.messages.append(message)
+                reported = any(
+                    r.name == "find_appointments" and not r.is_error for m in turn for r in m.tool_results
+                )
+                danger = unsafe(message.text, reported)
+                if danger is not None:
+                    log.info("reply withheld: %s", danger)
+                    if corrected:
+                        return self._say(None, say(_FALLBACK[danger], session.language))
+                    corrected = True
+                    session.messages.append(Message(role="user", text=_NOTE_UNSAFE[danger]))
+                    continue
                 problem = problem_with(message.text, asked, turn, session.messages, session.system)
                 if problem is None:
                     return Reply(text=message.text, intent=session.intent)
@@ -160,6 +190,7 @@ class Conversation:
                 case _:
                     session.pending = end
                     session.intent = end.kind
+                    session.journey.asked_to_confirm()
                     return self._say(None, confirmation_question(end, session.language), True)
         return self._hand_off(None, "The assistant got stuck", session.intent)
 
@@ -179,6 +210,7 @@ class Conversation:
             appointment = await self._execute(pending)
         except BackendRejected as e:
             session.pending = None
+            session.journey.finished(changed=False)
             return None, f"The change was refused: {e}. Nothing was changed. Offer an alternative."
         except BackendUnavailable:
             pending.failures += 1
@@ -188,6 +220,7 @@ class Conversation:
             # Stays pending: a repeated booking uses the same idempotency key.
             return self._say(text, say("try_again", session.language), awaiting_confirmation=True), None
         session.pending = None
+        session.journey.finished(changed=True)
         key = {Intent.BOOK: "done_book", Intent.RESCHEDULE: "done_reschedule", Intent.CANCEL: "done_cancel"}
         time = format_time(appointment.local_start, session.language)
         done = say(key[pending.kind], session.language, doctor=appointment.doctor_name, time=time)
@@ -218,6 +251,7 @@ class Conversation:
         log.info("handoff: intent=%s", intent)
         self._session.handed_off = reason
         self._session.pending = None
+        self._session.journey.handed_off()
         self._session.intent = intent
         reply = self._say(text, say(key, self._session.language))
         reply.handoff_reason = reason

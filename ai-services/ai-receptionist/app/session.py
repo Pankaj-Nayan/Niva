@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 from redis.exceptions import LockError
 
 from app.auth import Principal
+from app.journey import Journey
 from app.language import Intent, Language
 from app.llm.base import Message
 
@@ -64,6 +65,7 @@ class Session(BaseModel):
     intent: Intent = Intent.INFORMATION
     pending: Pending | None = None
     handed_off: str | None = None
+    journey: Journey = Field(default_factory=Journey)
 
 
 class SessionStore:
