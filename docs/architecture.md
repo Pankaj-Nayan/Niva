@@ -67,7 +67,7 @@ them on every build.
 | `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Implemented |
 | `department` | Clinical departments of a hospital | `departments` | shared | Implemented |
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
-| `patient` | Patient records (demographics, contacts, MRN) | `patients` | shared | Declared |
+| `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Declared |
 | `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital | Implemented |
@@ -144,7 +144,7 @@ erDiagram
 | `doctors` ✅ | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
 | `doctor_availability_rules` ✅ | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
 | `doctor_schedule_exceptions` ✅ | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
-| `patients` | `hospital_id`, `mrn` (unique per hospital), `full_name`, `date_of_birth`, `phone`, `email` | Sensitive personal and health data |
+| `patients` ✅ | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
 | `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status`, `source` (STAFF/AI_RECEPTIONIST), `idempotency_key` | Double-booking prevented in the service, under a lock on the doctor's slot |
 | `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
 | `receptionist_actions` | `hospital_id`, `conversation_id`, `tool`, `request_summary`, `outcome`, `appointment_id` (nullable) | Audit trail of everything the AI did |

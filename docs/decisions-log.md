@@ -39,3 +39,16 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | `department_id` on an invite | Doctors only. On acceptance a profile is created in that department, 30-minute slots, department name as specialization | Gives the field a purpose and saves the admin a step. Without hours the doctor can't be booked. |
 | Platform admins | No access to tenant endpoints | They run without a tenant filter and would see every hospital's rows. |
 | Doctors' own schedule | Read-only for doctors; hospital admins edit | As specified ("HOSPITAL_ADMIN manages"). |
+
+## Step 4: patients (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Phone format | Normalised to E.164. Numbers without a country code get `NIVA_DEFAULT_COUNTRY_CODE` (`+91`) | Otherwise one number could be registered twice in different notations. |
+| E-mail | Optional extra field | Confirmations need an address: e-mail is the only channel with a provider today. |
+| Medical record number | Dropped from the planned schema | Booking doesn't need it (data minimisation). |
+| Search | `POST /patients/search` with a JSON body | Names and phone numbers in a query string would end up in access logs. |
+| Marking personal data | `@PersonalData` on fields. A test builds every marked record and checks that `toString` hides the values | Makes the "never log" rule checkable. |
+| Database errors | Only the exception type is logged | MySQL's duplicate-key message quotes the value, for example a phone number. |
+| Doctors | No access to patient records; they see name and phone on their own appointments | Least privilege until clinical features are specified. |
+| One phone, several people | Not supported: phone is unique per hospital, as specified | Families sharing a phone are a known gap. |

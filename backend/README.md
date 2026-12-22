@@ -30,7 +30,8 @@ com.niva.backend
 ├── notification/    outbox, templates, senders                      (implemented)
 ├── department/      departments                                     (implemented)
 ├── doctor/          profiles, working hours, slots                  (implemented)
-├── patient/ appointment/ receptionist/                              (declared)
+├── patient/         patient records                                 (implemented)
+├── appointment/ receptionist/                                       (declared)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -69,6 +70,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_JWT_PUBLIC_KEY_LOCATION` | — | Matching X.509 PEM public key |
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
+| `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
@@ -104,6 +106,8 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 - **API docs**: every endpoint has `@Tag` and `@Operation`; public endpoints add an empty
   `@SecurityRequirements`.
 - **Time**: inject `java.time.Clock` instead of calling `Instant.now()` in business logic.
+- **Personal data**: mark fields with `@PersonalData` and override `toString` in records that have
+  them (`PersonalDataTests` checks this). Never put such values in URLs, logs or exception messages.
 - **Logging**: never log credentials, tokens or patient data.
 
 ## Endpoints (v1)
@@ -125,6 +129,7 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET, PUT | `/api/v1/doctors/{id}/availability` | Read: hospital staff. Write: HOSPITAL_ADMIN |
 | GET, POST, DELETE | `/api/v1/doctors/{id}/exceptions` | Read: hospital staff. Write: HOSPITAL_ADMIN |
 | GET | `/api/v1/doctors/{id}/slots?from=&to=` | Hospital staff |
+| POST, GET, PUT | `/api/v1/patients`, `/{id}`, POST `/search` | HOSPITAL_ADMIN, RECEPTIONIST |
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
 | * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |

@@ -1,0 +1,65 @@
+package com.niva.backend.patient;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.niva.backend.patient.application.PatientService;
+import com.niva.backend.patient.application.PatientService.PatientDetails;
+import com.niva.backend.patient.domain.Patient;
+import com.niva.backend.patient.domain.PatientRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Patients of the current hospital, for other modules. */
+@Service
+@Transactional(readOnly = true)
+public class PatientDirectory {
+
+	private final PatientRepository patients;
+
+	private final PatientService service;
+
+	PatientDirectory(PatientRepository patients, PatientService service) {
+		this.patients = patients;
+		this.service = service;
+	}
+
+	public Optional<PatientInfo> find(UUID id) {
+		return this.patients.findOneById(id).map(PatientDirectory::toInfo);
+	}
+
+	public Map<UUID, PatientInfo> findAll(Collection<UUID> ids) {
+		return this.patients.findAllById(ids)
+			.stream()
+			.map(PatientDirectory::toInfo)
+			.collect(Collectors.toMap(PatientInfo::id, Function.identity()));
+	}
+
+	public Optional<PatientInfo> findByPhone(String phone) {
+		return this.service.findByPhone(phone).map(PatientDirectory::toInfo);
+	}
+
+	/** The phone number decides. An existing record is returned unchanged, whatever its name. */
+	@Transactional
+	public FindOrCreateResult findOrCreate(String fullName, String phone) {
+		Optional<Patient> existing = this.service.findByPhone(phone);
+		if (existing.isPresent()) {
+			return new FindOrCreateResult(toInfo(existing.get()), false);
+		}
+		return new FindOrCreateResult(
+				toInfo(this.service.create(new PatientDetails(fullName, phone, null, null, null, null))), true);
+	}
+
+	private static PatientInfo toInfo(Patient patient) {
+		return new PatientInfo(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail());
+	}
+
+	public record FindOrCreateResult(PatientInfo patient, boolean created) {
+	}
+
+}

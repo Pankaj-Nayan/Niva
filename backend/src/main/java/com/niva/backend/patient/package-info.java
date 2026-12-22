@@ -1,6 +1,6 @@
 /**
- * Patient management: patient records of a hospital (demographics, contact details, medical
- * record number). Patients are records, not login accounts.
+ * Patient management: patient records of a hospital (name, contact details,
+ * demographics). Patients are records, not login accounts.
  * <p>
  * Owns: {@code patients} (tenant-owned). Contains personal and health data: apply data
  * minimisation, and never log patient fields.

@@ -77,6 +77,8 @@ springdoc:
     enabled: false
 
 niva:
+  patient:
+    default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
     from: ${NIVA_NOTIFICATION_FROM:no-reply@niva.local}
