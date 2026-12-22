@@ -212,3 +212,15 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Language of documents | Any; the model translates, and the quote stays as written | One text per fact can't contradict its translations. |
 | Repeated question | One task per question and conversation, at most 5 open | Staff should not be flooded. After that, they take over the conversation. |
 | Source in the transcript | Title and quote are copied | The document may change later; the record shows what the patient was told. |
+
+## Patient pages, 4: My Care and queue tokens (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Access to My Care | The token of the phone verification, until the conversation ends or 60 minutes pass | One proof, one place to revoke it. No patient accounts or passwords. |
+| Relatives sharing a number | They share one patient record, as in the chat | The number is the only proof there is. Staff can register relatives with their own numbers. |
+| Limit | 5 upcoming appointments per number when booked by the patient, by chat or in My Care; 20 changes per session and hour | One person can't take all free times. Staff have no limit. |
+| Token numbers | Given out per doctor and day in the order of the appointments, when the queue is first looked at; later bookings get the next one | No nightly job that can fail. A number never changes during the day. |
+| Who is next | The earliest appointment that is waiting, not the lowest number | Someone who booked late for a gap at noon should not wait until the evening. "Ahead" counts the same way. |
+| Status of a token | Derived from the call and the appointment, not stored | Token and appointment can't contradict each other. Completing one completes the other, even before the start time if the patient was called. |
+| Arrival | Not recorded | Not asked for. Staff call again, or mark that the patient did not come. |

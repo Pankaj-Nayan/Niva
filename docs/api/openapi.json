@@ -63,7 +63,7 @@
             "type" : "string"
           },
           "source" : {
-            "enum" : [ "STAFF", "AI_RECEPTIONIST" ],
+            "enum" : [ "STAFF", "AI_RECEPTIONIST", "PATIENT" ],
             "type" : "string"
           },
           "startAt" : {
@@ -194,6 +194,31 @@
         "required" : [ "doctorId", "patientId", "startAt" ],
         "type" : "object"
       },
+      "BookMyAppointmentRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fullName" : {
+            "description" : "Needed for the first appointment",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "startAt" ],
+        "type" : "object"
+      },
       "BookToolRequest" : {
         "properties" : {
           "doctorId" : {
@@ -215,6 +240,16 @@
           }
         },
         "required" : [ "doctorId", "patientId", "startAt" ],
+        "type" : "object"
+      },
+      "BookedResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
         "type" : "object"
       },
       "CallbackResponse" : {
@@ -575,6 +610,25 @@
         "required" : [ "description", "id", "name" ],
         "type" : "object"
       },
+      "DoctorChoice" : {
+        "properties" : {
+          "department" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "specialization" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "department", "id", "name", "specialization" ],
+        "type" : "object"
+      },
       "DoctorResponse" : {
         "properties" : {
           "active" : {
@@ -753,6 +807,16 @@
           }
         },
         "required" : [ "fullName", "phone" ],
+        "type" : "object"
+      },
+      "FreeTimeResponse" : {
+        "properties" : {
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "startAt" ],
         "type" : "object"
       },
       "HospitalResponse" : {
@@ -1028,6 +1092,89 @@
           }
         },
         "required" : [ "secret", "uri" ],
+        "type" : "object"
+      },
+      "MoveMyAppointmentRequest" : {
+        "properties" : {
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "startAt" ],
+        "type" : "object"
+      },
+      "MyAppointmentResponse" : {
+        "properties" : {
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "BOOKED", "CANCELLED", "COMPLETED", "NO_SHOW" ],
+            "type" : "string"
+          },
+          "token" : {
+            "$ref" : "#/components/schemas/MyTokenResponse",
+            "description" : "Only on the day of the appointment"
+          }
+        },
+        "required" : [ "doctorId", "doctorName", "id", "startAt", "status", "token" ],
+        "type" : "object"
+      },
+      "MyCareResponse" : {
+        "properties" : {
+          "past" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyAppointmentResponse"
+            },
+            "type" : "array"
+          },
+          "patientName" : {
+            "description" : "Null if nobody is registered with the number yet: the first booking then needs a name",
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "upcoming" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyAppointmentResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "past", "patientName", "timeZone", "upcoming" ],
+        "type" : "object"
+      },
+      "MyTokenResponse" : {
+        "properties" : {
+          "ahead" : {
+            "description" : "Patients who will be called before",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "WAITING", "CALLED", "DONE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "ahead", "number", "status" ],
         "type" : "object"
       },
       "NewPasswordRequest" : {
@@ -1779,7 +1926,7 @@
     "/api/v1/ai-tools/appointments" : {
       "post" : {
         "description" : "Repeating a request with the same key books only once.",
-        "operationId" : "book_1",
+        "operationId" : "book_2",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
@@ -1819,7 +1966,7 @@
     },
     "/api/v1/ai-tools/appointments/search" : {
       "post" : {
-        "operationId" : "appointments",
+        "operationId" : "appointments_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1852,7 +1999,7 @@
     "/api/v1/ai-tools/appointments/{id}/cancel" : {
       "post" : {
         "description" : "404 unless it was booked with this phone number.",
-        "operationId" : "cancel_1",
+        "operationId" : "cancel_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1891,7 +2038,7 @@
     "/api/v1/ai-tools/appointments/{id}/reschedule" : {
       "post" : {
         "description" : "404 unless it was booked with this phone number.",
-        "operationId" : "reschedule_1",
+        "operationId" : "reschedule_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1991,7 +2138,7 @@
     },
     "/api/v1/ai-tools/doctors" : {
       "get" : {
-        "operationId" : "doctors",
+        "operationId" : "doctors_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "departmentId",
@@ -2032,7 +2179,7 @@
     "/api/v1/ai-tools/doctors/{doctorId}/slots" : {
       "get" : {
         "description" : "At most 31 days and 40 slots.",
-        "operationId" : "slots_1",
+        "operationId" : "slots_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "doctorId",
@@ -2240,7 +2387,7 @@
       },
       "post" : {
         "description" : "startAt must be the start of a free slot. With an Idempotency-Key, repeating the request returns the first booking with status 200.",
-        "operationId" : "book",
+        "operationId" : "book_1",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
@@ -2309,7 +2456,7 @@
     "/api/v1/appointments/{id}/cancel" : {
       "post" : {
         "description" : "Frees the slot.",
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2405,7 +2552,7 @@
     },
     "/api/v1/appointments/{id}/reschedule" : {
       "post" : {
-        "operationId" : "reschedule",
+        "operationId" : "reschedule_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3188,7 +3335,7 @@
     "/api/v1/doctors/{id}/slots" : {
       "get" : {
         "description" : "Future slots that aren't booked, for at most 31 days.",
-        "operationId" : "slots",
+        "operationId" : "slots_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3551,6 +3698,189 @@
         },
         "summary" : "Revoke a pending invite",
         "tags" : [ "Staff invites" ]
+      }
+    },
+    "/api/v1/my-care/appointments" : {
+      "get" : {
+        "description" : "Upcoming ones from today on, with a queue token on the day; and the latest 20 others.",
+        "operationId" : "appointments",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyCareResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List my appointments",
+        "tags" : [ "My Care" ]
+      },
+      "post" : {
+        "description" : "With an Idempotency-Key, repeating the request returns the first booking. 409 if the time is taken or 5 appointments are booked already.",
+        "operationId" : "book",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9._:-]+",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookMyAppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Book an appointment for myself",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/appointments/{id}/cancel" : {
+      "post" : {
+        "description" : "Before it starts.",
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Cancel my appointment",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/appointments/{id}/reschedule" : {
+      "post" : {
+        "description" : "To another free time of the same doctor, before it starts.",
+        "operationId" : "reschedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveMyAppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Move my appointment",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/doctors" : {
+      "get" : {
+        "operationId" : "doctors",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DoctorChoice"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List doctors that can be booked",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/doctors/{id}/slots" : {
+      "get" : {
+        "description" : "Dates are in the hospital's time zone, inclusive, at most 31 days.",
+        "operationId" : "slots",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FreeTimeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List free times of a doctor",
+        "tags" : [ "My Care" ]
       }
     },
     "/api/v1/patient-chat/end" : {
@@ -4693,6 +5023,9 @@
     "url" : "http://localhost"
   } ],
   "tags" : [ {
+    "description" : "A patient's own appointments. Needs the token from the phone verification of the patient chat, and works until that conversation ends (then 409). Appointments of others don't exist here.",
+    "name" : "My Care"
+  }, {
     "description" : "Tokens of today's patients. Doctors see and call only their own. A token is done when its appointment is completed.",
     "name" : "Queue"
   }, {

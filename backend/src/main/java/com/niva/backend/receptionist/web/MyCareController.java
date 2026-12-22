@@ -1,0 +1,164 @@
+package com.niva.backend.receptionist.web;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.niva.backend.appointment.AppointmentInfo;
+import com.niva.backend.appointment.AppointmentStatus;
+import com.niva.backend.appointment.QueueStatus;
+import com.niva.backend.appointment.QueueTicket;
+import com.niva.backend.receptionist.application.MyCare;
+import com.niva.backend.receptionist.application.MyCare.DoctorChoice;
+import com.niva.backend.receptionist.application.MyCare.MyAppointment;
+import com.niva.backend.receptionist.application.MyCare.Overview;
+import com.niva.backend.shared.privacy.PersonalData;
+import com.niva.backend.shared.security.ServiceTokens;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Guarded by the same security filter chain as the patient chat, see {@code SecurityConfig}. */
+@RestController
+@RequestMapping("/api/v1/my-care")
+@Tag(name = "My Care", description = "A patient's own appointments. Needs the token from the phone verification of the "
+		+ "patient chat, and works until that conversation ends (then 409). Appointments of others don't exist here.")
+class MyCareController {
+
+	private final MyCare myCare;
+
+	MyCareController(MyCare myCare) {
+		this.myCare = myCare;
+	}
+
+	@Operation(summary = "List my appointments", description = "Upcoming ones from today on, with a queue token on the "
+			+ "day; and the latest 20 others.")
+	@GetMapping("/appointments")
+	MyCareResponse appointments(@AuthenticationPrincipal Jwt jwt) {
+		return MyCareResponse.from(this.myCare.overview(sessionId(jwt)));
+	}
+
+	@Operation(summary = "List doctors that can be booked")
+	@GetMapping("/doctors")
+	List<DoctorChoice> doctors(@AuthenticationPrincipal Jwt jwt) {
+		return this.myCare.doctors(sessionId(jwt));
+	}
+
+	@Operation(summary = "List free times of a doctor", description = "Dates are in the hospital's time zone, "
+			+ "inclusive, at most 31 days.")
+	@GetMapping("/doctors/{id}/slots")
+	List<FreeTimeResponse> slots(@PathVariable UUID id, @RequestParam LocalDate from, @RequestParam LocalDate to,
+			@AuthenticationPrincipal Jwt jwt) {
+		return this.myCare.slots(sessionId(jwt), id, from, to)
+			.stream()
+			.map(slot -> new FreeTimeResponse(slot.startAt()))
+			.toList();
+	}
+
+	@Operation(summary = "Book an appointment for myself", description = "With an Idempotency-Key, repeating the "
+			+ "request returns the first booking. 409 if the time is taken or 5 appointments are booked already.")
+	@PostMapping("/appointments")
+	BookedResponse book(@Valid @RequestBody BookMyAppointmentRequest request,
+			@RequestHeader(name = "Idempotency-Key", required = false) @Size(max = 40) @Pattern(
+					regexp = "[A-Za-z0-9._:-]+") String idempotencyKey,
+			@AuthenticationPrincipal Jwt jwt) {
+		return new BookedResponse(this.myCare.book(sessionId(jwt), request.doctorId(), request.startAt(),
+				request.fullName(), request.reason(), idempotencyKey));
+	}
+
+	@Operation(summary = "Move my appointment", description = "To another free time of the same doctor, before it starts.")
+	@PostMapping("/appointments/{id}/reschedule")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void reschedule(@PathVariable UUID id, @Valid @RequestBody MoveMyAppointmentRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		this.myCare.reschedule(sessionId(jwt), id, request.startAt());
+	}
+
+	@Operation(summary = "Cancel my appointment", description = "Before it starts.")
+	@PostMapping("/appointments/{id}/cancel")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		this.myCare.cancel(sessionId(jwt), id, null);
+	}
+
+	private static UUID sessionId(Jwt jwt) {
+		return UUID.fromString(jwt.getClaimAsString(ServiceTokens.SESSION_ID));
+	}
+
+	record MyCareResponse(@Schema(description = "Null if nobody is registered with the number yet: the first booking "
+			+ "then needs a name") @PersonalData String patientName, String timeZone,
+			List<MyAppointmentResponse> upcoming, List<MyAppointmentResponse> past) {
+
+		static MyCareResponse from(Overview overview) {
+			return new MyCareResponse(overview.patientName(), overview.zone().getId(),
+					overview.upcoming().stream().map(MyAppointmentResponse::from).toList(),
+					overview.past().stream().map(MyAppointmentResponse::from).toList());
+		}
+
+		@Override
+		public String toString() {
+			return "MyCareResponse[***]";
+		}
+
+	}
+
+	record MyAppointmentResponse(UUID id, UUID doctorId, String doctorName, Instant startAt, AppointmentStatus status,
+			@Schema(description = "Only on the day of the appointment") MyTokenResponse token) {
+
+		static MyAppointmentResponse from(MyAppointment mine) {
+			AppointmentInfo appointment = mine.appointment();
+			return new MyAppointmentResponse(appointment.id(), appointment.doctorId(), mine.doctorName(),
+					appointment.startAt(), appointment.status(), MyTokenResponse.from(mine.ticket()));
+		}
+
+	}
+
+	record MyTokenResponse(int number, QueueStatus status,
+			@Schema(description = "Patients who will be called before") int ahead) {
+
+		static MyTokenResponse from(QueueTicket ticket) {
+			return (ticket != null) ? new MyTokenResponse(ticket.number(), ticket.status(), ticket.ahead()) : null;
+		}
+
+	}
+
+	record FreeTimeResponse(Instant startAt) {
+	}
+
+	record BookMyAppointmentRequest(@NotNull UUID doctorId, @NotNull Instant startAt,
+			@Schema(description = "Needed for the first appointment") @PersonalData @Size(
+					max = 100) String fullName,
+			@PersonalData @Size(max = 200) String reason) {
+
+		@Override
+		public String toString() {
+			return "BookMyAppointmentRequest[doctor=" + this.doctorId + "]";
+		}
+
+	}
+
+	record BookedResponse(UUID id) {
+	}
+
+	record MoveMyAppointmentRequest(@NotNull Instant startAt) {
+	}
+
+}

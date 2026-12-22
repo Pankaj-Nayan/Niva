@@ -7,6 +7,7 @@
  * <p>
  * Staff use it for callers, and patients can use it on the hospital's website after verifying their
  * phone number. A patient's conversation can only touch that patient's own appointments.
+ * With the same proof, patients see and change their appointments without the assistant (My Care).
  * <p>
  * Owns: {@code ai_audit_log}, {@code receptionist_sessions},
  * {@code receptionist_messages}, {@code receptionist_settings},

@@ -125,6 +125,19 @@ public class ReceptionistChat {
 		}
 	}
 
+	/** The conversation, as long as it gives the patient access to their appointments. */
+	@Transactional(readOnly = true)
+	public ReceptionistSession requirePatientAccess(UUID sessionId) {
+		if (!isOpenToPatients()) {
+			throw new ConflictException("Online access is not available right now");
+		}
+		ReceptionistSession session = getOfPatient(sessionId);
+		if (session.getStatus() == SessionStatus.ENDED || session.getVerifiedPhone() == null) {
+			throw new ConflictException("This session has ended. Verify the phone number again.");
+		}
+		return session;
+	}
+
 	private ReceptionistSession getOfPatient(UUID sessionId) {
 		ReceptionistSession session = get(sessionId);
 		if (session.getChannel() != SessionChannel.PATIENT) {

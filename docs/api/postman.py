@@ -24,7 +24,7 @@ PUBLIC = {
 # For visitors of a hospital's website
 PUBLIC_PREFIX = "/api/v1/public/"
 # They accept only tokens that the backend issues to the AI service, or to a patient after verification.
-NOT_FOR_USERS = ("/api/v1/ai-tools/", "/api/v1/patient-chat/")
+NOT_FOR_USERS = ("/api/v1/ai-tools/", "/api/v1/patient-chat/", "/api/v1/my-care/")
 
 STORE_TOKEN = [
     "pm.test('logged in', () => pm.response.to.have.status(200));",

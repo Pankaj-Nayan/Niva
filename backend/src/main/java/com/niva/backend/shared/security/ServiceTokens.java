@@ -15,8 +15,8 @@ public final class ServiceTokens {
 	public static final String AUDIENCE_AI = "niva-ai";
 
 	/**
-	 * Lets a patient who verified their phone number use {@code /api/v1/patient-chat/**} for one
-	 * conversation. Not a user account.
+	 * Lets a patient who verified their phone number use {@code /api/v1/patient-chat/**} and
+	 * {@code /api/v1/my-care/**} until the conversation ends. Not a user account.
 	 */
 	public static final String AUDIENCE_PATIENT = "niva-patient";
 

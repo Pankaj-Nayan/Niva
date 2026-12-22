@@ -37,7 +37,7 @@ export interface paths {
          * Book an appointment
          * @description Repeating a request with the same key books only once.
          */
-        post: operations["book_1"];
+        post: operations["book_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -54,7 +54,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Upcoming appointments booked with a phone number */
-        post: operations["appointments"];
+        post: operations["appointments_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -74,7 +74,7 @@ export interface paths {
          * Cancel an appointment
          * @description 404 unless it was booked with this phone number.
          */
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -94,7 +94,7 @@ export interface paths {
          * Move an appointment
          * @description 404 unless it was booked with this phone number.
          */
-        post: operations["reschedule_1"];
+        post: operations["reschedule_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -146,7 +146,7 @@ export interface paths {
             cookie?: never;
         };
         /** Find doctors by department, name or specialization */
-        get: operations["doctors"];
+        get: operations["doctors_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -166,7 +166,7 @@ export interface paths {
          * Free slots of a doctor
          * @description At most 31 days and 40 slots.
          */
-        get: operations["slots_1"];
+        get: operations["slots_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -260,7 +260,7 @@ export interface paths {
          * Book an appointment
          * @description startAt must be the start of a free slot. With an Idempotency-Key, repeating the request returns the first booking with status 200.
          */
-        post: operations["book"];
+        post: operations["book_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -297,7 +297,7 @@ export interface paths {
          * Cancel an appointment
          * @description Frees the slot.
          */
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -354,7 +354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Move an appointment to another free slot of the same doctor */
-        post: operations["reschedule"];
+        post: operations["reschedule_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -705,7 +705,7 @@ export interface paths {
          * List free slots
          * @description Future slots that aren't booked, for at most 31 days.
          */
-        get: operations["slots"];
+        get: operations["slots_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -863,6 +863,107 @@ export interface paths {
         put?: never;
         /** Revoke a pending invite */
         post: operations["revoke_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my appointments
+         * @description Upcoming ones from today on, with a queue token on the day; and the latest 20 others.
+         */
+        get: operations["appointments"];
+        put?: never;
+        /**
+         * Book an appointment for myself
+         * @description With an Idempotency-Key, repeating the request returns the first booking. 409 if the time is taken or 5 appointments are booked already.
+         */
+        post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/appointments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel my appointment
+         * @description Before it starts.
+         */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move my appointment
+         * @description To another free time of the same doctor, before it starts.
+         */
+        post: operations["reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List doctors that can be booked */
+        get: operations["doctors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/doctors/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List free times of a doctor
+         * @description Dates are in the hospital's time zone, inclusive, at most 31 days.
+         */
+        get: operations["slots"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1494,7 +1595,7 @@ export interface components {
             patientPhone: string;
             reason: string;
             /** @enum {string} */
-            source: "STAFF" | "AI_RECEPTIONIST";
+            source: "STAFF" | "AI_RECEPTIONIST" | "PATIENT";
             /** Format: date-time */
             startAt: string;
             /** @enum {string} */
@@ -1552,6 +1653,15 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        BookMyAppointmentRequest: {
+            /** Format: uuid */
+            doctorId: string;
+            /** @description Needed for the first appointment */
+            fullName?: string;
+            reason?: string;
+            /** Format: date-time */
+            startAt: string;
+        };
         BookToolRequest: {
             /** Format: uuid */
             doctorId: string;
@@ -1560,6 +1670,10 @@ export interface components {
             reason?: string;
             /** Format: date-time */
             startAt: string;
+        };
+        BookedResponse: {
+            /** Format: uuid */
+            id: string;
         };
         CallbackResponse: {
             /** Format: date-time */
@@ -1712,6 +1826,13 @@ export interface components {
             id: string;
             name: string;
         };
+        DoctorChoice: {
+            department: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            specialization: string;
+        };
         DoctorResponse: {
             active: boolean;
             /** Format: int32 */
@@ -1783,6 +1904,10 @@ export interface components {
         FindOrCreatePatientRequest: {
             fullName: string;
             phone: string;
+        };
+        FreeTimeResponse: {
+            /** Format: date-time */
+            startAt: string;
         };
         HospitalResponse: {
             contactEmail: string;
@@ -1897,6 +2022,41 @@ export interface components {
             secret: string;
             /** @description To show as a QR code */
             uri: string;
+        };
+        MoveMyAppointmentRequest: {
+            /** Format: date-time */
+            startAt: string;
+        };
+        MyAppointmentResponse: {
+            /** Format: uuid */
+            doctorId: string;
+            doctorName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startAt: string;
+            /** @enum {string} */
+            status: "BOOKED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+            /** @description Only on the day of the appointment */
+            token: components["schemas"]["MyTokenResponse"];
+        };
+        MyCareResponse: {
+            past: components["schemas"]["MyAppointmentResponse"][];
+            /** @description Null if nobody is registered with the number yet: the first booking then needs a name */
+            patientName: string;
+            timeZone: string;
+            upcoming: components["schemas"]["MyAppointmentResponse"][];
+        };
+        MyTokenResponse: {
+            /**
+             * Format: int32
+             * @description Patients who will be called before
+             */
+            ahead: number;
+            /** Format: int32 */
+            number: number;
+            /** @enum {string} */
+            status: "WAITING" | "CALLED" | "DONE";
         };
         NewPasswordRequest: {
             password: string;
@@ -2231,7 +2391,7 @@ export interface operations {
             };
         };
     };
-    book_1: {
+    book_2: {
         parameters: {
             query?: never;
             header: {
@@ -2257,7 +2417,7 @@ export interface operations {
             };
         };
     };
-    appointments: {
+    appointments_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2281,7 +2441,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2307,7 +2467,7 @@ export interface operations {
             };
         };
     };
-    reschedule_1: {
+    reschedule_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2379,7 +2539,7 @@ export interface operations {
             };
         };
     };
-    doctors: {
+    doctors_1: {
         parameters: {
             query?: {
                 departmentId?: string;
@@ -2402,7 +2562,7 @@ export interface operations {
             };
         };
     };
-    slots_1: {
+    slots_2: {
         parameters: {
             query: {
                 from: string;
@@ -2539,7 +2699,7 @@ export interface operations {
             };
         };
     };
-    book: {
+    book_1: {
         parameters: {
             query?: never;
             header?: {
@@ -2587,7 +2747,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2657,7 +2817,7 @@ export interface operations {
             };
         };
     };
-    reschedule: {
+    reschedule_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3270,7 +3430,7 @@ export interface operations {
             };
         };
     };
-    slots: {
+    slots_1: {
         parameters: {
             query: {
                 from: string;
@@ -3559,6 +3719,141 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InviteResponse"];
+                };
+            };
+        };
+    };
+    appointments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyCareResponse"];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookMyAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookedResponse"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reschedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveMyAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    doctors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DoctorChoice"][];
+                };
+            };
+        };
+    };
+    slots: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FreeTimeResponse"][];
                 };
             };
         };

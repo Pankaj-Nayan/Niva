@@ -17,7 +17,7 @@ export const STATUS = {
   NO_SHOW: { label: "Did not come", tone: "attention" },
 } as const;
 
-const SOURCES = { STAFF: "Staff", AI_RECEPTIONIST: "AI receptionist" } as const;
+const SOURCES = { STAFF: "Staff", AI_RECEPTIONIST: "AI receptionist", PATIENT: "Patient, online" } as const;
 
 type Props = { appointment: Appointment; zone: string; canChange: boolean; onClose: () => void };
 

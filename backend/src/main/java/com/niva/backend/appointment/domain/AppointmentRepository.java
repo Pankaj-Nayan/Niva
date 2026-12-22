@@ -43,6 +43,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 	List<Appointment> findByPatientIdAndStatusAndStartAtAfterOrderByStartAt(UUID patientId, AppointmentStatus status,
 			Instant after);
 
+	List<Appointment> findByPatientIdAndStatusAndStartAtGreaterThanEqualOrderByStartAt(UUID patientId,
+			AppointmentStatus status, Instant from);
+
+	@Query("select a from Appointment a where a.patientId = :patientId "
+			+ "and (a.status <> AppointmentStatus.BOOKED or a.startAt < :current) order by a.startAt desc, a.id")
+	List<Appointment> findClosed(@Param("patientId") UUID patientId, @Param("current") Instant current, Limit limit);
+
 	/** {@code skip locked}, so several instances never send the same reminder. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))

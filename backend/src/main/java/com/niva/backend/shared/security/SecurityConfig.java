@@ -40,7 +40,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * Hibernate then filters all tenant-owned data by it.</li>
  * <li>AI services call {@code /api/v1/ai-tools/**}, which has its own filter chain.
  * {@code /internal/**} stays closed.</li>
- * <li>Patients on a hospital's website call {@code /api/v1/patient-chat/**}, likewise separate.</li>
+ * <li>Patients on a hospital's website call {@code /api/v1/patient-chat/**} and
+ * {@code /api/v1/my-care/**}, likewise separate.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -60,8 +61,8 @@ class SecurityConfig {
 	@Order(1)
 	SecurityFilterChain aiToolsSecurityFilterChain(HttpSecurity http, RSAKey jwtSigningKey,
 			JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
-		return serviceTokenChain("/api/v1/ai-tools/**", ServiceTokens.AUDIENCE_TOOLS, ServiceTokens.SCOPE_TOOLS, http,
-				jwtSigningKey, jwtProperties, problems);
+		return serviceTokenChain(ServiceTokens.AUDIENCE_TOOLS, ServiceTokens.SCOPE_TOOLS, http, jwtSigningKey,
+				jwtProperties, problems, "/api/v1/ai-tools/**");
 	}
 
 	/** The same for patients who verified their phone number on the hospital's website. */
@@ -69,16 +70,16 @@ class SecurityConfig {
 	@Order(2)
 	SecurityFilterChain patientChatSecurityFilterChain(HttpSecurity http, RSAKey jwtSigningKey,
 			JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
-		return serviceTokenChain("/api/v1/patient-chat/**", ServiceTokens.AUDIENCE_PATIENT,
-				ServiceTokens.SCOPE_PATIENT_CHAT, http, jwtSigningKey, jwtProperties, problems);
+		return serviceTokenChain(ServiceTokens.AUDIENCE_PATIENT, ServiceTokens.SCOPE_PATIENT_CHAT, http, jwtSigningKey,
+				jwtProperties, problems, "/api/v1/patient-chat/**", "/api/v1/my-care/**");
 	}
 
-	private static SecurityFilterChain serviceTokenChain(String path, String audience, String scope, HttpSecurity http,
-			RSAKey jwtSigningKey, JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
+	private static SecurityFilterChain serviceTokenChain(String audience, String scope, HttpSecurity http,
+			RSAKey jwtSigningKey, JwtProperties jwtProperties, ProblemResponses problems, String... paths) throws Exception {
 		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
 		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
 		JwtDecoder decoder = JwtConfig.decoderFor(audience, jwtSigningKey, jwtProperties);
-		http.securityMatcher(path)
+		http.securityMatcher(paths)
 			.headers(SecurityConfig::headers)
 			.cors(cors -> {
 			})

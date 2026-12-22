@@ -29,6 +29,7 @@ import com.niva.backend.shared.web.ResourceNotFoundException;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -169,6 +170,31 @@ public class Appointments {
 			.stream()
 			.map(Appointments::toInfo)
 			.toList();
+	}
+
+	/** Booked ones from today on, including those whose time has come: the patient may still be waiting. */
+	@Transactional(readOnly = true)
+	public List<AppointmentInfo> currentOf(UUID patientId) {
+		return this.appointments
+			.findByPatientIdAndStatusAndStartAtGreaterThanEqualOrderByStartAt(patientId, AppointmentStatus.BOOKED,
+					startOfToday())
+			.stream()
+			.map(Appointments::toInfo)
+			.toList();
+	}
+
+	/** All others, latest first. */
+	@Transactional(readOnly = true)
+	public List<AppointmentInfo> pastOf(UUID patientId, int limit) {
+		return this.appointments.findClosed(patientId, startOfToday(), Limit.of(limit))
+			.stream()
+			.map(Appointments::toInfo)
+			.toList();
+	}
+
+	private Instant startOfToday() {
+		ZoneId zone = this.hospitals.current().timeZone();
+		return LocalDate.ofInstant(this.clock.instant(), zone).atStartOfDay(zone).toInstant();
 	}
 
 	private Slot requireFreeSlot(UUID doctorId, Instant startAt, UUID ignoredAppointment) {

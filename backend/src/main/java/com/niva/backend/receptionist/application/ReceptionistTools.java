@@ -63,6 +63,8 @@ public class ReceptionistTools {
 
 	private final Appointments appointments;
 
+	private final PatientBookings patientBookings;
+
 	private final ReceptionistSessionRepository sessions;
 
 	private final HospitalInformation information;
@@ -71,8 +73,8 @@ public class ReceptionistTools {
 
 	ReceptionistTools(AuditedTools tools, HospitalDirectory hospitals, DepartmentDirectory departments,
 			DoctorDirectory doctors, DoctorAvailability availability, PatientDirectory patients,
-			Appointments appointments, ReceptionistSessionRepository sessions, HospitalInformation information,
-			Callbacks callbacks) {
+			Appointments appointments, PatientBookings patientBookings, ReceptionistSessionRepository sessions,
+			HospitalInformation information, Callbacks callbacks) {
 		this.tools = tools;
 		this.hospitals = hospitals;
 		this.departments = departments;
@@ -80,6 +82,7 @@ public class ReceptionistTools {
 		this.availability = availability;
 		this.patients = patients;
 		this.appointments = appointments;
+		this.patientBookings = patientBookings;
 		this.sessions = sessions;
 		this.information = information;
 		this.callbacks = callbacks;
@@ -154,9 +157,10 @@ public class ReceptionistTools {
 				arguments("patientId", patientId, "doctorId", doctorId, "startAt", startAt, "idempotencyKey",
 						idempotencyKey),
 				() -> {
-					requireMayBookFor(caller, patientId);
-					return this.appointments.book(new BookingCommand(patientId, doctorId, startAt, reason,
-							AppointmentSource.AI_RECEPTIONIST, idempotencyKey, null));
+					boolean patient = requireMayBookFor(caller, patientId);
+					BookingCommand command = new BookingCommand(patientId, doctorId, startAt, reason,
+							AppointmentSource.AI_RECEPTIONIST, idempotencyKey, null);
+					return patient ? this.patientBookings.book(command) : this.appointments.book(command);
 				},
 				result -> "appointment " + result.appointment().id() + (result.replayed() ? " replayed" : " booked"));
 	}
@@ -194,13 +198,15 @@ public class ReceptionistTools {
 		return session;
 	}
 
-	private void requireMayBookFor(ToolCaller caller, UUID patientId) {
+	/** @return whether the patient is writing, not staff */
+	private boolean requireMayBookFor(ToolCaller caller, UUID patientId) {
 		ReceptionistSession session = conversation(caller);
 		if (session.getChannel() == SessionChannel.PATIENT && this.patients.find(patientId)
 			.filter(patient -> patient.phone().equals(session.getVerifiedPhone()))
 			.isEmpty()) {
 			throw new ResourceNotFoundException("Patient");
 		}
+		return session.getChannel() == SessionChannel.PATIENT;
 	}
 
 	private ReceptionistSession conversation(ToolCaller caller) {

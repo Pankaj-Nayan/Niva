@@ -34,6 +34,8 @@ public record ReceptionistProperties(
 	 * @param codeTtl how long a code is valid
 	 * @param maxAttempts wrong codes before a new one is needed
 	 * @param tokenTtl the longest possible conversation
+	 * @param requestsPerMinute per patient, for their appointments
+	 * @param changesPerHour appointments a patient can book, move or cancel without the assistant
 	 */
 	public record PatientChat(
 			@DefaultValue("+91") List<String> smsPrefixes,
@@ -45,6 +47,8 @@ public record ReceptionistProperties(
 			@DefaultValue("100") int codesPerHospitalAndHour,
 			@DefaultValue("60m") Duration tokenTtl,
 			@DefaultValue("10") int messagesPerMinute,
-			@DefaultValue("1000") int messagesPerHospitalAndHour) {
+			@DefaultValue("1000") int messagesPerHospitalAndHour,
+			@DefaultValue("60") int requestsPerMinute,
+			@DefaultValue("20") int changesPerHour) {
 	}
 }
