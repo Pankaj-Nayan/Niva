@@ -5,7 +5,8 @@ The web application for patients, hospital staff and platform admins: Next.js (A
 The start page asks "I'm a patient" or "I'm hospital staff". `/care` asks for the hospital's code or link, and
 `/care/<code>` is the address a hospital gives to its patients, with a page per service: `/talk`, `/messages`, `/my-care` and
 `/blood`. `/patient/<code>`, the former address, leads there. These pages have no staff login, are in English, Hindi and
-Kannada, and keep only the chosen language on the device.
+Kannada, and keep only the chosen language on the device, and, if the patient chooses to stay signed in, a cookie
+that only the backend can read. See [docs/auth](../docs/auth/README.md).
 
 | Role | Pages |
 |---|---|

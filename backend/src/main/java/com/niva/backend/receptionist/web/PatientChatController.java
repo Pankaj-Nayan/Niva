@@ -1,13 +1,16 @@
 package com.niva.backend.receptionist.web;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.receptionist.application.PatientDevices.SignedIn;
 import com.niva.backend.receptionist.application.PatientVerification;
-import com.niva.backend.receptionist.application.PatientVerification.PatientAccess;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
+import com.niva.backend.receptionist.application.ReceptionistChat.PatientConversation;
 import com.niva.backend.receptionist.domain.Consent;
+import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.shared.i18n.Language;
@@ -24,7 +27,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -48,9 +51,12 @@ class PatientChatController {
 
 	private final ReceptionistChat chat;
 
-	PatientChatController(PatientVerification verification, ReceptionistChat chat) {
+	private final PatientDeviceCookies cookies;
+
+	PatientChatController(PatientVerification verification, ReceptionistChat chat, PatientDeviceCookies cookies) {
 		this.verification = verification;
 		this.chat = chat;
+		this.cookies = cookies;
 	}
 
 	@Operation(summary = "Name and language of a hospital that offers the chat", description = "404 if it doesn't.")
@@ -58,7 +64,7 @@ class PatientChatController {
 	@GetMapping(PUBLIC)
 	PublicHospitalResponse hospital(@PathVariable String slug, HttpServletRequest http) {
 		HospitalInfo hospital = this.verification.hospital(slug, http.getRemoteAddr());
-		return new PublicHospitalResponse(hospital.name(), hospital.language());
+		return new PublicHospitalResponse(hospital.name(), hospital.language(), this.verification.countryCodes());
 	}
 
 	@Operation(summary = "Send a code by SMS", description = "Rate limited per number, client and hospital. The answer "
@@ -68,19 +74,19 @@ class PatientChatController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	VerificationResponse sendCode(@PathVariable String slug, @Valid @RequestBody SendCodeRequest request,
 			HttpServletRequest http) {
-		return new VerificationResponse(
-				this.verification.start(slug, request.phone(), request.language(), http.getRemoteAddr()));
+		UUID id = this.verification.start(slug, request.phone(), request.language(), http.getRemoteAddr());
+		return new VerificationResponse(id, this.verification.codeCooldown().toSeconds());
 	}
 
-	@Operation(summary = "Exchange the code for a chat token", description = "Works once. After 5 wrong codes a new one is needed.")
+	@Operation(summary = "Exchange the code for a chat token", description = "Works once. After 5 wrong codes a new one is needed. "
+			+ "With remember, the answer also sets a cookie that keeps the patient signed in, see /session/resume.")
 	@SecurityRequirements
 	@PostMapping(PUBLIC + "/verifications/{id}/confirm")
-	ResponseEntity<PatientTokenResponse> confirm(@PathVariable String slug, @PathVariable UUID id,
+	ResponseEntity<PatientDeviceCookies.PatientTokenResponse> confirm(@PathVariable String slug, @PathVariable UUID id,
 			@Valid @RequestBody ConfirmCodeRequest request, HttpServletRequest http) {
-		PatientAccess access = this.verification.confirm(slug, id, request.code(), http.getRemoteAddr());
-		return ResponseEntity.ok()
-			.cacheControl(CacheControl.noStore())
-			.body(new PatientTokenResponse(access.token(), access.validFor().toSeconds()));
+		String deviceName = Boolean.TRUE.equals(request.remember()) ? DeviceName.of(http.getHeader(HttpHeaders.USER_AGENT)) : null;
+		SignedIn signedIn = this.verification.confirm(slug, id, request.code(), deviceName, http.getRemoteAddr());
+		return this.cookies.respond(slug, signedIn);
 	}
 
 	@Operation(summary = "Agree to the AI assistant", description = "Needed before the first message. Repeating it "
@@ -89,6 +95,13 @@ class PatientChatController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void agree(@Valid @RequestBody ConsentRequest request, @AuthenticationPrincipal Jwt jwt) {
 		this.chat.agree(sessionId(jwt), request.noticeVersion());
+	}
+
+	@Operation(summary = "Read my conversation again", description = "After coming back to the page. Without messages if "
+			+ "the hospital doesn't keep transcripts.")
+	@GetMapping("/api/v1/patient-chat/conversation")
+	ConversationResponse conversation(@AuthenticationPrincipal Jwt jwt) {
+		return ConversationResponse.from(this.chat.conversationOfPatient(sessionId(jwt)));
 	}
 
 	@Operation(summary = "Send a message and get the answer", description = "Needs a patient token; user tokens are "
@@ -109,7 +122,8 @@ class PatientChatController {
 		return UUID.fromString(jwt.getClaimAsString(ServiceTokens.SESSION_ID));
 	}
 
-	record PublicHospitalResponse(String name, Language language) {
+	record PublicHospitalResponse(String name, Language language,
+			@Schema(description = "Where codes can be sent, such as +91") List<String> countryCodes) {
 	}
 
 	record SendCodeRequest(@PersonalData @NotBlank @Size(max = 30) String phone,
@@ -122,10 +136,12 @@ class PatientChatController {
 
 	}
 
-	record VerificationResponse(UUID id) {
+	record VerificationResponse(UUID id,
+			@Schema(description = "Seconds until another code can be requested") long resendAfter) {
 	}
 
-	record ConfirmCodeRequest(@NotNull @Pattern(regexp = "[0-9]{6}", message = "must be 6 digits") String code) {
+	record ConfirmCodeRequest(@NotNull @Pattern(regexp = "[0-9]{6}", message = "must be 6 digits") String code,
+			@Schema(description = "Stay signed in on this device") Boolean remember) {
 
 		@Override
 		public String toString() {
@@ -134,11 +150,25 @@ class PatientChatController {
 
 	}
 
-	record PatientTokenResponse(String token, @Schema(description = "Seconds") long expiresIn) {
+	record ConversationResponse(Language language, SessionStatus status,
+			@Schema(description = "To the assistant") boolean agreed, List<ConversationMessage> messages) {
+
+		static ConversationResponse from(PatientConversation conversation) {
+			return new ConversationResponse(conversation.language(), conversation.status(), conversation.agreed(),
+					conversation.messages()
+						.stream()
+						.map(message -> new ConversationMessage(message.getAuthor(), message.getContent(),
+								message.getSource()))
+						.toList());
+		}
+
+	}
+
+	record ConversationMessage(MessageAuthor author, @PersonalData String content, MessageSource source) {
 
 		@Override
 		public String toString() {
-			return "PatientTokenResponse[***]";
+			return "ConversationMessage[***]";
 		}
 
 	}

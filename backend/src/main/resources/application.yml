@@ -87,6 +87,10 @@ niva:
     tool-calls-per-minute: ${NIVA_AI_TOOL_CALLS_PER_MINUTE:120}
     patient-chat: # chat widget on the hospital's website
       sms-prefixes: ${NIVA_SMS_PREFIXES:+91} # verification codes go to these countries only
+      codes-per-hospital-and-day: ${NIVA_SMS_CODES_PER_HOSPITAL_AND_DAY:500} # bounds the cost
+      remember-for: ${NIVA_PATIENT_REMEMBER_FOR:30d} # after the last visit
+      secure-cookie: true
+      app-url: ${niva.notification.frontend-base-url}
   audit:
     retention: ${NIVA_AUDIT_RETENTION:365d} # who viewed or changed patient data
   appointment:

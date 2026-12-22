@@ -8,7 +8,10 @@
 |---|---|---|
 | `GET /public/hospitals/{slug}` | Nothing | Name and language of a hospital whose chat is open; otherwise 404 |
 | `POST …/verifications` | Nothing | None. The answer is the same for patients and strangers |
-| `POST …/verifications/{id}/confirm` | The code | None. Gives a token for one conversation |
+| `POST …/verifications/{id}/confirm` | The code | None. Gives a token for one conversation, and with `remember` the device cookie |
+| `POST …/session/resume`, `…/session/end` | The device cookie of this hospital | None. A new token for the device's number, or signing it out |
+| `GET /patient-chat/conversation` | Patient token | The token's conversation |
+| `GET /my-care/devices`, `DELETE /my-care/devices/{id}` | Patient token | Devices of the verified number at this hospital. Others answer 404 |
 | `POST /patient-chat/messages`, `/end` | Patient token | The token's conversation. The tools refuse every other number and patient, whatever the model asks for |
 | `GET /my-care/appointments` | Patient token | The patient with the verified number |
 | `GET /my-care/messages` | Patient token | Kind, channel, time and outcome of messages about own appointments. Neither texts nor addresses |
@@ -22,7 +25,8 @@ token. User tokens don't work here, and patient tokens work nowhere else: each k
 
 | What | Limit |
 |---|---|
-| Codes | 3 per number and 10 per address in 15 minutes; 10 per number and day; 100 per hospital and hour; `+91` only |
+| Codes | 1 per number and minute; 3 per number and 10 per address in 15 minutes; 10 per number and day; 100 per hospital and hour, 500 per day; `+91` only |
+| Remembered devices | 10 per number and hospital; 30 days after the last use; a reused token signs the device out |
 | Guesses | 5 per code, so at most 50 per number and day out of a million |
 | Requests without a token | 120 per address and minute |
 | Chat messages | 10 per conversation and minute; 100 per number and hour; 1000 per hospital and hour |

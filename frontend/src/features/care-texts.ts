@@ -8,11 +8,13 @@ export type CareTexts = {
   title: string;
   all: string;
   start: string;
+  retry: string;
   withoutAssistant: string;
   askAgain: string;
   services: Record<Service, { name: string; hint: string }>;
   messages: { none: string; now: string; kind: Record<Message["kind"], string>; outcome: Record<Message["outcome"], string>; channel: Record<Message["channel"], string> };
   blood: { urgent: string; explain: string; open: string; confirm: string };
+  devices: { title: string; none: string; current: string; lastUsed: string; signOut: string; signOutHere: string; signedOut: string };
 };
 
 export const CARE_TEXTS: Record<Language, CareTexts> = {
@@ -20,6 +22,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     title: "Services",
     all: "All services",
     start: "Continue",
+    retry: "Try again",
     withoutAssistant: "You can manage your appointments yourself, without the assistant.",
     askAgain: "Use the assistant after all",
     services: {
@@ -35,6 +38,15 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       outcome: { WAITING: "Being sent", SENT: "Sent", NOT_SENT: "Could not be sent" },
       channel: { EMAIL: "by e-mail", SMS: "by SMS" },
     },
+    devices: {
+      title: "Signed in on",
+      none: "You don't stay signed in on any phone. Choose it the next time you confirm your number.",
+      current: "This phone",
+      lastUsed: "Last used",
+      signOut: "Sign out",
+      signOutHere: "Sign out on this phone",
+      signedOut: "That phone is signed out.",
+    },
     blood: {
       urgent: "Heavy bleeding or an accident?",
       explain: "Niva can't search for blood itself yet. The Government of India's e-RaktKosh lists blood banks and what they have in stock.",
@@ -46,6 +58,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     title: "सेवाएँ",
     all: "सभी सेवाएँ",
     start: "आगे बढ़ें",
+    retry: "फिर कोशिश करें",
     withoutAssistant: "आप सहायक के बिना भी अपने अपॉइंटमेंट खुद देख और बदल सकते हैं।",
     askAgain: "फिर भी सहायक का उपयोग करें",
     services: {
@@ -61,6 +74,15 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       outcome: { WAITING: "भेजा जा रहा है", SENT: "भेजा गया", NOT_SENT: "नहीं भेजा जा सका" },
       channel: { EMAIL: "ई-मेल से", SMS: "SMS से" },
     },
+    devices: {
+      title: "इन पर साइन इन है",
+      none: "आप किसी भी फ़ोन पर साइन इन नहीं रहते। अगली बार नंबर की पुष्टि करते समय इसे चुनें।",
+      current: "यह फ़ोन",
+      lastUsed: "पिछली बार इस्तेमाल",
+      signOut: "साइन आउट करें",
+      signOutHere: "इस फ़ोन पर साइन आउट करें",
+      signedOut: "वह फ़ोन साइन आउट हो गया है।",
+    },
     blood: {
       urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
       explain: "Niva अभी खुद रक्त नहीं खोज सकता। भारत सरकार के e-RaktKosh पर ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी मिलती है।",
@@ -72,6 +94,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     title: "ಸೇವೆಗಳು",
     all: "ಎಲ್ಲಾ ಸೇವೆಗಳು",
     start: "ಮುಂದುವರಿಯಿರಿ",
+    retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     withoutAssistant: "ಸಹಾಯಕವಿಲ್ಲದೆಯೂ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ನೋಡಬಹುದು ಮತ್ತು ಬದಲಾಯಿಸಬಹುದು.",
     askAgain: "ಆದರೂ ಸಹಾಯಕವನ್ನು ಬಳಸಿ",
     services: {
@@ -86,6 +109,15 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       kind: { BOOKED: "ಬುಕಿಂಗ್ ಖಚಿತವಾಗಿದೆ", RESCHEDULED: "ಸಮಯ ಬದಲಾಗಿದೆ", CANCELLED: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದಾಗಿದೆ", REMINDER: "ನೆನಪಿನ ಸಂದೇಶ" },
       outcome: { WAITING: "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ", SENT: "ಕಳುಹಿಸಲಾಗಿದೆ", NOT_SENT: "ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ" },
       channel: { EMAIL: "ಇ-ಮೇಲ್ ಮೂಲಕ", SMS: "SMS ಮೂಲಕ" },
+    },
+    devices: {
+      title: "ಇವುಗಳಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿದೆ",
+      none: "ನೀವು ಯಾವುದೇ ಫೋನ್‌ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿ ಉಳಿದಿಲ್ಲ. ಮುಂದಿನ ಬಾರಿ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸುವಾಗ ಇದನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
+      current: "ಈ ಫೋನ್",
+      lastUsed: "ಕೊನೆಯ ಬಳಕೆ",
+      signOut: "ಸೈನ್ ಔಟ್ ಮಾಡಿ",
+      signOutHere: "ಈ ಫೋನ್‌ನಲ್ಲಿ ಸೈನ್ ಔಟ್ ಮಾಡಿ",
+      signedOut: "ಆ ಫೋನ್ ಸೈನ್ ಔಟ್ ಆಗಿದೆ.",
     },
     blood: {
       urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",

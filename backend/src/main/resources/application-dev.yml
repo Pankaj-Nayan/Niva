@@ -14,6 +14,9 @@ springdoc:
     enabled: true
 
 niva:
+  receptionist:
+    patient-chat:
+      secure-cookie: false # plain HTTP on localhost
   encryption:
     development-key: true # used unless NIVA_ENCRYPTION_KEY is set
   notification:

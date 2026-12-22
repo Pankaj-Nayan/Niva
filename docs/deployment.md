@@ -52,6 +52,8 @@ The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says othe
 | `NIVA_TWILIO_ACCOUNT_SID`, `NIVA_TWILIO_API_KEY_SID`, `NIVA_TWILIO_API_KEY_SECRET` | From the Twilio console. The secret belongs in the secret store |
 | `NIVA_TWILIO_FROM` or `NIVA_TWILIO_MESSAGING_SERVICE_SID` | The sender: a phone number or registered name, or a messaging service |
 | `NIVA_SMS_PREFIXES` | Countries that get verification codes, `+91` by default |
+| `NIVA_SMS_CODES_PER_HOSPITAL_AND_DAY` | Verification codes one hospital may send per day, 500 by default. Bounds the cost |
+| `NIVA_PATIENT_REMEMBER_FOR` | How long patients who chose it stay signed in after their last visit, `30d` by default |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL`, `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | First start only; remove afterwards |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `framework`, if the proxy overwrites `X-Forwarded-For`. Without it, the limits per address count all users together: logins, and the codes for patients (10 in 15 minutes) |
 

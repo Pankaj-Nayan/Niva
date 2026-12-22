@@ -7,39 +7,66 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { BloodHelp } from "@/features/blood-help";
 import { CARE_TEXTS, type Service } from "@/features/care-texts";
+import { Button } from "@/components/ui";
 import { MyCare } from "@/features/my-care";
+import { MyDevices } from "@/features/my-devices";
 import { MyMessages } from "@/features/my-messages";
 import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { Problem } from "@/features/patient-problem";
-import { patientApi } from "@/lib/api/client";
+import { deviceApi, patientApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import type { Language } from "@/lib/api/types";
+import type { Language, PatientToken } from "@/lib/api/types";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
 
 const SERVICES: Service[] = ["talk", "messages", "my-care", "blood"];
 
+type Access = { kind: "checking" } | { kind: "offline" } | { kind: "out"; expired: boolean } | { kind: "in"; token: string };
+
 /**
  * Everything a hospital offers its patients online. It is the layout of the pages below it, so the
  * proof of the phone number and the conversation live on while the patient goes from one service to
- * another. They are kept nowhere else: reloading ends the access.
+ * another. The token is kept in memory only. A phone where the patient chose to stay signed in also
+ * has a cookie that scripts can't read, and gets a new token with it after reloading or a long pause.
  */
 export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const segment = useSelectedLayoutSegment();
   const service = SERVICES.find((one) => one === segment);
-  const [token, setToken] = useState<string>();
-  const [expired, setExpired] = useState(false);
+  const [access, setAccess] = useState<Access>({ kind: "checking" });
   const hospital = usePublicHospital(slug);
   const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
   const texts = TEXTS[language];
   const labels = CARE_TEXTS[language];
   const heading = useRef<HTMLHeadingElement>(null);
   const shownBefore = useRef(service);
+  const spoken = useRef(language);
+  useEffect(() => {
+    spoken.current = language;
+  }, [language]);
 
-  const restart = useCallback((because?: "expired") => {
-    setToken(undefined);
-    setExpired(because === "expired");
-  }, []);
+  /** Asks for a token with this phone's cookie, if it has one. */
+  const resume = useCallback(
+    async (because: "start" | "expired" | "new") => {
+      setAccess({ kind: "checking" });
+      try {
+        const { data, response } = await deviceApi.POST("/api/v1/public/hospitals/{slug}/session/resume", { params: { path: { slug } }, body: { language: spoken.current, newConversation: because === "new" } });
+        setAccess(response.status === 200 && data ? { kind: "in", token: (data as PatientToken).token } : { kind: "out", expired: because === "expired" });
+      } catch {
+        setAccess({ kind: "offline" });
+      }
+    },
+    [slug],
+  );
+  const restart = useCallback((because?: "expired") => void resume(because ?? "new"), [resume]);
+  const signedOut = useCallback(() => setAccess({ kind: "out", expired: false }), []);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (hospital.data && !started.current) {
+      started.current = true;
+      void resume("start");
+    }
+  }, [hospital.data, resume]);
 
   // The page changes under the same frame. Without this, a screen reader would stay on the link.
   useEffect(() => {
@@ -84,14 +111,31 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
               <BloodHelp language={language} />
             </div>
           )}
-          {token ? (
-            <Verified key={token} slug={slug} token={token} language={language} voice={voice} service={service} onRestart={restart} />
+          {access.kind === "in" ? (
+            <Verified key={access.token} slug={slug} token={access.token} language={language} voice={voice} service={service} onRestart={restart} onSignedOut={signedOut} />
           ) : (
             service &&
             service !== "blood" && (
               <div className="grid gap-5 overflow-y-auto p-4">
-                {expired && <Problem>{texts.expired}</Problem>}
-                <Verification slug={slug} language={language} texts={texts} start={labels.start} onVerified={setToken} />
+                {access.kind === "checking" && (
+                  <p role="status" className="text-ink-soft">
+                    {texts.resuming}
+                  </p>
+                )}
+                {access.kind === "offline" && (
+                  <>
+                    <Problem>{texts.failed}</Problem>
+                    <Button look="primary" className="min-h-12 justify-self-start" onClick={() => void resume("start")}>
+                      {labels.retry}
+                    </Button>
+                  </>
+                )}
+                {access.kind === "out" && (
+                  <>
+                    {access.expired && <Problem>{texts.expired}</Problem>}
+                    <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
+                  </>
+                )}
               </div>
             )
           )}
@@ -125,10 +169,10 @@ function Services({ slug, language }: { slug: string; language: Language }) {
   );
 }
 
-type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; onRestart: (because?: "expired") => void };
+type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; onRestart: (because?: "expired") => void; onSignedOut: () => void };
 
 /** The services that need a confirmed phone number. The conversation and a half-finished booking wait while hidden. */
-function Verified({ slug, token, language, voice, service, onRestart }: VerifiedProps) {
+function Verified({ slug, token, language, voice, service, onRestart, onSignedOut }: VerifiedProps) {
   const [api] = useState(() => patientApi(token));
   const [declined, setDeclined] = useState(false);
   const [spoken] = useState(language); // the assistant goes on in the language it started in
@@ -153,6 +197,7 @@ function Verified({ slug, token, language, voice, service, onRestart }: Verified
       </div>
       <div className={service === "my-care" ? "grow overflow-y-auto p-4" : "hidden"}>
         <MyCare api={api} language={language} visible={service === "my-care"} onExpired={expired} />
+        {service === "my-care" && <MyDevices slug={slug} api={api} language={language} onSignedOut={onSignedOut} />}
       </div>
       {service === "messages" && (
         <div className="grow overflow-y-auto p-4">

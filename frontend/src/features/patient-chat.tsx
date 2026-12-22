@@ -4,17 +4,17 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
-import { Button, TextField } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { Bubble, Composer, type Line } from "@/features/chat";
 import { MyCare } from "@/features/my-care";
 import { MY_CARE_TEXTS } from "@/features/my-care-texts";
 import { NOTICE_VERSION, TEXTS } from "@/features/patient-chat-texts";
 import { explain, Problem } from "@/features/patient-problem";
 import { useVoice, VoiceControls } from "@/features/voice";
-import { call, patientApi, publicApi } from "@/lib/api/client";
+import { call, deviceApi, patientApi, publicApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
-import type { ChatSession, Language, PatientChatReply, PublicHospital } from "@/lib/api/types";
+import type { ChatSession, Language, PatientChatReply, PatientConversation, PublicHospital } from "@/lib/api/types";
 
 type Texts = (typeof TEXTS)[Language];
 type Api = ReturnType<typeof patientApi>;
@@ -61,7 +61,7 @@ export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
         ) : (
           <div className="grid gap-5 overflow-y-auto p-4">
             {expired && <Problem>{texts.expired}</Problem>}
-            <Verification slug={slug} language={language} texts={texts} start={texts.startChat} onVerified={setToken} />
+            <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={texts.startChat} onVerified={setToken} />
           </div>
         ))}
     </main>
@@ -72,62 +72,175 @@ type VerificationProps = {
   slug: string;
   language: Language;
   texts: Texts;
+  /** Where codes can be sent, such as +91. The first one is preselected. */
+  countryCodes: string[];
   /** What the button after the code says. */
   start: string;
+  /** Whether the patient may stay signed in. Not in a frame on another website, which gets no cookies. */
+  offerRemember?: boolean;
   onVerified: (token: string) => void;
 };
 
-export function Verification({ slug, language, texts, start, onVerified }: VerificationProps) {
+type Requested = { id: string; phone: string; resendAt: number };
+
+/** The phone number, then the code sent to it by SMS. */
+export function Verification({ slug, language, texts, countryCodes, start, offerRemember = false, onVerified }: VerificationProps) {
   const path = { slug };
+  const [code, setCode] = useState("");
+  const [remember, setRemember] = useState(false);
+  // Kept apart from the request: a new code that fails leaves the last one valid.
+  const [requested, setRequested] = useState<Requested>();
   const request = useMutation({
-    mutationFn: async (phone: string) => {
-      const { id } = await call<{ id: string }>(publicApi.POST("/api/v1/public/hospitals/{slug}/verifications", { params: { path }, body: { phone, language } }));
-      return { id, phone };
+    mutationFn: async (phone: string): Promise<Requested> => {
+      const sent = await call<{ id: string; resendAfter: number }>(publicApi.POST("/api/v1/public/hospitals/{slug}/verifications", { params: { path }, body: { phone, language } }));
+      return { id: sent.id, phone, resendAt: Date.now() + sent.resendAfter * 1000 };
+    },
+    onSuccess: (sent) => {
+      setRequested(sent);
+      setCode("");
     },
   });
   const confirm = useMutation({
-    mutationFn: (code: string) => call<{ token: string }>(publicApi.POST("/api/v1/public/hospitals/{slug}/verifications/{id}/confirm", { params: { path: { slug, id: request.data?.id ?? "" } }, body: { code } })),
+    mutationFn: ({ entered, remember }: { entered: string; remember: boolean }) =>
+      call<{ token: string }>(deviceApi.POST("/api/v1/public/hospitals/{slug}/verifications/{id}/confirm", { params: { path: { slug, id: requested?.id ?? "" } }, body: { code: entered, remember } })),
     onSuccess: ({ token }) => onVerified(token),
   });
+  const submitCode = (entered: string) => confirm.mutate({ entered, remember });
+  useWebOtp(requested?.id, (received) => {
+    setCode(received);
+    submitCode(received);
+  });
 
-  if (!request.data) {
+  if (!requested) {
     return (
-      <Step
-        submit={texts.sendCode}
-        busy={request.isPending}
-        problem={request.error && explain(request.error, texts, texts.wrongPhone)}
-        onSubmit={(values) => request.mutate(String(values.get("phone")))}
-      >
+      <Step submit={texts.sendCode} busy={request.isPending} problem={request.error && explain(request.error, texts, texts.wrongPhone)} onSubmit={(values) => request.mutate(fullNumber(values, countryCodes))}>
         {/* Only here: the conversation keeps the language the code was requested in. */}
         <LanguageChoice label={texts.language} value={language} onChange={rememberLanguage} />
         <p>{texts.intro}</p>
-        <TextField key="phone" label={texts.phone} hint={texts.phoneHint} name="phone" type="tel" autoComplete="tel" required maxLength={30} />
+        <PhoneField texts={texts} countryCodes={countryCodes} />
+        {offerRemember && (
+          <div>
+            <label className="flex min-h-12 items-center gap-3 font-medium">
+              <input type="checkbox" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} aria-describedby="remember-hint" className="size-6 accent-gentian" />
+              {texts.remember}
+            </label>
+            <p id="remember-hint" className="text-sm text-ink-soft">
+              {texts.rememberHint}
+            </p>
+          </div>
+        )}
       </Step>
     );
   }
   return (
-    <Step
-      submit={start}
-      busy={confirm.isPending}
-      problem={confirm.error && explain(confirm.error, texts, texts.wrongCode)}
-      onSubmit={(values) => confirm.mutate(String(values.get("code")))}
-    >
+    <Step submit={start} busy={confirm.isPending} problem={(confirm.error && explain(confirm.error, texts, texts.wrongCode)) || (request.error && explain(request.error, texts, texts.failed))} onSubmit={() => submitCode(code)}>
       <p role="status">
-        {texts.codeSent} {request.data.phone}
+        {texts.codeSent} <span dir="ltr">{requested.phone}</span>
       </p>
-      <TextField key="code" label={texts.code} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
-      <Button
-        look="quiet"
-        className="justify-self-start"
-        onClick={() => {
-          request.reset();
-          confirm.reset();
-        }}
-      >
-        {texts.otherNumber}
-      </Button>
+      <div>
+        <label htmlFor="code" className="mb-1 block font-medium">
+          {texts.code}
+        </label>
+        <input id="code" name="code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus className="min-h-12 w-40 rounded-sm border border-ink-soft/50 bg-sheet px-3 text-2xl tracking-[0.3em]" />
+      </div>
+      <div className="flex flex-wrap gap-x-6">
+        <Resend at={requested.resendAt} texts={texts} busy={request.isPending} onResend={() => request.mutate(requested.phone)} />
+        <Button
+          look="quiet"
+          className="min-h-12"
+          onClick={() => {
+            setRequested(undefined);
+            request.reset();
+            confirm.reset();
+          }}
+        >
+          {texts.changeNumber}
+        </Button>
+      </div>
     </Step>
   );
+}
+
+function PhoneField({ texts, countryCodes }: { texts: Texts; countryCodes: string[] }) {
+  const codes = countryCodes.length > 0 ? countryCodes : ["+91"];
+  return (
+    <div>
+      <label htmlFor="phone" className="mb-1 block font-medium">
+        {texts.phone}
+      </label>
+      <div className="flex gap-2" dir="ltr">
+        {codes.length > 1 ? (
+          <select name="country" aria-label={texts.country} className="min-h-12 rounded-sm border border-ink-soft/50 bg-sheet px-2">
+            {codes.map((code) => (
+              <option key={code}>{code}</option>
+            ))}
+          </select>
+        ) : (
+          <span className="flex min-h-12 items-center rounded-sm border border-ink-soft/50 bg-paper px-3" aria-label={texts.country}>
+            {codes[0]}
+          </span>
+        )}
+        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={30} aria-describedby="phone-hint" className="min-h-12 w-full min-w-0 rounded-sm border border-ink-soft/50 bg-sheet px-3 text-lg" />
+      </div>
+      <p id="phone-hint" className="mt-1 text-sm text-ink-soft">
+        {texts.phoneHint}
+      </p>
+    </div>
+  );
+}
+
+/** With the country code, unless the patient typed or pasted one; a leading 0 is a trunk prefix. */
+export function fullNumber(values: FormData, countryCodes: string[]): string {
+  const typed = String(values.get("phone") ?? "").trim();
+  if (typed.startsWith("+")) {
+    return typed;
+  }
+  const country = String(values.get("country") ?? countryCodes[0] ?? "+91");
+  return country + typed.replace(/\D/g, "").replace(/^0+/, "");
+}
+
+function Resend({ at, texts, busy, onResend }: { at: number; texts: Texts; busy: boolean; onResend: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const seconds = Math.max(0, Math.ceil((at - now) / 1000));
+  useEffect(() => {
+    if (seconds > 0) {
+      const timer = setTimeout(() => setNow(Date.now()), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [seconds, now]);
+  return seconds > 0 ? (
+    <p className="flex min-h-12 items-center text-ink-soft">
+      {texts.resendIn} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </p>
+  ) : (
+    <Button look="quiet" className="min-h-12" busy={busy} onClick={onResend}>
+      {texts.resend}
+    </Button>
+  );
+}
+
+/** Android offers the code from the SMS, which ends with "@host #code" for this site only. */
+function useWebOtp(requestId: string | undefined, onCode: (code: string) => void) {
+  const latest = useRef(onCode);
+  useEffect(() => {
+    latest.current = onCode;
+  });
+  useEffect(() => {
+    if (!requestId || typeof window === "undefined" || !("OTPCredential" in window)) {
+      return;
+    }
+    const abort = new AbortController();
+    navigator.credentials
+      .get({ otp: { transport: ["sms"] }, signal: abort.signal } as CredentialRequestOptions)
+      .then((credential) => {
+        const code = (credential as { code?: string } | null)?.code;
+        if (code && /^\d{6}$/.test(code)) {
+          latest.current(code);
+        }
+      })
+      .catch(() => undefined); // dismissed, or typed by hand
+    return () => abort.abort();
+  }, [requestId]);
 }
 
 type StepProps = { submit: string; busy: boolean; problem?: ReactNode; onSubmit: (values: FormData) => void; children: ReactNode };
@@ -141,7 +254,7 @@ function Step({ submit, busy, problem, onSubmit, children }: StepProps) {
     <form onSubmit={handle} className="grid gap-4">
       {children}
       {problem && <Problem>{problem}</Problem>}
-      <Button type="submit" look="primary" busy={busy} className="justify-self-start">
+      <Button type="submit" look="primary" busy={busy} className="min-h-12 justify-self-start">
         {submit}
       </Button>
     </form>
@@ -181,7 +294,27 @@ type AssistantProps = ConversationProps & { onDeclined: () => void };
 export function Assistant({ onDeclined, ...conversation }: AssistantProps) {
   const [agreed, setAgreed] = useState(false);
   const { api, texts, onRestart } = conversation;
-  return agreed ? <Conversation {...conversation} /> : <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={onDeclined} onExpired={() => onRestart("expired")} />;
+  // A remembered phone goes on with its conversation after the page was closed.
+  const [key] = useState(() => crypto.randomUUID());
+  const earlier = useQuery({
+    queryKey: ["patient-conversation", key],
+    queryFn: () => call<PatientConversation>(api.GET("/api/v1/patient-chat/conversation")),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  if (earlier.isPending) {
+    return (
+      <p role="status" className="p-4 text-ink-soft">
+        {texts.loading}
+      </p>
+    );
+  }
+  return agreed || earlier.data?.agreed ? (
+    <Conversation {...conversation} earlier={earlier.data} />
+  ) : (
+    <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={onDeclined} onExpired={() => onRestart("expired")} />
+  );
 }
 
 type ConsentProps = { api: Api; texts: Texts; onAgreed: () => void; onDeclined: () => void; onExpired: () => void };
@@ -210,14 +343,14 @@ function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) 
   );
 }
 
-type ConversationProps = Omit<AreaProps, "token"> & { api: Api; visible: boolean };
+type ConversationProps = Omit<AreaProps, "token"> & { api: Api; visible: boolean; earlier?: PatientConversation };
 
-function Conversation({ api, language, texts, voice: voiceEnabled, visible, onRestart }: ConversationProps) {
+function Conversation({ api, language, texts, voice: voiceEnabled, visible, earlier, onRestart }: ConversationProps) {
   const voice = useVoice(language, voiceEnabled);
   const { stop: stopVoice } = voice;
-  const [lines, setLines] = useState<Line[]>([]);
+  const [lines, setLines] = useState<Line[]>(() => earlier?.messages ?? []);
   const [draft, setDraft] = useState("");
-  const [status, setStatus] = useState<ChatSession["status"]>("ACTIVE");
+  const [status, setStatus] = useState<ChatSession["status"]>(earlier?.status ?? "ACTIVE");
   const [confirming, setConfirming] = useState(false);
   const [emergency, setEmergency] = useState(false);
   const end = useRef<HTMLDivElement>(null);

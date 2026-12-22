@@ -25,7 +25,7 @@ test("a patient confirms a number and chats in their language", async ({ page, c
   await page.getByRole("button", { name: "ಕಳುಹಿಸಿ" }).click();
   await page.getByRole("button", { name: "ಹೌದು" }).click();
   await expect(page.getByText("ಬುಕ್ ಆಗಿದೆ")).toBeVisible();
-  expect(backend.verifying).toEqual([{ phone: "9123456789", language: "KANNADA" }]);
+  expect(backend.verifying).toEqual([{ phone: "+919123456789", language: "KANNADA" }]);
   // Only the language outlives the tab, not the token.
   expect(await page.evaluate(() => [{ ...localStorage }, sessionStorage.length, document.cookie])).toEqual([{ "niva-language": "KANNADA" }, 0, ""]);
 

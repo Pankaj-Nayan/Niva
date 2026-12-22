@@ -33,6 +33,12 @@ export const api = createClient<paths>({ baseUrl: API_URL, fetch: authorizedFetc
 /** For the few endpoints that work without a login. */
 export const publicApi = createClient<paths>({ baseUrl: API_URL, fetch: (request) => send(request, undefined) });
 
+/**
+ * For confirming a code and the patient's own device. The backend keeps a remembered device in a cookie
+ * that scripts can't read, so these requests must send and accept cookies.
+ */
+export const deviceApi = createClient<paths>({ baseUrl: API_URL, credentials: "include", fetch: (request) => send(request, undefined) });
+
 /** For the chat on a hospital's website. The token belongs to one conversation and is never renewed. */
 export const patientApi = (token: string) => createClient<paths>({ baseUrl: API_URL, fetch: (request) => send(request, token) });
 

@@ -53,6 +53,7 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 			}
 		}
 		requireValue(environment, "niva.identity.refresh-cookie.secure", "true", problems);
+		requireValue(environment, "niva.receptionist.patient-chat.secure-cookie", "true", problems);
 		requireValue(environment, "niva.encryption.development-key", "false", problems);
 		List<String> mfaRoles = List.of(StringUtils.commaDelimitedListToStringArray(value(environment, "niva.identity.mfa.required-roles")));
 		if (!mfaRoles.containsAll(List.of("HOSPITAL_ADMIN", "PLATFORM_ADMIN"))) {

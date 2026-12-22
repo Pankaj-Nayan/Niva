@@ -35,7 +35,9 @@ public interface ReceptionistSessionRepository extends JpaRepository<Receptionis
 
 	List<ReceptionistSession> findByVerifiedPhoneOrderByStartedAt(String verifiedPhone);
 
-	@Query("select s from ReceptionistSession s where :status is null or s.status = :status")
+	/** Without patients who are only signed in and have not written anything. */
+	@Query("select s from ReceptionistSession s where (:status is null or s.status = :status) "
+			+ "and (s.channel <> SessionChannel.PATIENT or s.messageCount > 0)")
 	Page<ReceptionistSession> search(@Param("status") SessionStatus status, Pageable pageable);
 
 }
