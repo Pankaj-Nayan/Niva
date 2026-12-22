@@ -51,7 +51,7 @@ class QueueIntegrationTests {
 
 	@BeforeEach
 	void setUp() throws Exception {
-		this.clinic = this.fixtures.clinic();
+		this.clinic = this.fixtures.clinicAtNoon();
 		this.staff = this.clinic.receptionist();
 	}
 

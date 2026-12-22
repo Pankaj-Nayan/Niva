@@ -110,6 +110,7 @@ class AccessTrailIntegrationTests {
 
 	@Test
 	void calledCompletedAndMissedAppointmentsAreRecorded() throws Exception {
+		this.clinic = this.fixtures.clinicAtNoon();
 		String first = bookedToday("10:00", "00:00");
 		String second = bookedToday("11:00", "00:01");
 		this.fixtures.post("/api/v1/queue/appointments/" + first + "/call", this.clinic.doctor(), null)
