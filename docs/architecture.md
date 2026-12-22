@@ -15,7 +15,7 @@ flowchart LR
     patient["Patient<br/>(phone / chat)"] --> chan["Channel provider<br/>(telephony / messaging)"]
     chan --> ai["AI services<br/>Python FastAPI<br/>(AI receptionist)"]
     fe -->|"REST /api/v1<br/>user JWT"| be["Backend<br/>Spring Boot modular monolith"]
-    ai -->|"REST /internal/v1<br/>service JWT"| be
+    ai -->|"REST /api/v1/ai-tools<br/>service JWT"| be
     be -.->|"REST, backend JWT"| ai
     ai -.->|"JWKS"| be
     be --> mysql[("MySQL 8.4")]
@@ -69,7 +69,7 @@ them on every build.
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
 | `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
+| `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment | Declared |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 
 "Declared" means the module, its responsibility and its dependency rules are in place. Its
@@ -147,7 +147,7 @@ erDiagram
 | `patients` ✅ | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
 | `appointments` ✅ | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
 | `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
-| `receptionist_actions` | `hospital_id`, `conversation_id`, `tool`, `request_summary`, `outcome`, `appointment_id` (nullable) | Audit trail of everything the AI did |
+| `ai_audit_log` ✅ | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
 | `notifications` ✅ | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
 ✅ = implemented in Phase 1. The others are the planned design. Columns are finalised when each
@@ -278,37 +278,32 @@ Role-based, always within the tenant boundary of §5.
 
 - The `roles` claim becomes `ROLE_*` authorities. Endpoints and services declare requirements
   with `@PreAuthorize("hasRole('HOSPITAL_ADMIN')")` (method security is enabled).
-- URL rules only distinguish public, authenticated and `/internal/**` (closed until service
-  authentication is implemented).
+- URL rules only distinguish public, authenticated and `/api/v1/ai-tools/**` (service tokens only).
+  `/internal/**` stays closed.
 - Patients are records, not users. Patient self-service login is out of scope until specified.
 - 401 and 403 responses from the filter chain and from method security are RFC 9457 problem
   details. 401 also carries the RFC 6750 `WWW-Authenticate: Bearer` challenge.
 
 ## 7. Java ↔ Python communication
 
-Decision: [ADR-0009](adr/0009-service-to-service-authentication.md),
+Decision: [ADR-0012](adr/0012-backend-issued-service-tokens.md) (replaces ADR-0009),
 [ADR-0006](adr/0006-python-fastapi-ai-services.md).
 
-| Direction | Purpose | Endpoint space | Authentication |
+| Direction | Purpose | Endpoint space | Token audience and scope |
 |---|---|---|---|
-| AI service → backend | The AI receptionist uses backend "tools": look up doctors, check slots, book | `/internal/v1/receptionist/...` | **Service JWT** signed by the AI service with *its own* private key; the backend verifies it with the service's registered public key |
-| Backend → AI service | Synchronous AI features started by staff (for example summarise a conversation) | Service-defined `/v1/...` | User-initiated: forward the user's access token. System calls: a short-lived backend JWT with `aud=niva-ai` |
+| Backend → AI service | One conversation turn | Service-defined `/v1/...` | `niva-ai`, `receptionist-chat` |
+| AI service → backend | Tools: look up doctors, check slots, book | `/api/v1/ai-tools/**` | `niva-ai-tools`, `ai-tools` |
 
-Service JWT (AI → backend), modelled on the OAuth2 `private_key_jwt` client assertion:
-
-- Header `alg=RS256` (or `ES256`), `kid` of the service key.
-- Claims: `iss` = service id (for example `ai-receptionist`), `aud=niva-backend-internal`,
-  `hospital_id` (the tenant the conversation belongs to), `exp` at most 60 s after `iat`,
-  a unique `jti`, and `scope` (for example `receptionist.tools`).
-- The backend keeps a registry of allowed services, mapping each to its public key or JWKS URL and
-  its permitted scopes. Internal requests get the tenant scope from `hospital_id`, exactly like
-  user requests, and are authorised by scope.
-- No shared secrets. A leaked AI service key can only call that service's scoped tools for the
-  hospital it names, and it can be revoked independently.
+The backend signs both tokens with its own key. They live three minutes and carry `hospital_id` and
+`session_id`. With each turn the backend passes the AI service a tool token for exactly that
+hospital and conversation, so the AI service holds no credential of its own and can do nothing
+between conversations. The audience keeps token types apart: user tokens don't open the tool API,
+and service tokens don't open anything else. The tool API has its own security filter chain, a rate
+limit per hospital, and writes every call to `ai_audit_log` with names and phone numbers masked.
 
 Transport rules: JSON over HTTPS; explicit connect and read timeouts on every call (Spring
 `RestClient`); retries only for idempotent operations; booking calls carry an `Idempotency-Key`;
-errors are problem details in both directions; each API is versioned (`/v1`).
+errors are problem details in both directions; `X-Correlation-Id` is passed on and logged by every service; each API is versioned (`/v1`).
 
 ## 8. AI receptionist workflow
 
@@ -323,7 +318,7 @@ sequenceDiagram
     actor P as Patient
     participant CH as Channel provider
     participant AI as ai-receptionist (FastAPI)
-    participant BE as Backend /internal/v1/receptionist
+    participant BE as Backend /api/v1/ai-tools
     participant AP as appointment module
     participant N as notification module
     P->>CH: call / message
@@ -354,7 +349,7 @@ Guardrails:
   validation are enforced in the backend modules, never trusted from the AI.
 - **Least privilege.** The receptionist scope allows only the listed tools, within one hospital.
   There are no generic CRUD endpoints.
-- **Audit.** Every tool call is recorded in `receptionist_actions` with its outcome, linked to
+- **Audit.** Every tool call is recorded in `ai_audit_log` with its outcome, linked to
   the conversation.
 - **Human handoff.** Low confidence, an explicit request, or an emergency keyword ends the AI
   flow. The conversation is flagged for a receptionist (`status=HANDOFF`). The AI receptionist
@@ -383,7 +378,7 @@ Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
 
 ## 10. API conventions
 
-- Public API: `/api/v1`. Internal service API: `/internal/v1`. Breaking changes require a new
+- Public API: `/api/v1`. Internal service API: `/api/v1/ai-tools`. Breaking changes require a new
   version.
 - JSON in camelCase. IDs are UUID strings; timestamps are ISO-8601 UTC. Appointment times are
   presented in the hospital's time zone.

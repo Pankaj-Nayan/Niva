@@ -65,3 +65,14 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Closing | `COMPLETED` and `NO_SHOW` only after the start time; no undo | Simplest state machine. |
 | Reminders | 24 hours before. Appointments booked later than that get none | The confirmation has only just been sent. |
 | Patient channel | E-mail if known, otherwise an SMS row, which is `SKIPPED` until an SMS provider exists | Makes undelivered messages visible in the log. |
+
+## Step 6: service authentication and AI tools (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Who signs service tokens | The backend, one token per conversation turn | [ADR-0012](adr/0012-backend-issued-service-tokens.md) |
+| Path | `/api/v1/ai-tools/**` as specified, instead of the planned `/internal/v1/receptionist` | The specification is newer than the design. |
+| Changing appointments | The tool also needs the phone number | Stops a manipulated model from cancelling by id. |
+| Audit entries | Phone masked to the last four digits, names dropped; written outside the tool's transaction | Useful for tracing without copying personal data. Rejected calls are recorded too. |
+| Limits | 120 calls per hospital and minute, at most 40 slots per answer | Bounds cost and model context. |
+| Rate limiter without Redis | Fails open with a warning, like the login throttle | Availability over strictness. |

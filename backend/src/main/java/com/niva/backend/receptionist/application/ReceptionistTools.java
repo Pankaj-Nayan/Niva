@@ -1,0 +1,182 @@
+package com.niva.backend.receptionist.application;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.niva.backend.appointment.AppointmentInfo;
+import com.niva.backend.appointment.AppointmentSource;
+import com.niva.backend.appointment.Appointments;
+import com.niva.backend.appointment.Appointments.BookingResult;
+import com.niva.backend.appointment.BookingCommand;
+import com.niva.backend.department.DepartmentDirectory;
+import com.niva.backend.department.DepartmentInfo;
+import com.niva.backend.doctor.DoctorAvailability;
+import com.niva.backend.doctor.DoctorDirectory;
+import com.niva.backend.doctor.DoctorInfo;
+import com.niva.backend.doctor.Slot;
+import com.niva.backend.hospital.HospitalDirectory;
+import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.patient.PatientDirectory;
+import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
+import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
+import com.niva.backend.shared.web.ResourceNotFoundException;
+
+import org.springframework.stereotype.Service;
+
+/**
+ * Everything an AI receptionist can do. Each tool delegates to the module that owns the data, so
+ * the rules for staff apply here too. Changing an appointment additionally requires the phone
+ * number it was booked with: a manipulated model can't touch appointments by guessing ids.
+ */
+@Service
+public class ReceptionistTools {
+
+	/** Enough choice for a conversation without flooding the model's context. */
+	private static final int MAX_SLOTS = 40;
+
+	private final AuditedTools tools;
+
+	private final HospitalDirectory hospitals;
+
+	private final DepartmentDirectory departments;
+
+	private final DoctorDirectory doctors;
+
+	private final DoctorAvailability availability;
+
+	private final PatientDirectory patients;
+
+	private final Appointments appointments;
+
+	ReceptionistTools(AuditedTools tools, HospitalDirectory hospitals, DepartmentDirectory departments,
+			DoctorDirectory doctors, DoctorAvailability availability, PatientDirectory patients,
+			Appointments appointments) {
+		this.tools = tools;
+		this.hospitals = hospitals;
+		this.departments = departments;
+		this.doctors = doctors;
+		this.availability = availability;
+		this.patients = patients;
+		this.appointments = appointments;
+	}
+
+	public HospitalInfo hospital(ToolCaller caller) {
+		return this.tools.call(caller, "get_hospital", Map.of(), this.hospitals::current, HospitalInfo::slug);
+	}
+
+	public List<DepartmentInfo> departments(ToolCaller caller, String query) {
+		return this.tools.call(caller, "find_departments", arguments("query", query),
+				() -> this.departments.active()
+					.stream()
+					.filter(department -> matches(query, department.name(), department.description()))
+					.toList(),
+				ReceptionistTools::count);
+	}
+
+	public List<DoctorInfo> doctors(ToolCaller caller, UUID departmentId, String query) {
+		return this.tools.call(caller, "find_doctors", arguments("departmentId", departmentId, "query", query),
+				() -> this.doctors.active(departmentId)
+					.stream()
+					.filter(doctor -> matches(query, doctor.fullName(), doctor.specialization()))
+					.toList(),
+				ReceptionistTools::count);
+	}
+
+	public List<Slot> slots(ToolCaller caller, UUID doctorId, LocalDate from, LocalDate to) {
+		return this.tools.call(caller, "get_slots", arguments("doctorId", doctorId, "from", from, "to", to),
+				() -> this.availability.freeSlots(doctorId, from, to).stream().limit(MAX_SLOTS).toList(),
+				ReceptionistTools::count);
+	}
+
+	public FindOrCreateResult findOrCreatePatient(ToolCaller caller, String fullName, String phone) {
+		return this.tools.call(caller, "find_or_create_patient", arguments("fullName", "***", "phone", mask(phone)),
+				() -> this.patients.findOrCreate(fullName, phone),
+				result -> "patient " + result.patient().id() + (result.created() ? " created" : " found"));
+	}
+
+	public List<AppointmentInfo> upcomingAppointments(ToolCaller caller, String phone) {
+		return this.tools.call(caller, "find_appointments", arguments("phone", mask(phone)),
+				() -> this.patients.findByPhone(phone)
+					.map(patient -> this.appointments.upcomingOf(patient.id()))
+					.orElse(List.of()),
+				ReceptionistTools::count);
+	}
+
+	public BookingResult book(ToolCaller caller, UUID patientId, UUID doctorId, Instant startAt, String reason,
+			String idempotencyKey) {
+		return this.tools.call(caller, "book_appointment",
+				arguments("patientId", patientId, "doctorId", doctorId, "startAt", startAt, "idempotencyKey",
+						idempotencyKey),
+				() -> this.appointments.book(new BookingCommand(patientId, doctorId, startAt, reason,
+						AppointmentSource.AI_RECEPTIONIST, idempotencyKey, null)),
+				result -> "appointment " + result.appointment().id() + (result.replayed() ? " replayed" : " booked"));
+	}
+
+	public AppointmentInfo reschedule(ToolCaller caller, UUID appointmentId, String phone, Instant startAt) {
+		return this.tools.call(caller, "reschedule_appointment",
+				arguments("appointmentId", appointmentId, "phone", mask(phone), "startAt", startAt), () -> {
+					requireBookedWith(appointmentId, phone);
+					return this.appointments.reschedule(appointmentId, startAt);
+				}, appointment -> "appointment " + appointment.id() + " moved");
+	}
+
+	public AppointmentInfo cancel(ToolCaller caller, UUID appointmentId, String phone, String reason) {
+		return this.tools.call(caller, "cancel_appointment",
+				arguments("appointmentId", appointmentId, "phone", mask(phone)), () -> {
+					requireBookedWith(appointmentId, phone);
+					return this.appointments.cancel(appointmentId, reason);
+				}, appointment -> "appointment " + appointment.id() + " cancelled");
+	}
+
+	/** Names for display next to the ids in an appointment. */
+	public Map<UUID, DoctorInfo> doctorsOf(List<AppointmentInfo> found) {
+		return this.doctors.findAll(found.stream().map(AppointmentInfo::doctorId).distinct().toList());
+	}
+
+	private void requireBookedWith(UUID appointmentId, String phone) {
+		UUID patientId = this.appointments.get(appointmentId).patientId();
+		Optional<PatientInfo> caller = this.patients.findByPhone(phone);
+		if (caller.filter(patient -> patient.id().equals(patientId)).isEmpty()) {
+			throw new ResourceNotFoundException("Appointment");
+		}
+	}
+
+	private static boolean matches(String query, String... texts) {
+		if (query == null || query.isBlank()) {
+			return true;
+		}
+		String needle = query.strip().toLowerCase(Locale.ROOT);
+		for (String text : texts) {
+			if (text != null && text.toLowerCase(Locale.ROOT).contains(needle)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static String mask(String phone) {
+		return (phone.length() > 4) ? "***" + phone.substring(phone.length() - 4) : "***";
+	}
+
+	private static String count(List<?> result) {
+		return result.size() + " result(s)";
+	}
+
+	private static Map<String, String> arguments(Object... namesAndValues) {
+		Map<String, String> arguments = new LinkedHashMap<>();
+		for (int i = 0; i < namesAndValues.length; i += 2) {
+			if (namesAndValues[i + 1] != null) {
+				arguments.put((String) namesAndValues[i], namesAndValues[i + 1].toString());
+			}
+		}
+		return arguments;
+	}
+
+}

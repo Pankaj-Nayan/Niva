@@ -1,6 +1,6 @@
 # 0009. Service-to-service authentication with asymmetric service JWTs
 
-**Status:** Accepted (design; implemented with the receptionist tool API) · **Date:** 2026-12-21
+**Status:** Superseded by [0012](0012-backend-issued-service-tokens.md) · **Date:** 2026-12-21
 
 ## Context
 The AI receptionist (Python) must call backend "tools" on behalf of a hospital, without a logged-in

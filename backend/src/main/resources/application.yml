@@ -49,6 +49,10 @@ spring:
     problemdetails:
       enabled: true
 
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
+
 management:
   health:
     mail:
@@ -77,6 +81,9 @@ springdoc:
     enabled: false
 
 niva:
+  receptionist:
+    service-token-ttl: 3m
+    tool-calls-per-minute: ${NIVA_AI_TOOL_CALLS_PER_MINUTE:120}
   appointment:
     reminder-lead: ${NIVA_REMINDER_LEAD:24h}
   patient:

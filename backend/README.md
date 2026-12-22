@@ -32,7 +32,7 @@ com.niva.backend
 ├── doctor/          profiles, working hours, slots                  (implemented)
 ├── patient/         patient records                                 (implemented)
 ├── appointment/     booking lifecycle, reminders                    (implemented)
-├── receptionist/                                                    (declared)
+├── receptionist/    AI tool API, audit log                          (implemented)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -73,6 +73,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
 | `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
+| `NIVA_AI_TOOL_CALLS_PER_MINUTE` | `120` | Limit for AI tool calls per hospital |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
@@ -137,4 +138,6 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | POST | `/api/v1/appointments/{id}/complete`, `/{id}/no-show` | Hospital staff; doctors only their own |
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
-| * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |
+| * | `/api/v1/ai-tools/**` | Service token only ([ADR-0012](../docs/adr/0012-backend-issued-service-tokens.md)) |
+| GET | `/api/v1/receptionist/audit` | HOSPITAL_ADMIN |
+| * | `/internal/**` | Closed |

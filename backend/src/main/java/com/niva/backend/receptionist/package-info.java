@@ -5,7 +5,7 @@
  * a patient, book or cancel an appointment). It records conversations and every action taken, for
  * audit and human handoff.
  * <p>
- * Owns: {@code receptionist_conversations}, {@code receptionist_actions} (tenant-owned). It never
+ * Owns: {@code ai_audit_log} (tenant-owned). It never
  * writes other modules' data directly. It goes through their APIs, so all business rules apply.
  */
 @ApplicationModule(displayName = "AI Receptionist",

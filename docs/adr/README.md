@@ -13,8 +13,9 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0006](0006-python-fastapi-ai-services.md) | AI functionality in independent Python FastAPI services | Accepted |
 | [0007](0007-multi-tenancy-shared-schema.md) | Multi-tenancy: shared schema, `hospital_id` + Hibernate `@TenantId`, fail closed | Accepted |
 | [0008](0008-account-provisioning-no-self-registration.md) | Accounts are provisioned; no public self-registration | Accepted |
-| [0009](0009-service-to-service-authentication.md) | Service-to-service auth with asymmetric service JWTs | Accepted (design) |
+| [0009](0009-service-to-service-authentication.md) | Service-to-service auth with asymmetric service JWTs | Superseded by 0012 |
 | [0010](0010-ai-receptionist-tool-based-integration.md) | AI receptionist acts only through backend tools | Accepted (design) |
 | [0011](0011-transactional-notification-outbox.md) | Transactional outbox for notifications | Accepted |
+| [0012](0012-backend-issued-service-tokens.md) | Backend-issued, conversation-scoped service tokens | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

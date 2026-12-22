@@ -65,10 +65,23 @@ public class JwtConfig {
 		return decoder;
 	}
 
+	/** Not a bean: it accepts only tokens for the AI tool API and must never be used elsewhere. */
+	static JwtDecoder aiToolsDecoder(RSAKey jwtSigningKey, JwtProperties properties) throws JOSEException {
+		NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(jwtSigningKey.toRSAPublicKey())
+			.signatureAlgorithm(SignatureAlgorithm.RS256)
+			.build();
+		decoder.setJwtValidator(validator(properties.issuer(), ServiceTokens.AUDIENCE_TOOLS));
+		return decoder;
+	}
+
 	static OAuth2TokenValidator<Jwt> validator(JwtProperties properties) {
+		return validator(properties.issuer(), properties.audience());
+	}
+
+	private static OAuth2TokenValidator<Jwt> validator(String issuer, String requiredAudience) {
 		OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
-				aud -> aud != null && aud.contains(properties.audience()));
-		return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(properties.issuer()),
+				aud -> aud != null && aud.contains(requiredAudience));
+		return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer),
 				audience);
 	}
 

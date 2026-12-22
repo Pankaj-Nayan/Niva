@@ -3,16 +3,20 @@ package com.niva.backend.shared.security;
 import java.util.List;
 
 import com.niva.backend.shared.tenancy.TenantContextFilter;
+import com.niva.backend.shared.web.CorrelationIdFilter;
 import com.niva.backend.shared.web.ProblemResponses;
+import com.nimbusds.jose.jwk.RSAKey;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
@@ -30,8 +34,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * application services or controllers with {@code @PreAuthorize}.</li>
  * <li>Tenant isolation: {@link TenantContextFilter} binds the caller's hospital for the request.
  * Hibernate then filters all tenant-owned data by it.</li>
- * <li>{@code /internal/**} is reserved for service-to-service calls (AI services) and is closed
- * until service authentication is implemented.</li>
+ * <li>AI services call {@code /api/v1/ai-tools/**}, which has its own filter chain.
+ * {@code /internal/**} stays closed.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -40,6 +44,33 @@ class SecurityConfig {
 
 	private static final String[] PUBLIC_AUTH_ENDPOINTS = { "/api/v1/auth/login", "/api/v1/auth/refresh",
 			"/api/v1/auth/logout", "/api/v1/invites/accept" };
+
+	/**
+	 * The AI tool API accepts service tokens only. Its decoder requires another audience than the
+	 * main one, so user tokens don't work here and service tokens don't work anywhere else.
+	 */
+	@Bean
+	@Order(1)
+	SecurityFilterChain aiToolsSecurityFilterChain(HttpSecurity http, RSAKey jwtSigningKey,
+			JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
+		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
+		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
+		JwtDecoder decoder = JwtConfig.aiToolsDecoder(jwtSigningKey, jwtProperties);
+		http.securityMatcher("/api/v1/ai-tools/**")
+			.csrf(csrf -> csrf.disable())
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.requestCache(cache -> cache.disable())
+			.authorizeHttpRequests(
+					auth -> auth.anyRequest().hasAuthority("SCOPE_" + ServiceTokens.SCOPE_TOOLS))
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(decoder)
+				.jwtAuthenticationConverter(new JwtAuthenticationConverter())) // scope -> SCOPE_*, not roles
+				.authenticationEntryPoint(entryPoint)
+				.accessDeniedHandler(accessDeniedHandler))
+			.exceptionHandling(
+					exceptions -> exceptions.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
+			.addFilterAfter(new TenantContextFilter(problems), BearerTokenAuthenticationFilter.class);
+		return http.build();
+	}
 
 	@Bean
 	SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, NivaSecurityProperties properties,
@@ -92,7 +123,8 @@ class SecurityConfig {
 		CorsConfiguration config = new CorsConfiguration();
 		config.setAllowedOrigins(properties.cors().allowedOrigins());
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", CorrelationIdFilter.HEADER));
+		config.setExposedHeaders(List.of(CorrelationIdFilter.HEADER));
 		config.setAllowCredentials(true); // needed for the refresh-token cookie
 		config.setMaxAge(3600L);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
