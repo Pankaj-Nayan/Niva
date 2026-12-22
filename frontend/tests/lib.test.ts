@@ -53,6 +53,7 @@ describe("hospital code", () => {
     ["city-general", "city-general"],
     [" City-General ", "city-general"],
     ["https://niva.example/patient/city-general", "city-general"],
+    ["https://niva.example/care/city-general/talk", "city-general"],
     ["niva.example/chat/city-general/?a=b#c", "city-general"],
   ])("%s is understood", (input, code) => expect(hospitalCode(input)).toBe(code));
   test.each(["", "City General", "https://other.example/", "../login", "/patient/%2e%2e", "a--b"])("%j is not a code", (input) => expect(hospitalCode(input)).toBeUndefined());

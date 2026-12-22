@@ -66,7 +66,7 @@ you set none, find the generated one with
    the link is printed in the backend's log. **Access log** shows who viewed or changed patient data.
 5. **`platform@demo.test`**: Add a second hospital. Its admin sees nothing of the first one.
 
-**As a patient:** open <http://localhost:3000/patient/demo>, choose a language and enter an Indian mobile number. The code
+**As a patient:** open <http://localhost:3000/care/demo>, choose a language and enter an Indian mobile number. The code
 is printed in the backend's log instead of being sent by SMS. Other hospitals switch this on in the settings of the AI
 receptionist. Ask `What are the visiting hours?` to get an answer with its source, and `Is there parking?` to see the
 promise of a call: the question is then listed under **AI receptionist** for staff. Admins change the approved texts under

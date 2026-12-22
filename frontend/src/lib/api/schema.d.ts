@@ -990,6 +990,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my-care/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what the hospital sent me
+         * @description Confirmations and reminders, grouped by appointment. The texts aren't kept; the time and status of an appointment are its current ones.
+         */
+        get: operations["messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-chat/consent": {
         parameters: {
             query?: never;
@@ -1683,6 +1703,16 @@ export interface components {
             /** @enum {string} */
             recordType: "PATIENT" | "APPOINTMENT" | "CONVERSATION";
         };
+        AppointmentMessagesResponse: {
+            doctorName: string;
+            /** Format: uuid */
+            id: string;
+            messages: components["schemas"]["MyMessageResponse"][];
+            /** Format: date-time */
+            startAt: string;
+            /** @enum {string} */
+            status: "BOOKED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+        };
         AppointmentResponse: {
             cancelReason: string;
             /** Format: uuid */
@@ -2169,6 +2199,20 @@ export interface components {
             patientName: string;
             timeZone: string;
             upcoming: components["schemas"]["MyAppointmentResponse"][];
+        };
+        MyMessageResponse: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            channel: "EMAIL" | "SMS";
+            /** @enum {string} */
+            kind: "BOOKED" | "RESCHEDULED" | "CANCELLED" | "REMINDER";
+            /** @enum {string} */
+            outcome: "WAITING" | "SENT" | "NOT_SENT";
+        };
+        MyMessagesResponse: {
+            appointments: components["schemas"]["AppointmentMessagesResponse"][];
+            timeZone: string;
         };
         MyTokenResponse: {
             /**
@@ -4029,6 +4073,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FreeTimeResponse"][];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyMessagesResponse"];
                 };
             };
         };

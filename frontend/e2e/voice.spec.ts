@@ -57,6 +57,7 @@ async function fakeSpeech(page: Page) {
 async function open(page: Page, address: string, language: string) {
   await page.goto(address);
   await page.getByRole("button", { name: language }).click();
+  await page.locator("a[href$='/talk']").click();
   await page.locator("input[type=tel]").fill("9123456789");
   await page.locator("button[type=submit]").click();
   await page.locator("input[name=code]").fill("123456");
@@ -70,7 +71,7 @@ test("a patient speaks Kannada, checks the text, and hears the answer", async ({
   await fakeSpeech(page);
   const backend = new FakeBackend("RECEPTIONIST");
   await backend.attach(context, false);
-  await open(page, `${WITH_VOICE}/patient/city-general`, "ಕನ್ನಡ");
+  await open(page, `${WITH_VOICE}/care/city-general`, "ಕನ್ನಡ");
   await expect(page.getByText("ಆಸ್ಪತ್ರೆಗೆ ಪಠ್ಯ ಮಾತ್ರ ಸಿಗುತ್ತದೆ")).toBeVisible(); // where the recording may go
 
   await page.getByRole("button", { name: "ಉತ್ತರಗಳನ್ನು ಓದಿ ಹೇಳಿ" }).click();
@@ -90,7 +91,7 @@ test("a patient speaks Kannada, checks the text, and hears the answer", async ({
 test("a refused microphone is explained, typing and leaving the chat stop listening", async ({ page, context }) => {
   await fakeSpeech(page);
   await new FakeBackend("RECEPTIONIST").attach(context, false);
-  await open(page, `${WITH_VOICE}/patient/city-general`, "English");
+  await open(page, `${WITH_VOICE}/care/city-general`, "English");
   const speak = page.getByRole("button", { name: "Speak" });
   await speak.click();
   await page.evaluate(() => window.fake.refuse());
@@ -100,14 +101,14 @@ test("a refused microphone is explained, typing and leaving the chat stop listen
   await expect(speak).toBeVisible();
   expect(await page.evaluate(() => window.fake.listening())).toBe(false);
   await speak.click();
-  await page.getByRole("button", { name: "My appointments" }).click();
+  await page.getByRole("link", { name: "All services" }).click();
   await expect.poll(() => page.evaluate(() => window.fake.listening())).toBe(false);
 });
 
 test("an emergency answer is read to its end, although the chat is over", async ({ page, context }) => {
   await fakeSpeech(page);
   await new FakeBackend("RECEPTIONIST").attach(context, false);
-  await open(page, `${WITH_VOICE}/patient/city-general`, "English");
+  await open(page, `${WITH_VOICE}/care/city-general`, "English");
   await page.getByRole("button", { name: "Read answers aloud" }).click();
   await page.getByLabel("Your message").fill("chest pain");
   await page.getByRole("button", { name: "Send" }).click();
@@ -118,7 +119,7 @@ test("an emergency answer is read to its end, although the chat is over", async 
 test("without a voice on the device, Hindi answers are not read aloud", async ({ page, context }) => {
   await fakeSpeech(page);
   await new FakeBackend("RECEPTIONIST").attach(context, false);
-  await open(page, `${WITH_VOICE}/patient/city-general`, "हिन्दी");
+  await open(page, `${WITH_VOICE}/care/city-general`, "हिन्दी");
   await expect(page.getByRole("button", { name: "बोलें" })).toBeVisible();
   await expect(page.getByRole("button", { name: "जवाब बोलकर सुनाएँ" })).toBeHidden();
 });
@@ -126,11 +127,21 @@ test("without a voice on the device, Hindi answers are not read aloud", async ({
 test("voice is off by default, and only patient pages may use the microphone", async ({ page, context }) => {
   await fakeSpeech(page);
   await new FakeBackend("RECEPTIONIST").attach(context, false);
-  await open(page, "/patient/city-general", "English");
+  await open(page, "/care/city-general", "English");
   await expect(page.getByLabel("Your message")).toBeVisible();
   await expect(page.getByRole("button", { name: "Speak" })).toBeHidden();
   const policy = async (address: string) => (await page.request.get(address)).headers()["permissions-policy"];
-  expect(await policy("/patient/city-general")).toContain("microphone=()");
+  expect(await policy("/care/city-general")).toContain("microphone=()");
   expect(await policy(`${WITH_VOICE}/login`)).toContain("microphone=()");
   expect(await policy(`${WITH_VOICE}/chat/city-general`)).toContain("microphone=(self)");
+  expect(await policy(`${WITH_VOICE}/care/city-general`)).toContain("microphone=(self)");
+
+  // The browser keeps the policy of the page it loaded, so coming from the start page needs a new one.
+  await page.goto(WITH_VOICE);
+  await page.getByRole("link", { name: "I'm a patient" }).click();
+  await page.getByLabel("Hospital code or link").fill("city-general");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("link", { name: "Talk to Niva" })).toBeVisible();
+  const allowed = () => (document as Document & { featurePolicy?: { allowsFeature: (name: string) => boolean } }).featurePolicy?.allowsFeature("microphone");
+  expect(await page.evaluate(allowed)).toBe(true);
 });

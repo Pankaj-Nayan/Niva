@@ -17,16 +17,20 @@ import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
 import type { ChatSession, Language, PatientChatReply, PublicHospital } from "@/lib/api/types";
 
 type Texts = (typeof TEXTS)[Language];
+type Api = ReturnType<typeof patientApi>;
 
-/** Only the language is stored in the browser: closing or reloading the page ends access to the conversation. */
-export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
-  const [token, setToken] = useState<string>();
-  const [expired, setExpired] = useState(false);
-  const hospital = useQuery({
+export const usePublicHospital = (slug: string) =>
+  useQuery({
     queryKey: ["public-hospital", slug],
     queryFn: () => call<PublicHospital>(publicApi.GET("/api/v1/public/hospitals/{slug}", { params: { path: { slug } } })),
     staleTime: Infinity,
   });
+
+/** The chat on a hospital's own website. Only the language is stored in the browser: closing or reloading the page ends access to the conversation. */
+export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
+  const [token, setToken] = useState<string>();
+  const [expired, setExpired] = useState(false);
+  const hospital = usePublicHospital(slug);
   const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
   const texts = TEXTS[language];
 
@@ -57,7 +61,7 @@ export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
         ) : (
           <div className="grid gap-5 overflow-y-auto p-4">
             {expired && <Problem>{texts.expired}</Problem>}
-            <Verification slug={slug} language={language} onLanguage={rememberLanguage} texts={texts} onVerified={setToken} />
+            <Verification slug={slug} language={language} texts={texts} start={texts.startChat} onVerified={setToken} />
           </div>
         ))}
     </main>
@@ -67,12 +71,13 @@ export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
 type VerificationProps = {
   slug: string;
   language: Language;
-  onLanguage: (language: Language) => void;
   texts: Texts;
+  /** What the button after the code says. */
+  start: string;
   onVerified: (token: string) => void;
 };
 
-function Verification({ slug, language, onLanguage, texts, onVerified }: VerificationProps) {
+export function Verification({ slug, language, texts, start, onVerified }: VerificationProps) {
   const path = { slug };
   const request = useMutation({
     mutationFn: async (phone: string) => {
@@ -94,7 +99,7 @@ function Verification({ slug, language, onLanguage, texts, onVerified }: Verific
         onSubmit={(values) => request.mutate(String(values.get("phone")))}
       >
         {/* Only here: the conversation keeps the language the code was requested in. */}
-        <LanguageChoice label={texts.language} value={language} onChange={onLanguage} />
+        <LanguageChoice label={texts.language} value={language} onChange={rememberLanguage} />
         <p>{texts.intro}</p>
         <TextField key="phone" label={texts.phone} hint={texts.phoneHint} name="phone" type="tel" autoComplete="tel" required maxLength={30} />
       </Step>
@@ -102,7 +107,7 @@ function Verification({ slug, language, onLanguage, texts, onVerified }: Verific
   }
   return (
     <Step
-      submit={texts.startChat}
+      submit={start}
       busy={confirm.isPending}
       problem={confirm.error && explain(confirm.error, texts, texts.wrongCode)}
       onSubmit={(values) => confirm.mutate(String(values.get("code")))}
@@ -149,7 +154,6 @@ type AreaProps = { token: string; language: Language; texts: Texts; voice: boole
 function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
   const [api] = useState(() => patientApi(token));
   const [shown, setShown] = useState<"chat" | "care">("chat");
-  const [agreed, setAgreed] = useState(false);
   const labels = MY_CARE_TEXTS[language];
   const expired = useCallback(() => onRestart("expired"), [onRestart]);
   return (
@@ -162,11 +166,7 @@ function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
         ))}
       </nav>
       <div className={shown === "chat" ? "contents" : "hidden"}>
-        {agreed ? (
-          <Conversation api={api} language={language} texts={texts} voice={voice} visible={shown === "chat"} onRestart={onRestart} />
-        ) : (
-          <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={() => setShown("care")} onExpired={expired} />
-        )}
+        <Assistant api={api} language={language} texts={texts} voice={voice} visible={shown === "chat"} onRestart={onRestart} onDeclined={() => setShown("care")} />
       </div>
       <div className={shown === "care" ? "grow overflow-y-auto p-4" : "hidden"}>
         <MyCare api={api} language={language} visible={shown === "care"} onExpired={expired} />
@@ -175,7 +175,16 @@ function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
   );
 }
 
-type ConsentProps = { api: ReturnType<typeof patientApi>; texts: Texts; onAgreed: () => void; onDeclined: () => void; onExpired: () => void };
+type AssistantProps = ConversationProps & { onDeclined: () => void };
+
+/** The conversation, once the patient has agreed to it. Keep it mounted: its messages exist only here. */
+export function Assistant({ onDeclined, ...conversation }: AssistantProps) {
+  const [agreed, setAgreed] = useState(false);
+  const { api, texts, onRestart } = conversation;
+  return agreed ? <Conversation {...conversation} /> : <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={onDeclined} onExpired={() => onRestart("expired")} />;
+}
+
+type ConsentProps = { api: Api; texts: Texts; onAgreed: () => void; onDeclined: () => void; onExpired: () => void };
 
 /** The backend passes nothing on to the assistant before this. */
 function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) {
@@ -201,7 +210,7 @@ function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) 
   );
 }
 
-type ConversationProps = Omit<AreaProps, "token"> & { api: ReturnType<typeof patientApi>; visible: boolean };
+type ConversationProps = Omit<AreaProps, "token"> & { api: Api; visible: boolean };
 
 function Conversation({ api, language, texts, voice: voiceEnabled, visible, onRestart }: ConversationProps) {
   const voice = useVoice(language, voiceEnabled);

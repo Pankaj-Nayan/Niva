@@ -9,7 +9,12 @@ import com.niva.backend.appointment.AppointmentInfo;
 import com.niva.backend.appointment.AppointmentStatus;
 import com.niva.backend.appointment.QueueStatus;
 import com.niva.backend.appointment.QueueTicket;
+import com.niva.backend.notification.NotificationChannel;
+import com.niva.backend.notification.SentMessages;
+import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.receptionist.application.MyCare;
+import com.niva.backend.receptionist.application.MyCare.AppointmentMessages;
+import com.niva.backend.receptionist.application.MyCare.Correspondence;
 import com.niva.backend.receptionist.application.MyCare.DoctorChoice;
 import com.niva.backend.receptionist.application.MyCare.MyAppointment;
 import com.niva.backend.receptionist.application.MyCare.Overview;
@@ -54,6 +59,13 @@ class MyCareController {
 	@GetMapping("/appointments")
 	MyCareResponse appointments(@AuthenticationPrincipal Jwt jwt) {
 		return MyCareResponse.from(this.myCare.overview(sessionId(jwt)));
+	}
+
+	@Operation(summary = "List what the hospital sent me", description = "Confirmations and reminders, grouped by "
+			+ "appointment. The texts aren't kept; the time and status of an appointment are its current ones.")
+	@GetMapping("/messages")
+	MyMessagesResponse messages(@AuthenticationPrincipal Jwt jwt) {
+		return MyMessagesResponse.from(this.myCare.messages(sessionId(jwt)));
 	}
 
 	@Operation(summary = "List doctors that can be booked")
@@ -136,6 +148,35 @@ class MyCareController {
 
 		static MyTokenResponse from(QueueTicket ticket) {
 			return (ticket != null) ? new MyTokenResponse(ticket.number(), ticket.status(), ticket.ahead()) : null;
+		}
+
+	}
+
+	record MyMessagesResponse(String timeZone, List<AppointmentMessagesResponse> appointments) {
+
+		static MyMessagesResponse from(Correspondence correspondence) {
+			return new MyMessagesResponse(correspondence.zone().getId(),
+					correspondence.appointments().stream().map(AppointmentMessagesResponse::from).toList());
+		}
+
+	}
+
+	record AppointmentMessagesResponse(UUID id, String doctorName, Instant startAt, AppointmentStatus status,
+			List<MyMessageResponse> messages) {
+
+		static AppointmentMessagesResponse from(AppointmentMessages about) {
+			AppointmentInfo appointment = about.appointment();
+			return new AppointmentMessagesResponse(appointment.id(), about.doctorName(), appointment.startAt(),
+					appointment.status(), about.messages().stream().map(MyMessageResponse::from).toList());
+		}
+
+	}
+
+	record MyMessageResponse(SentMessages.Kind kind, NotificationChannel channel, SentMessages.Outcome outcome,
+			Instant at) {
+
+		static MyMessageResponse from(SentMessage message) {
+			return new MyMessageResponse(message.kind(), message.channel(), message.outcome(), message.at());
 		}
 
 	}

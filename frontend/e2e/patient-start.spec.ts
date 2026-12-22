@@ -17,11 +17,11 @@ test("patients and staff find their way from the start page", async ({ page, con
   await expect(page.getByText("यह अस्पताल का कोड नहीं है")).toBeVisible();
   await page.getByLabel("अस्पताल का कोड या लिंक").fill("https://niva.example/patient/city-general?x=1");
   await page.getByRole("button", { name: "आगे बढ़ें" }).click();
-  await expect(page).toHaveURL("/patient/city-general");
+  await expect(page).toHaveURL("/care/city-general");
   await expect(page.getByRole("heading", { name: "City General" })).toBeVisible();
   // The language was remembered, also after closing the page.
-  await expect(page.getByLabel("मोबाइल नंबर")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Niva से बात करें" })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("मोबाइल नंबर")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Niva से बात करें" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

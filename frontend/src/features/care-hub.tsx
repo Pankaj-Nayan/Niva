@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { LanguageChoice, LANGUAGES } from "@/components/languages";
+import { BloodHelp } from "@/features/blood-help";
+import { CARE_TEXTS, type Service } from "@/features/care-texts";
+import { MyCare } from "@/features/my-care";
+import { MyMessages } from "@/features/my-messages";
+import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
+import { TEXTS } from "@/features/patient-chat-texts";
+import { Problem } from "@/features/patient-problem";
+import { patientApi } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { Language } from "@/lib/api/types";
+import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
+
+const SERVICES: Service[] = ["talk", "messages", "my-care", "blood"];
+
+/**
+ * Everything a hospital offers its patients online. It is the layout of the pages below it, so the
+ * proof of the phone number and the conversation live on while the patient goes from one service to
+ * another. They are kept nowhere else: reloading ends the access.
+ */
+export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
+  const segment = useSelectedLayoutSegment();
+  const service = SERVICES.find((one) => one === segment);
+  const [token, setToken] = useState<string>();
+  const [expired, setExpired] = useState(false);
+  const hospital = usePublicHospital(slug);
+  const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
+  const texts = TEXTS[language];
+  const labels = CARE_TEXTS[language];
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownBefore = useRef(service);
+
+  const restart = useCallback((because?: "expired") => {
+    setToken(undefined);
+    setExpired(because === "expired");
+  }, []);
+
+  // The page changes under the same frame. Without this, a screen reader would stay on the link.
+  useEffect(() => {
+    if (shownBefore.current !== service) {
+      shownBefore.current = service;
+      heading.current?.focus();
+    }
+  }, [service]);
+
+  const name = hospital.data?.name ?? "Niva";
+  return (
+    <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
+      <header className="flex items-end justify-between gap-4 bg-gentian px-4 py-3 text-white">
+        <div>
+          {service && <p className="text-sm">{name}</p>}
+          <h1 ref={heading} tabIndex={-1} className="text-xl">
+            {service ? labels.services[service].name : name}
+          </h1>
+          <p className="text-sm">{texts.emergency}</p>
+        </div>
+        {service && (
+          <Link href={`/care/${slug}`} className="flex min-h-12 shrink-0 items-center px-1 font-medium underline underline-offset-4 outline-offset-[-3px] focus-visible:outline-white">
+            {labels.all}
+          </Link>
+        )}
+      </header>
+      {hospital.isPending && (
+        <p role="status" className="p-4 text-ink-soft">
+          {texts.loading}
+        </p>
+      )}
+      {hospital.error && (
+        <div className="p-4">
+          <Problem>{hospital.error instanceof ApiError && hospital.error.status === 404 ? texts.unavailable : texts.failed}</Problem>
+        </div>
+      )}
+      {hospital.data && (
+        <>
+          {!service && <Services slug={slug} language={language} />}
+          {service === "blood" && (
+            <div className="grow overflow-y-auto p-4">
+              <BloodHelp language={language} />
+            </div>
+          )}
+          {token ? (
+            <Verified key={token} slug={slug} token={token} language={language} voice={voice} service={service} onRestart={restart} />
+          ) : (
+            service &&
+            service !== "blood" && (
+              <div className="grid gap-5 overflow-y-auto p-4">
+                {expired && <Problem>{texts.expired}</Problem>}
+                <Verification slug={slug} language={language} texts={texts} start={labels.start} onVerified={setToken} />
+              </div>
+            )
+          )}
+        </>
+      )}
+    </main>
+  );
+}
+
+function Services({ slug, language }: { slug: string; language: Language }) {
+  const labels = CARE_TEXTS[language];
+  return (
+    <div className="grid gap-6 overflow-y-auto p-4">
+      <LanguageChoice label={TEXTS[language].language} value={language} onChange={rememberLanguage} />
+      <nav aria-label={labels.title}>
+        <ul className="grid gap-3">
+          {SERVICES.map((service) => (
+            <li key={service}>
+              <Link
+                href={`/care/${slug}/${service}`}
+                className={`block rounded-md px-5 ${service === "talk" ? "bg-gentian pt-10 pb-5 text-white hover:bg-gentian-deep" : "border border-ink-soft/50 py-4 hover:border-gentian hover:text-gentian"}`}
+              >
+                <span className={`block font-semibold ${service === "talk" ? "text-3xl" : "text-xl"}`}>{labels.services[service].name}</span>
+                {labels.services[service].hint}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; onRestart: (because?: "expired") => void };
+
+/** The services that need a confirmed phone number. The conversation and a half-finished booking wait while hidden. */
+function Verified({ slug, token, language, voice, service, onRestart }: VerifiedProps) {
+  const [api] = useState(() => patientApi(token));
+  const [declined, setDeclined] = useState(false);
+  const [spoken] = useState(language); // the assistant goes on in the language it started in
+  const expired = useCallback(() => onRestart("expired"), [onRestart]);
+  const labels = CARE_TEXTS[language];
+  return (
+    <>
+      <div className={service === "talk" ? "contents" : "hidden"}>
+        {declined ? (
+          <div className="grid gap-4 p-4">
+            <p>{labels.withoutAssistant}</p>
+            <Link href={`/care/${slug}/my-care`} className="flex min-h-12 items-center justify-self-start rounded-sm bg-gentian px-4 font-medium text-white hover:bg-gentian-deep">
+              {labels.services["my-care"].name}
+            </Link>
+            <button type="button" onClick={() => setDeclined(false)} className="min-h-12 justify-self-start font-medium text-gentian underline underline-offset-4">
+              {labels.askAgain}
+            </button>
+          </div>
+        ) : (
+          <Assistant api={api} language={spoken} texts={TEXTS[spoken]} voice={voice} visible={service === "talk"} onRestart={onRestart} onDeclined={() => setDeclined(true)} />
+        )}
+      </div>
+      <div className={service === "my-care" ? "grow overflow-y-auto p-4" : "hidden"}>
+        <MyCare api={api} language={language} visible={service === "my-care"} onExpired={expired} />
+      </div>
+      {service === "messages" && (
+        <div className="grow overflow-y-auto p-4">
+          <MyMessages api={api} language={language} onExpired={expired} />
+        </div>
+      )}
+    </>
+  );
+}

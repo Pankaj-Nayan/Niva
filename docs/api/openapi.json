@@ -72,6 +72,33 @@
         "required" : [ "action", "actorId", "actorName", "actorType", "at", "correlationId", "id", "patientId", "patientName", "recordId", "recordType" ],
         "type" : "object"
       },
+      "AppointmentMessagesResponse" : {
+        "properties" : {
+          "doctorName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyMessageResponse"
+            },
+            "type" : "array"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "BOOKED", "CANCELLED", "COMPLETED", "NO_SHOW" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorName", "id", "messages", "startAt", "status" ],
+        "type" : "object"
+      },
       "AppointmentResponse" : {
         "properties" : {
           "cancelReason" : {
@@ -1237,6 +1264,43 @@
           }
         },
         "required" : [ "past", "patientName", "timeZone", "upcoming" ],
+        "type" : "object"
+      },
+      "MyMessageResponse" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "channel" : {
+            "enum" : [ "EMAIL", "SMS" ],
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "BOOKED", "RESCHEDULED", "CANCELLED", "REMINDER" ],
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "WAITING", "SENT", "NOT_SENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "channel", "kind", "outcome" ],
+        "type" : "object"
+      },
+      "MyMessagesResponse" : {
+        "properties" : {
+          "appointments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AppointmentMessagesResponse"
+            },
+            "type" : "array"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "appointments", "timeZone" ],
         "type" : "object"
       },
       "MyTokenResponse" : {
@@ -4101,6 +4165,26 @@
           }
         },
         "summary" : "List free times of a doctor",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/messages" : {
+      "get" : {
+        "description" : "Confirmations and reminders, grouped by appointment. The texts aren't kept; the time and status of an appointment are its current ones.",
+        "operationId" : "messages",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyMessagesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List what the hospital sent me",
         "tags" : [ "My Care" ]
       }
     },

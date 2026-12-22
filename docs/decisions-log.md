@@ -260,6 +260,17 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Conversations with a former phone number | Not included | Only the current number is known. They disappear with the retention period, too. |
 | Backups | Still contain the data until they expire | After restoring one, deletions since then must be repeated: see `ANONYMIZED` in the access log of the newer database. |
 
+## Patient services at `/care` (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Addresses | `/care/<code>/<service>`; `/patient/<code>` redirects | The back button of a phone works, and a hospital can link to one service. Former links keep working. |
+| Where the state lives | In the layout above the services | The token and the conversation stay in memory only, as before, and survive moving between services. |
+| Messages | Kind, channel, time and outcome per appointment, with the appointment's current time | The texts are deleted once sent. Showing them again would need a new copy of patient data. |
+| Messages that failed | Shown as such | A patient who waits for a message should know that none will come. |
+| Blood Finder | A link to e-RaktKosh until Niva has verified data | A search without data would mislead people in need. |
+| Chat on hospitals' websites | Unchanged | It is small, and framed by other sites. |
+
 ## Consent to the AI receptionist (2026-12-22)
 
 | Topic | Decision | Why |

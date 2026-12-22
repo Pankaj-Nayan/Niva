@@ -74,6 +74,8 @@ def patient_chat(reception):
     status, page, headers = http("GET", f"{WEB}/chat/demo")
     check("the patient chat may be framed", status == 200 and "https:" in headers["Content-Security-Policy"].split("frame-ancestors")[1])
     check("the widget script is served", "data-hospital" in http("GET", f"{WEB}/widget.js")[1])
+    status, page, _ = http("GET", f"{WEB}/patient/demo/")
+    check("former links lead to the patient services", status == 200 and "<title>Patients" in page)
     hospital = "/public/hospitals/demo"
     phone = f"+9196{uuid.uuid4().int % 10**8:08d}"
     verification = api("POST", f"{hospital}/verifications", {"phone": phone, "language": "HINDI"}, expect=202)
@@ -114,6 +116,8 @@ def patient_chat(reception):
     upcoming = api("GET", "/my-care/appointments", token=token)["upcoming"]
     check("the patient books without the assistant", [a["id"] for a in upcoming] == [mine["id"]], upcoming)
     api("POST", f"/my-care/appointments/{mine['id']}/cancel", token=token, expect=204)
+    sent = next(a for a in api("GET", "/my-care/messages", token=token)["appointments"] if a["id"] == mine["id"])
+    check("the patient sees what was sent", [m["kind"] for m in sent["messages"]] == ["BOOKED", "CANCELLED"], sent)
     api("GET", "/my-care/appointments", token=reception, expect=401)
     api("POST", "/patient-chat/end", token=token, expect=204)
     api("GET", "/my-care/appointments", token=token, expect=409)

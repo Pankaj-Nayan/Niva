@@ -406,7 +406,10 @@ sequenceDiagram
     BE-->>P: reply
 ```
 
-Patients reach it at `/patient/{slug}` of the web app, linked from its start page, or in a frame on the hospital's website.
+Patients reach it at `/care/{slug}` of the web app, linked from its start page, or in a frame on the hospital's website.
+`/care/{slug}` offers four services: **Talk to Niva** (the conversation), **Messages** (what the hospital sent, and whether it
+could be sent), **My Care** (appointments and tokens) and **Blood Finder** (so far a link to the official directory). One code
+opens all of them; Blood Finder needs none.
 The same token opens `/api/v1/my-care/**`, where patients see, book, move and cancel their own appointments without the
 assistant, and see their queue token on the day. If a message sounds like an emergency, the answer has `emergency: true` and the page shows the number to call in all three
 languages.

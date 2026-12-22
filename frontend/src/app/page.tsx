@@ -12,7 +12,7 @@ export default function Landing() {
       {(texts) => (
         <div className="grid gap-4">
           <h1 className="sr-only">Niva</h1>
-          <Link href="/patient" className={`${CHOICE} bg-gentian text-white hover:bg-gentian-deep`}>
+          <Link href="/care" className={`${CHOICE} bg-gentian text-white hover:bg-gentian-deep`}>
             <span className="block text-2xl font-semibold">{texts.patient}</span>
             {texts.patientHint}
           </Link>

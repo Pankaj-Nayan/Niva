@@ -1,0 +1,97 @@
+import type { Language, MyMessages } from "@/lib/api/types";
+
+/** Also the last part of the address. */
+export type Service = "talk" | "messages" | "my-care" | "blood";
+type Message = MyMessages["appointments"][number]["messages"][number];
+
+export type CareTexts = {
+  title: string;
+  all: string;
+  start: string;
+  withoutAssistant: string;
+  askAgain: string;
+  services: Record<Service, { name: string; hint: string }>;
+  messages: { none: string; now: string; kind: Record<Message["kind"], string>; outcome: Record<Message["outcome"], string>; channel: Record<Message["channel"], string> };
+  blood: { urgent: string; explain: string; open: string; confirm: string };
+};
+
+export const CARE_TEXTS: Record<Language, CareTexts> = {
+  ENGLISH: {
+    title: "Services",
+    all: "All services",
+    start: "Continue",
+    withoutAssistant: "You can manage your appointments yourself, without the assistant.",
+    askAgain: "Use the assistant after all",
+    services: {
+      talk: { name: "Talk to Niva", hint: "Book, move or cancel an appointment, or ask about the hospital" },
+      messages: { name: "Messages", hint: "Confirmations and reminders from the hospital" },
+      "my-care": { name: "My Care", hint: "Your appointments and today's token" },
+      blood: { name: "Blood Finder", hint: "Where to look for blood" },
+    },
+    messages: {
+      none: "The hospital has not sent you any messages yet. You get one when you book, move or cancel an appointment, and before it.",
+      now: "Appointment:",
+      kind: { BOOKED: "Booking confirmed", RESCHEDULED: "Time changed", CANCELLED: "Appointment cancelled", REMINDER: "Reminder" },
+      outcome: { WAITING: "Being sent", SENT: "Sent", NOT_SENT: "Could not be sent" },
+      channel: { EMAIL: "by e-mail", SMS: "by SMS" },
+    },
+    blood: {
+      urgent: "Heavy bleeding or an accident?",
+      explain: "Niva can't search for blood itself yet. The Government of India's e-RaktKosh lists blood banks and what they have in stock.",
+      open: "Open e-RaktKosh",
+      confirm: "Call the blood bank before you go. The treating doctor and the blood bank decide which blood is suitable.",
+    },
+  },
+  HINDI: {
+    title: "सेवाएँ",
+    all: "सभी सेवाएँ",
+    start: "आगे बढ़ें",
+    withoutAssistant: "आप सहायक के बिना भी अपने अपॉइंटमेंट खुद देख और बदल सकते हैं।",
+    askAgain: "फिर भी सहायक का उपयोग करें",
+    services: {
+      talk: { name: "Niva से बात करें", hint: "अपॉइंटमेंट बुक करें, बदलें या रद्द करें, या अस्पताल के बारे में पूछें" },
+      messages: { name: "संदेश", hint: "अस्पताल से मिली पुष्टि और याद दिलाने वाले संदेश" },
+      "my-care": { name: "मेरी देखभाल", hint: "आपके अपॉइंटमेंट और आज का टोकन" },
+      blood: { name: "रक्त खोजें", hint: "रक्त कहाँ खोजें" },
+    },
+    messages: {
+      none: "अस्पताल ने अभी तक आपको कोई संदेश नहीं भेजा है। अपॉइंटमेंट बुक करने, बदलने या रद्द करने पर और अपॉइंटमेंट से पहले आपको संदेश मिलता है।",
+      now: "अपॉइंटमेंट:",
+      kind: { BOOKED: "बुकिंग की पुष्टि", RESCHEDULED: "समय बदला", CANCELLED: "अपॉइंटमेंट रद्द", REMINDER: "याद दिलाने का संदेश" },
+      outcome: { WAITING: "भेजा जा रहा है", SENT: "भेजा गया", NOT_SENT: "नहीं भेजा जा सका" },
+      channel: { EMAIL: "ई-मेल से", SMS: "SMS से" },
+    },
+    blood: {
+      urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
+      explain: "Niva अभी खुद रक्त नहीं खोज सकता। भारत सरकार के e-RaktKosh पर ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी मिलती है।",
+      open: "e-RaktKosh खोलें",
+      confirm: "जाने से पहले ब्लड बैंक को कॉल करें। कौन सा रक्त सही है, यह इलाज करने वाले डॉक्टर और ब्लड बैंक तय करते हैं।",
+    },
+  },
+  KANNADA: {
+    title: "ಸೇವೆಗಳು",
+    all: "ಎಲ್ಲಾ ಸೇವೆಗಳು",
+    start: "ಮುಂದುವರಿಯಿರಿ",
+    withoutAssistant: "ಸಹಾಯಕವಿಲ್ಲದೆಯೂ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ನೋಡಬಹುದು ಮತ್ತು ಬದಲಾಯಿಸಬಹುದು.",
+    askAgain: "ಆದರೂ ಸಹಾಯಕವನ್ನು ಬಳಸಿ",
+    services: {
+      talk: { name: "Niva ಜೊತೆ ಮಾತನಾಡಿ", hint: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ, ಬದಲಾಯಿಸಿ ಅಥವಾ ರದ್ದು ಮಾಡಿ, ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಗ್ಗೆ ಕೇಳಿ" },
+      messages: { name: "ಸಂದೇಶಗಳು", hint: "ಆಸ್ಪತ್ರೆಯ ದೃಢೀಕರಣ ಮತ್ತು ನೆನಪಿನ ಸಂದೇಶಗಳು" },
+      "my-care": { name: "ನನ್ನ ಆರೈಕೆ", hint: "ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು ಮತ್ತು ಇಂದಿನ ಟೋಕನ್" },
+      blood: { name: "ರಕ್ತ ಹುಡುಕಿ", hint: "ರಕ್ತವನ್ನು ಎಲ್ಲಿ ಹುಡುಕಬೇಕು" },
+    },
+    messages: {
+      none: "ಆಸ್ಪತ್ರೆ ಇನ್ನೂ ನಿಮಗೆ ಯಾವುದೇ ಸಂದೇಶ ಕಳುಹಿಸಿಲ್ಲ. ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿದಾಗ, ಬದಲಾಯಿಸಿದಾಗ ಅಥವಾ ರದ್ದು ಮಾಡಿದಾಗ ಮತ್ತು ಅದಕ್ಕೂ ಮೊದಲು ಸಂದೇಶ ಬರುತ್ತದೆ.",
+      now: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್:",
+      kind: { BOOKED: "ಬುಕಿಂಗ್ ಖಚಿತವಾಗಿದೆ", RESCHEDULED: "ಸಮಯ ಬದಲಾಗಿದೆ", CANCELLED: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದಾಗಿದೆ", REMINDER: "ನೆನಪಿನ ಸಂದೇಶ" },
+      outcome: { WAITING: "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ", SENT: "ಕಳುಹಿಸಲಾಗಿದೆ", NOT_SENT: "ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ" },
+      channel: { EMAIL: "ಇ-ಮೇಲ್ ಮೂಲಕ", SMS: "SMS ಮೂಲಕ" },
+    },
+    blood: {
+      urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",
+      explain: "Niva ಇನ್ನೂ ಸ್ವತಃ ರಕ್ತವನ್ನು ಹುಡುಕಲು ಸಾಧ್ಯವಿಲ್ಲ. ಭಾರತ ಸರ್ಕಾರದ e-RaktKosh ನಲ್ಲಿ ರಕ್ತನಿಧಿಗಳು ಮತ್ತು ಅವುಗಳಲ್ಲಿ ಲಭ್ಯವಿರುವ ರಕ್ತದ ಮಾಹಿತಿ ಇದೆ.",
+      open: "e-RaktKosh ತೆರೆಯಿರಿ",
+      confirm: "ಹೋಗುವ ಮೊದಲು ರಕ್ತನಿಧಿಗೆ ಕರೆ ಮಾಡಿ. ಯಾವ ರಕ್ತ ಸೂಕ್ತ ಎಂಬುದನ್ನು ಚಿಕಿತ್ಸೆ ನೀಡುವ ವೈದ್ಯರು ಮತ್ತು ರಕ್ತನಿಧಿ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
+    },
+  },
+};

@@ -44,6 +44,14 @@ export class FakeBackend {
       const [upcoming, past] = [true, false].map((booked) => mine.filter((a) => (a.status === "BOOKED") === booked));
       return [200, { patientName: mine.length > 0 ? "Asha Verma" : null, timeZone: ZONE, upcoming, past }];
     }
+    if (call === "GET /my-care/messages") {
+      const at = new Date().toISOString();
+      const messages = [
+        { kind: "BOOKED", channel: "SMS", outcome: "SENT", at },
+        { kind: "REMINDER", channel: "SMS", outcome: "NOT_SENT", at },
+      ];
+      return [200, { timeZone: ZONE, appointments: this.appointments.map((a) => ({ id: a.id, doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, messages })) }];
+    }
     if (call === "GET /my-care/doctors") return [200, [{ id: "d1", name: "Dr. Meera Rao", specialization: null, department: "Heart" }]];
     if (call === "GET /my-care/doctors/d1/slots") return [200, HOURS.map((hour) => ({ startAt: slot(url.searchParams.get("to") ?? "", hour).startAt }))];
     if (call === "POST /my-care/appointments") {

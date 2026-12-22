@@ -316,5 +316,5 @@ function format(instant: string, zone: string, language: Language, options: Intl
   return new Intl.DateTimeFormat(`${LANGUAGES[language].tag}-IN`, { timeZone: zone, ...options }).format(new Date(instant));
 }
 
-const formatMoment = (instant: string, zone: string, language: Language) =>
+export const formatMoment = (instant: string, zone: string, language: Language) =>
   format(instant, zone, language, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

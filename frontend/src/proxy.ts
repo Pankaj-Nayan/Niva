@@ -30,7 +30,7 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
-  const microphone = voiceEnabled() && /^\/(chat|patient)\//.test(request.nextUrl.pathname) ? "(self)" : "()";
+  const microphone = voiceEnabled() && /^\/(chat|care)\//.test(request.nextUrl.pathname) ? "(self)" : "()";
   response.headers.set("Permissions-Policy", `camera=(), microphone=${microphone}, geolocation=()`);
   return response;
 }

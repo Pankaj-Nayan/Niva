@@ -5,6 +5,7 @@
 |Spring components
 |* `c.n.b.n.NotificationSender` (via `c.n.b.n.application.LogNotificationSender`)
 * `c.n.b.n.SmsSender` (via `c.n.b.n.application.LogSmsSender`)
+* `c.n.b.n.SentMessages` (via `c.n.b.n.application.SentMessagesFromOutbox`)
 * `c.n.b.n.NotificationSender` (via `c.n.b.n.application.SmtpNotificationSender`)
 * `c.n.b.n.SmsSender` (via `c.n.b.n.application.TwilioSmsSender`)
 |Bean references

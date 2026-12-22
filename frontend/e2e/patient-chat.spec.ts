@@ -18,7 +18,7 @@ test("a patient confirms a number and chats in their language", async ({ page, c
   await expect(page.getByText("ಕೋಡ್ ತಪ್ಪಾಗಿದೆ")).toBeVisible();
   await page.getByLabel("6 ಅಂಕಿಗಳ ಕೋಡ್").fill("123456");
   await page.getByRole("button", { name: "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ" }).click();
-  await expect(page.getByText("112")).toBeVisible();
+  await expect(page.locator("form").getByText("112")).toBeVisible(); // next to the question, not only in the header
   await expect(page.getByLabel("ನಿಮ್ಮ ಸಂದೇಶ")).toHaveCount(0);
   await page.getByRole("button", { name: "ನಾನು ಒಪ್ಪುತ್ತೇನೆ" }).click();
   await page.getByLabel("ನಿಮ್ಮ ಸಂದೇಶ").fill("ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬೇಕು");
@@ -56,7 +56,7 @@ test("an expired chat leads back to the confirmation, and an unknown hospital ha
 
 test("an answer about the hospital shows the document it comes from", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
-  await page.goto("/patient/city-general");
+  await page.goto("/chat/city-general");
   await page.getByLabel("Mobile number").fill("9123456789");
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill("123456");
@@ -72,7 +72,7 @@ test("an answer about the hospital shows the document it comes from", async ({ p
 test("an emergency shows the number to call in all three languages", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto("/patient/city-general");
+  await page.goto("/chat/city-general");
   await page.getByLabel("Mobile number").fill("9123456789");
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill("123456");
