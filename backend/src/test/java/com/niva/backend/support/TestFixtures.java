@@ -1,9 +1,14 @@
 package com.niva.backend.support;
 
 import java.net.URI;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.jayway.jsonpath.JsonPath;
 import com.niva.backend.hospital.domain.Hospital;
@@ -94,6 +99,41 @@ public class TestFixtures {
 	/** Reads one value from a JSON response body. */
 	public static <T> T read(ResultActions result, String jsonPath) throws Exception {
 		return JsonPath.read(result.andReturn().getResponse().getContentAsString(), jsonPath);
+	}
+
+	/** A hospital with one bookable doctor (30-minute slots, 09:00-17:00 every day) and a patient. */
+	public Clinic clinic() throws Exception {
+		Hospital hospital = hospital();
+		Session admin = sessionOf(Role.HOSPITAL_ADMIN, hospital.getId());
+		User doctorUser = user(Role.DOCTOR, hospital.getId());
+		String departmentId = read(post("/api/v1/departments", admin, "{\"name\":\"Cardiology\"}"), "$.id");
+		String doctorId = read(post("/api/v1/doctors", admin, """
+				{"departmentId":"%s","userId":"%s","fullName":"Dr. Rao","specialization":"Cardiologist",
+				"consultationMinutes":30}""".formatted(departmentId, doctorUser.getId())), "$.id");
+		String hours = Arrays.stream(DayOfWeek.values())
+			.map(day -> "{\"dayOfWeek\":\"%s\",\"startTime\":\"09:00\",\"endTime\":\"17:00\"}".formatted(day))
+			.collect(Collectors.joining(","));
+		call(HttpMethod.PUT, "/api/v1/doctors/" + doctorId + "/availability", admin,
+				"{\"workingHours\":[" + hours + "]}").andExpect(status().isOk());
+		String patientEmail = uniqueEmail();
+		String patientId = read(post("/api/v1/patients", admin, """
+				{"fullName":"Asha Verma","phone":"9876543210","email":"%s"}""".formatted(patientEmail)), "$.id");
+		return new Clinic(hospital, admin, sessionOf(Role.RECEPTIONIST, hospital.getId()), login(doctorUser),
+				UUID.fromString(departmentId), UUID.fromString(doctorId), UUID.fromString(patientId), patientEmail);
+	}
+
+	public record Clinic(Hospital hospital, Session admin, Session receptionist, Session doctor, UUID departmentId,
+			UUID doctorId, UUID patientId, String patientEmail) {
+
+		/** A slot start the given number of days from today, in the hospital's time zone. */
+		public Instant slot(int daysAhead, String time) {
+			return LocalDate.now(this.hospital.zoneId())
+				.plusDays(daysAhead)
+				.atTime(LocalTime.parse(time))
+				.atZone(this.hospital.zoneId())
+				.toInstant();
+		}
+
 	}
 
 	public static String uniqueEmail() {

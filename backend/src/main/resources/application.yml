@@ -77,6 +77,8 @@ springdoc:
     enabled: false
 
 niva:
+  appointment:
+    reminder-lead: ${NIVA_REMINDER_LEAD:24h}
   patient:
     default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
   notification:

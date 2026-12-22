@@ -1,0 +1,63 @@
+package com.niva.backend.notification.application;
+
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.Map;
+
+import com.niva.backend.appointment.AppointmentEvent;
+import com.niva.backend.doctor.DoctorDirectory;
+import com.niva.backend.hospital.HospitalDirectory;
+import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.notification.NotificationChannel;
+import com.niva.backend.notification.domain.NotificationTemplate;
+import com.niva.backend.patient.PatientDirectory;
+import com.niva.backend.patient.PatientInfo;
+
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+/** Messages to patients: by e-mail if the address is known, otherwise by SMS. */
+@Component
+class AppointmentNotifications {
+
+	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM yyyy, h:mm a",
+			Locale.ENGLISH);
+
+	private final NotificationOutbox outbox;
+
+	private final HospitalDirectory hospitals;
+
+	private final DoctorDirectory doctors;
+
+	private final PatientDirectory patients;
+
+	AppointmentNotifications(NotificationOutbox outbox, HospitalDirectory hospitals, DoctorDirectory doctors,
+			PatientDirectory patients) {
+		this.outbox = outbox;
+		this.hospitals = hospitals;
+		this.doctors = doctors;
+		this.patients = patients;
+	}
+
+	@EventListener
+	void on(AppointmentEvent event) {
+		HospitalInfo hospital = this.hospitals.find(event.hospitalId()).orElseThrow();
+		PatientInfo patient = this.patients.find(event.patientId()).orElseThrow();
+		String doctor = this.doctors.find(event.doctorId()).orElseThrow().fullName();
+		boolean byEmail = patient.email() != null;
+		this.outbox.enqueue(event.hospitalId(), byEmail ? NotificationChannel.EMAIL : NotificationChannel.SMS,
+				templateFor(event.type()), byEmail ? patient.email() : patient.phone(), event.appointmentId(),
+				Map.of("hospital", hospital.name(), "patient", patient.fullName(), "doctor", doctor, "when",
+						WHEN.format(event.startAt().atZone(hospital.timeZone()))));
+	}
+
+	private static NotificationTemplate templateFor(AppointmentEvent.Type type) {
+		return switch (type) {
+			case BOOKED -> NotificationTemplate.APPOINTMENT_BOOKED;
+			case RESCHEDULED -> NotificationTemplate.APPOINTMENT_RESCHEDULED;
+			case CANCELLED -> NotificationTemplate.APPOINTMENT_CANCELLED;
+			case REMINDER_DUE -> NotificationTemplate.APPOINTMENT_REMINDER;
+		};
+	}
+
+}

@@ -52,3 +52,16 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Database errors | Only the exception type is logged | MySQL's duplicate-key message quotes the value, for example a phone number. |
 | Doctors | No access to patient records; they see name and phone on their own appointments | Least privilege until clinical features are specified. |
 | One phone, several people | Not supported: phone is unique per hospital, as specified | Families sharing a phone are a known gap. |
+
+## Step 5: appointments (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Double booking | Pessimistic lock on the doctor, overlap check, and a unique key on a generated column | The lock covers overlaps, which a unique key can't express once slot lengths change. The key still holds if code is wrong. |
+| Isolation | `READ_COMMITTED` for booking and rescheduling | With MySQL's default, a transaction that waited for the lock could check an old snapshot. |
+| Booking outside working hours | Not possible, also for staff; add extra hours first | One rule for people and AI. |
+| Rescheduling | Same doctor only. For another doctor, cancel and book again | Keeps the history of each doctor clear. |
+| Idempotency key | Optional, per hospital. Same key with a different booking returns 409 | Standard semantics. The AI receptionist always sends one. |
+| Closing | `COMPLETED` and `NO_SHOW` only after the start time; no undo | Simplest state machine. |
+| Reminders | 24 hours before. Appointments booked later than that get none | The confirmation has only just been sent. |
+| Patient channel | E-mail if known, otherwise an SMS row, which is `SKIPPED` until an SMS provider exists | Makes undelivered messages visible in the log. |

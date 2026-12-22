@@ -68,9 +68,9 @@ them on every build.
 | `department` | Clinical departments of a hospital | `departments` | shared | Implemented |
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
 | `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
-| `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Declared |
+| `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
 | `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
-| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital | Implemented |
+| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 
 "Declared" means the module, its responsibility and its dependency rules are in place. Its
 entities, endpoints and migrations are built together with its feature, from the specified
@@ -85,7 +85,7 @@ flowchart BT
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
     receptionist --> appointment & doctor & department & patient & hospital
-    notification --> identity & hospital
+    notification --> identity & appointment & doctor & patient & hospital
 ```
 
 ### 3.1 Inside a module
@@ -145,7 +145,7 @@ erDiagram
 | `doctor_availability_rules` ✅ | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
 | `doctor_schedule_exceptions` ✅ | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
 | `patients` ✅ | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
-| `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status`, `source` (STAFF/AI_RECEPTIONIST), `idempotency_key` | Double-booking prevented in the service, under a lock on the doctor's slot |
+| `appointments` ✅ | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
 | `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
 | `receptionist_actions` | `hospital_id`, `conversation_id`, `tool`, `request_summary`, `outcome`, `appointment_id` (nullable) | Audit trail of everything the AI did |
 | `notifications` ✅ | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
@@ -162,6 +162,13 @@ through a bug.
 **Slots.** Bookable slots aren't stored. `DoctorAvailability` derives them from weekly rules and
 exceptions, in the hospital's time zone, and removes times reported by `BookedTimes`, an interface
 the appointment module implements. Slots sit on a fixed grid from the start of each working period.
+
+**Booking.** `Appointments` is the only way to change a booking, for staff and for the AI
+receptionist. It locks the doctor's row, checks that the time is a scheduled future slot and
+that nothing overlaps, then writes. `UNIQUE (doctor_id, active_start)` is the safety net in the database;
+`active_start` is null for cancelled rows, which frees the slot. An `Idempotency-Key` returns the
+first booking when a request is repeated. `BOOKED` can become `CANCELLED`, or after the start time
+`COMPLETED` or `NO_SHOW`; those three are final.
 
 **Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
 migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).

@@ -31,7 +31,8 @@ com.niva.backend
 ├── department/      departments                                     (implemented)
 ├── doctor/          profiles, working hours, slots                  (implemented)
 ├── patient/         patient records                                 (implemented)
-├── appointment/ receptionist/                                       (declared)
+├── appointment/     booking lifecycle, reminders                    (implemented)
+├── receptionist/                                                    (declared)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -71,6 +72,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
+| `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
@@ -130,6 +132,9 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET, POST, DELETE | `/api/v1/doctors/{id}/exceptions` | Read: hospital staff. Write: HOSPITAL_ADMIN |
 | GET | `/api/v1/doctors/{id}/slots?from=&to=` | Hospital staff |
 | POST, GET, PUT | `/api/v1/patients`, `/{id}`, POST `/search` | HOSPITAL_ADMIN, RECEPTIONIST |
+| POST | `/api/v1/appointments` (optional `Idempotency-Key`), `/{id}/reschedule`, `/{id}/cancel` | HOSPITAL_ADMIN, RECEPTIONIST |
+| GET | `/api/v1/appointments?from=&to=`, `/{id}` | Hospital staff; doctors see only their own |
+| POST | `/api/v1/appointments/{id}/complete`, `/{id}/no-show` | Hospital staff; doctors only their own |
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
 | * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |

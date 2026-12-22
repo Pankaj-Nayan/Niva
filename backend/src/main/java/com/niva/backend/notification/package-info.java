@@ -7,7 +7,7 @@
  * only.
  */
 @ApplicationModule(displayName = "Notifications", 
-		allowedDependencies = { "shared", "identity", "hospital" })
+		allowedDependencies = { "shared", "identity", "hospital", "doctor", "patient", "appointment" })
 package com.niva.backend.notification;
 
 import org.springframework.modulith.ApplicationModule;
