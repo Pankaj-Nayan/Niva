@@ -20,9 +20,10 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0013](0013-ai-receptionist-conversation-design.md) | AI receptionist conversation design | Accepted |
 | [0014](0014-frontend-session.md) | Session handling in the frontend | Accepted |
 | [0015](0015-immediate-access-revocation.md) | Access tokens are checked against the account on every request | Accepted |
-| [0016](0016-patient-chat-with-verified-phone.md) | Patients chat on the website with a verified phone number | Accepted |
+| [0016](0016-patient-chat-with-verified-phone.md) | Patients chat on the website with a verified phone number | Accepted (amended by 0020) |
 | [0017](0017-second-login-step-for-administrators.md) | Second login step (TOTP) for administrators | Accepted |
 | [0018](0018-answers-only-from-approved-documents.md) | Answers about the hospital only from approved documents | Accepted |
 | [0019](0019-encrypted-patient-details.md) | Patient details are encrypted in the database | Accepted |
+| [0020](0020-patients-stay-signed-in-on-their-phones.md) | Patients stay signed in on their own phones | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

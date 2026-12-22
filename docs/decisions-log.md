@@ -282,6 +282,19 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Changing the text | A new version in `Consent` and `patient-chat-texts.ts` | Shows what somebody agreed to. An open page with the old text is rejected. |
 | Wording | Needs a legal review, and native speakers for Hindi and Kannada | It must fit the hospital, the AI provider and the law that applies. |
 
+## Mobile login for patients (2026-12-23)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Staying signed in | Opt-in, a rotating device cookie per hospital, 30 days after the last visit | A code for every visit costs money and patience. Opt-in, because many phones are shared. See [0020](adr/0020-patients-stay-signed-in-on-their-phones.md). |
+| Signing out | Checked on every request | A lost phone must lose access at once, not after an hour. |
+| The conversation after a reload | Goes on, if it is open and not idle | Phones drop pages in the background. |
+| Country code | In front of the field, `+91` unless the hospital allows more | Patients type the number as they know it. |
+| SMS format | Ends with `@host #code` | Phones offer the code on Niva's page only, which also helps against phishing pages. |
+| Resend | After 60 s; a failed send doesn't count | Impatience shouldn't use up the other limits. |
+| Cost | 500 codes per hospital and day | One hospital under attack can't run up an unlimited bill. |
+| Passkeys | Not yet | The flag and the flow need a review of their own. |
+
 ## Text messages through Twilio (2026-12-22)
 
 | Topic | Decision | Why |
