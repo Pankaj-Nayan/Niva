@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.shared.i18n.Language;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -50,13 +51,15 @@ public class Notification {
 	@Column(nullable = false, updatable = false, length = 20)
 	private Language language;
 
-	@Column(nullable = false, updatable = false, length = 320)
+	@Convert(converter = EncryptedColumns.Recipient.class)
+	@Column(nullable = false, updatable = false, length = 2000)
 	private String recipient;
 
 	/** The invite or appointment the message is about. */
 	@Column(name = "reference_id", nullable = false, updatable = false)
 	private UUID referenceId;
 
+	@Convert(converter = EncryptedColumns.Variables.class)
 	@JdbcTypeCode(SqlTypes.LONGVARCHAR)
 	@Column
 	private String variables;

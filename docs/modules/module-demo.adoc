@@ -2,4 +2,6 @@
 |===
 |Base package
 |`com.niva.backend.demo`
+|Bean references
+|* `c.n.b.s.crypto.Encryption` (in Shared)
 |===

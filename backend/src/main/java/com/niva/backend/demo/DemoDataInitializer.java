@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.niva.backend.shared.crypto.Encryption;
 import com.niva.backend.shared.security.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,15 +59,18 @@ class DemoDataInitializer implements ApplicationRunner {
 
 	private final TransactionTemplate transaction;
 
+	private final Encryption encryption;
+
 	private final Clock clock;
 
 	private final String configuredPassword;
 
 	DemoDataInitializer(JdbcClient jdbc, PasswordEncoder passwordEncoder, PlatformTransactionManager transactionManager,
-			Clock clock, @Value("${niva.demo.password:}") String configuredPassword) {
+			Encryption encryption, Clock clock, @Value("${niva.demo.password:}") String configuredPassword) {
 		this.jdbc = jdbc;
 		this.passwordEncoder = passwordEncoder;
 		this.transaction = new TransactionTemplate(transactionManager);
+		this.encryption = encryption;
 		this.clock = clock;
 		this.configuredPassword = configuredPassword;
 	}
@@ -205,7 +209,8 @@ class DemoDataInitializer implements ApplicationRunner {
 			LocalDateTime end = start.plusMinutes(doctor.minutes());
 			insert("appointments (id, hospital_id, patient_id, doctor_id, department_id, start_at, end_at, status, "
 					+ "source, reason, created_at, updated_at, version)", id(), this.hospital, patient, doctor.id(),
-					doctor.department(), start, end, end.isBefore(this.now) ? "COMPLETED" : "BOOKED", "STAFF", reason,
+					doctor.department(), start, end, end.isBefore(this.now) ? "COMPLETED" : "BOOKED", "STAFF",
+					(reason != null) ? DemoDataInitializer.this.encryption.encrypt(reason, "appointments.reason") : null,
 					this.now, this.now, 0);
 		}
 

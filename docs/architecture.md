@@ -179,6 +179,9 @@ recorded in `access_log` with the actor from the verified token. Changes are rec
 exists without the other. Views are recorded before the data is returned; repeated ones count once per person, record and
 hour. Hospital admins search it at `/api/v1/access-log`. Entries hold ids, no names, and are deleted after a year.
 
+**Encrypted columns.** Contact details, notes, reasons for visits, transcripts and message contents are encrypted by the
+application. Names and phone numbers aren't, because staff search for them ([ADR-0019](adr/0019-encrypted-patient-details.md)).
+
 **Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
 migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).
 

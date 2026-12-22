@@ -8,6 +8,7 @@ import com.niva.backend.appointment.AppointmentStatus;
 import com.niva.backend.appointment.BookingCommand;
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -63,12 +64,14 @@ public class Appointment {
 	private AppointmentSource source;
 
 	@PersonalData
-	@Column(updatable = false, length = 200)
+	@Convert(converter = EncryptedColumns.Reason.class)
+	@Column(updatable = false, length = 1200)
 	private String reason;
 
 	@Setter
 	@PersonalData
-	@Column(name = "cancel_reason", length = 200)
+	@Convert(converter = EncryptedColumns.CancelReason.class)
+	@Column(name = "cancel_reason", length = 1200)
 	private String cancelReason;
 
 	@Column(name = "idempotency_key", updatable = false, length = 100)

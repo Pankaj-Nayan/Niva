@@ -23,5 +23,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0016](0016-patient-chat-with-verified-phone.md) | Patients chat on the website with a verified phone number | Accepted |
 | [0017](0017-second-login-step-for-administrators.md) | Second login step (TOTP) for administrators | Accepted |
 | [0018](0018-answers-only-from-approved-documents.md) | Answers about the hospital only from approved documents | Accepted |
+| [0019](0019-encrypted-patient-details.md) | Patient details are encrypted in the database | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

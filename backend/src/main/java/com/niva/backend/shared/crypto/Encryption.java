@@ -77,6 +77,23 @@ public class Encryption {
 				Arrays.copyOfRange(bytes, NONCE_BYTES, bytes.length)), StandardCharsets.UTF_8);
 	}
 
+	/** Whether the value was made by {@link #encrypt} for this context. */
+	boolean isEncrypted(String value, String context) {
+		if (!value.startsWith(VERSION + ".")) {
+			return false;
+		}
+		try {
+			decrypt(value, context);
+			return true;
+		}
+		catch (RuntimeException ex) {
+			if (value.matches("v1\\.[0-9a-f]{8}\\.[A-Za-z0-9_-]{38,}")) {
+				throw ex; // looks encrypted, but the key is missing: encrypting it again would hide that
+			}
+			return false;
+		}
+	}
+
 	private static byte[] run(int mode, SecretKey key, byte[] nonce, String context, byte[] input) {
 		try {
 			Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

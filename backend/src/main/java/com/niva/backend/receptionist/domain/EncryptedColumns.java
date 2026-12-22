@@ -1,0 +1,36 @@
+package com.niva.backend.receptionist.domain;
+
+import com.niva.backend.shared.crypto.EncryptedText;
+import com.niva.backend.shared.crypto.Encryption;
+
+/** What callers say can be health data, so the database only holds it encrypted. */
+final class EncryptedColumns {
+
+	private EncryptedColumns() {
+	}
+
+	static class HandoffReason extends EncryptedText {
+
+		HandoffReason(Encryption encryption) {
+			super(encryption, "receptionist_sessions.handoff_reason");
+		}
+
+	}
+
+	static class Content extends EncryptedText {
+
+		Content(Encryption encryption) {
+			super(encryption, "receptionist_messages.content");
+		}
+
+	}
+
+	static class Question extends EncryptedText {
+
+		Question(Encryption encryption) {
+			super(encryption, "receptionist_callbacks.question");
+		}
+
+	}
+
+}

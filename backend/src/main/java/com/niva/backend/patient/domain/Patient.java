@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -45,22 +46,24 @@ public class Patient {
 	private String phone;
 
 	@PersonalData
-	@Column(length = 320)
+	@Convert(converter = EncryptedColumns.Email.class)
+	@Column(length = 2000)
 	private String email;
 
 	@PersonalData
-	@Column(name = "date_of_birth")
+	@Convert(converter = EncryptedColumns.DateOfBirth.class)
+	@Column(name = "date_of_birth", length = 100)
 	private LocalDate dateOfBirth;
 
 	@PersonalData
-	@Enumerated(EnumType.STRING)
-	@JdbcTypeCode(SqlTypes.VARCHAR)
-	@Column(length = 20)
+	@Convert(converter = EncryptedColumns.GenderText.class)
+	@Column(length = 100)
 	private Gender gender;
 
 	/** Administrative notes such as "needs wheelchair access". Not a medical record. */
 	@PersonalData
-	@Column(length = 500)
+	@Convert(converter = EncryptedColumns.Notes.class)
+	@Column(length = 3000)
 	private String notes;
 
 	/** Of messages. Null: the hospital's language. */

@@ -11,6 +11,7 @@
 
 _Others_
 
+* `c.n.b.s.crypto.EncryptPatientData`
 * `c.n.b.s.crypto.Encryption`
 * `c.n.b.s.ratelimit.RateLimiter`
 * `c.n.b.s.security.JwtConfig`

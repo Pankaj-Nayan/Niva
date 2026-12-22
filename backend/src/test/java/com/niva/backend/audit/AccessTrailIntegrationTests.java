@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ServiceTokenIssuer;
+import com.niva.backend.shared.crypto.Encryption;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
@@ -46,6 +47,9 @@ class AccessTrailIntegrationTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private Encryption encryption;
 
 	@Autowired
 	private AccessTrail trail;
@@ -178,8 +182,9 @@ class AccessTrailIntegrationTests {
 		this.jdbc.update("""
 				insert into receptionist_callbacks (id, hospital_id, session_id, phone, language, question, status,
 					created_at, version)
-				values (uuid_to_bin(?), uuid_to_bin(?), uuid_to_bin(?), '+919876543212', 'ENGLISH', 'Parking?', 'OPEN',
-					utc_timestamp(6), 0)""", callback.toString(), hospital.toString(), asked.toString());
+				values (uuid_to_bin(?), uuid_to_bin(?), uuid_to_bin(?), '+919876543212', 'ENGLISH', ?, 'OPEN',
+					utc_timestamp(6), 0)""", callback.toString(), hospital.toString(), asked.toString(),
+				this.encryption.encrypt("Parking?", "receptionist_callbacks.question"));
 		this.fixtures.post("/api/v1/receptionist/callbacks/" + callback + "/close", this.clinic.receptionist(), null)
 			.andExpect(status().isOk());
 		assertThat(actions(asked.toString())).containsExactly("STAFF VIEWED");

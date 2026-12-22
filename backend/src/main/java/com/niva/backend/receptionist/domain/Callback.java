@@ -6,6 +6,7 @@ import java.util.UUID;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -50,7 +51,8 @@ public class Callback {
 
 	/** In the caller's words. */
 	@PersonalData
-	@Column(nullable = false, updatable = false, length = MAX_QUESTION_LENGTH)
+	@Convert(converter = EncryptedColumns.Question.class)
+	@Column(nullable = false, updatable = false, length = 3000)
 	private String question;
 
 	@Enumerated(EnumType.STRING)
