@@ -5,6 +5,10 @@ plantuml::components.puml[,,format=svg]
 plantuml::module-shared.puml[,,format=svg]
 include::module-shared.adoc[]
 
+== Access Trail
+plantuml::module-audit.puml[,,format=svg]
+include::module-audit.adoc[]
+
 == Demo Data
 plantuml::module-demo.puml[,,format=svg]
 include::module-demo.adoc[]
@@ -21,13 +25,13 @@ include::module-hospital.adoc[]
 plantuml::module-knowledge.puml[,,format=svg]
 include::module-knowledge.adoc[]
 
-== Patient Management
-plantuml::module-patient.puml[,,format=svg]
-include::module-patient.adoc[]
-
 == Identity and Access Management
 plantuml::module-identity.puml[,,format=svg]
 include::module-identity.adoc[]
+
+== Patient Management
+plantuml::module-patient.puml[,,format=svg]
+include::module-patient.adoc[]
 
 == Doctor Management
 plantuml::module-doctor.puml[,,format=svg]

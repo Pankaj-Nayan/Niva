@@ -3,6 +3,8 @@ package com.niva.backend.receptionist.web;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.receptionist.application.Callbacks;
 import com.niva.backend.receptionist.domain.Callback;
 import com.niva.backend.receptionist.domain.CallbackStatus;
@@ -17,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,8 +38,11 @@ class CallbackController {
 
 	private final Callbacks callbacks;
 
-	CallbackController(Callbacks callbacks) {
+	private final AccessTrail trail;
+
+	CallbackController(Callbacks callbacks, AccessTrail trail) {
 		this.callbacks = callbacks;
+		this.trail = trail;
 	}
 
 	@Operation(summary = "List questions that need a call back",
@@ -45,13 +51,17 @@ class CallbackController {
 	PageResponse<CallbackResponse> list(@RequestParam(defaultValue = "OPEN") CallbackStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return PageResponse.of(this.callbacks.list(status, page, size), CallbackResponse::from);
+		Page<Callback> found = this.callbacks.list(status, page, size);
+		this.trail.viewed(found.stream().map(callback -> AccessedRecord.conversation(callback.getSessionId())).toList());
+		return PageResponse.of(found, CallbackResponse::from);
 	}
 
 	@Operation(summary = "Close a question after calling back", description = "Repeating it changes nothing.")
 	@PostMapping("/{id}/close")
 	CallbackResponse close(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-		return CallbackResponse.from(this.callbacks.close(id, CurrentUser.from(jwt).id()));
+		Callback callback = this.callbacks.close(id, CurrentUser.from(jwt).id());
+		this.trail.viewed(AccessedRecord.conversation(callback.getSessionId()));
+		return CallbackResponse.from(callback);
 	}
 
 	record CallbackResponse(UUID id, UUID sessionId,

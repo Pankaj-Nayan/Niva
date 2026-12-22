@@ -12,5 +12,6 @@
 * `c.n.b.d.DoctorAvailability` (in Doctor Management)
 * `c.n.b.p.PatientDirectory` (in Patient Management)
 * `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.a.AccessTrail` (in Access Trail)
 * `c.n.b.d.DepartmentDirectory` (in Department Management)
 |===

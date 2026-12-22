@@ -5,6 +5,9 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.niva.backend.audit.AccessAction;
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.patient.domain.Gender;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.patient.domain.PatientRepository;
@@ -30,11 +33,14 @@ public class PatientService {
 
 	private final PhoneNumbers phoneNumbers;
 
+	private final AccessTrail trail;
+
 	private final Clock clock;
 
-	PatientService(PatientRepository patients, PhoneNumbers phoneNumbers, Clock clock) {
+	PatientService(PatientRepository patients, PhoneNumbers phoneNumbers, AccessTrail trail, Clock clock) {
 		this.patients = patients;
 		this.phoneNumbers = phoneNumbers;
+		this.trail = trail;
 		this.clock = clock;
 	}
 
@@ -60,15 +66,15 @@ public class PatientService {
 
 	@Transactional
 	public Patient create(PatientDetails details) {
-		return save(Patient.create(this.clock.instant()), details);
+		return save(Patient.create(this.clock.instant()), details, AccessAction.CREATED);
 	}
 
 	@Transactional
 	public Patient update(UUID id, PatientDetails details) {
-		return save(get(id), details);
+		return save(get(id), details, AccessAction.CHANGED);
 	}
 
-	private Patient save(Patient patient, PatientDetails details) {
+	private Patient save(Patient patient, PatientDetails details, AccessAction action) {
 		String phone = this.phoneNumbers.normalize(details.phone());
 		boolean taken = this.patients.findByPhone(phone)
 			.filter(other -> !other.getId().equals(patient.getId()))
@@ -79,11 +85,13 @@ public class PatientService {
 		patient.update(details.fullName(), phone, blankToNull(details.email()), details.dateOfBirth(),
 				details.gender(), blankToNull(details.notes()), details.language());
 		try {
-			return this.patients.saveAndFlush(patient);
+			this.patients.saveAndFlush(patient);
 		}
 		catch (DataIntegrityViolationException ex) {
 			throw new PhoneTakenException(); // concurrent registration with the same number
 		}
+		this.trail.changed(action, AccessedRecord.patient(patient.getId()));
+		return patient;
 	}
 
 	private static String blankToNull(String value) {

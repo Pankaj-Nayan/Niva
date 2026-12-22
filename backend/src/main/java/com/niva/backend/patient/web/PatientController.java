@@ -3,6 +3,8 @@ package com.niva.backend.patient.web;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.domain.Gender;
@@ -22,6 +24,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,8 +44,11 @@ class PatientController {
 
 	private final PatientService patients;
 
-	PatientController(PatientService patients) {
+	private final AccessTrail trail;
+
+	PatientController(PatientService patients, AccessTrail trail) {
 		this.patients = patients;
+		this.trail = trail;
 	}
 
 	@Operation(summary = "Register a patient", description = "409 if the phone number is already registered.")
@@ -56,14 +62,18 @@ class PatientController {
 			description = "A POST, so names and phone numbers don't end up in URLs and access logs.")
 	@PostMapping("/search")
 	PageResponse<PatientResponse> search(@Valid @RequestBody PatientSearchRequest request) {
-		return PageResponse.of(this.patients.search(request.query(), (request.page() != null) ? request.page() : 0,
-				(request.size() != null) ? request.size() : 20), PatientResponse::from);
+		Page<Patient> found = this.patients.search(request.query(), (request.page() != null) ? request.page() : 0,
+				(request.size() != null) ? request.size() : 20);
+		this.trail.viewed(found.stream().map(patient -> AccessedRecord.patient(patient.getId())).toList());
+		return PageResponse.of(found, PatientResponse::from);
 	}
 
 	@Operation(summary = "Get a patient")
 	@GetMapping("/{id}")
 	PatientResponse get(@PathVariable UUID id) {
-		return PatientResponse.from(this.patients.get(id));
+		Patient patient = this.patients.get(id);
+		this.trail.viewed(AccessedRecord.patient(id));
+		return PatientResponse.from(patient);
 	}
 
 	@Operation(summary = "Update a patient")

@@ -63,7 +63,7 @@ you set none, find the generated one with
    The booking is now on the day board. Start another conversation with `I have severe chest pain` to see it handed to a person.
 3. **`doctor@demo.test`**: Dr. Rao sees only her own appointments and hours.
 4. **`admin@demo.test`**: Add time off for a doctor and watch the free times disappear. Invite a colleague: the message with
-   the link is printed in the backend's log.
+   the link is printed in the backend's log. **Access log** shows who viewed or changed patient data.
 5. **`platform@demo.test`**: Add a second hospital. Its admin sees nothing of the first one.
 
 **As a patient:** open <http://localhost:3000/patient/demo>, choose a language and enter an Indian mobile number. The code

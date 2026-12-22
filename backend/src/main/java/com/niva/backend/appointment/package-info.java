@@ -9,7 +9,7 @@
  * notifications.
  */
 @ApplicationModule(displayName = "Appointment Management",
-		allowedDependencies = { "shared", "hospital", "department", "doctor", "patient" })
+		allowedDependencies = { "shared", "audit", "hospital", "department", "doctor", "patient" })
 package com.niva.backend.appointment;
 
 import org.springframework.modulith.ApplicationModule;

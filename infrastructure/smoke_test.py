@@ -158,6 +158,13 @@ def main():
     api("POST", f"/appointments/{first['id']}/reschedule", {"startAt": slots[1]["startAt"]}, reception)
     api("POST", f"/appointments/{first['id']}/cancel", {"reason": "Smoke test"}, reception)
     check("an appointment can be moved and cancelled", True)
+    log = api("GET", f"/access-log?patientId={patient['id']}", token=admin)["items"]
+    check(
+        "the admin sees who changed the patient's data",
+        [e["action"] for e in log] == ["CANCELLED", "MOVED", "BOOKED", "CREATED"] and all(e["actorName"] for e in log),
+        log,
+    )
+    api("GET", "/access-log", token=reception, expect=403)
 
     # By chat: browser -> backend -> AI service -> tool API of the backend
     chat = api("POST", "/receptionist/sessions", {"language": "ENGLISH"}, reception, 201)

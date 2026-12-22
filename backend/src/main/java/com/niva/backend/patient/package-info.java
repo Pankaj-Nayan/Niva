@@ -5,7 +5,7 @@
  * Owns: {@code patients} (tenant-owned). Contains personal and health data: apply data
  * minimisation, and never log patient fields.
  */
-@ApplicationModule(displayName = "Patient Management", allowedDependencies = "shared")
+@ApplicationModule(displayName = "Patient Management", allowedDependencies = { "shared", "audit" })
 package com.niva.backend.patient;
 
 import org.springframework.modulith.ApplicationModule;

@@ -22,6 +22,56 @@
         "required" : [ "displayName", "password", "token" ],
         "type" : "object"
       },
+      "AccessEntryResponse" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "VIEWED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED" ],
+            "type" : "string"
+          },
+          "actorId" : {
+            "description" : "Account of staff; conversation of a patient or the AI receptionist",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "actorName" : {
+            "description" : "Only for staff",
+            "type" : "string"
+          },
+          "actorType" : {
+            "enum" : [ "STAFF", "PATIENT", "AI_RECEPTIONIST", "SYSTEM" ],
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "correlationId" : {
+            "description" : "Finds the request in the application's logs",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "recordId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recordType" : {
+            "enum" : [ "PATIENT", "APPOINTMENT", "CONVERSATION" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "actorId", "actorName", "actorType", "at", "correlationId", "id", "patientId", "patientName", "recordId", "recordType" ],
+        "type" : "object"
+      },
       "AppointmentResponse" : {
         "properties" : {
           "cancelReason" : {
@@ -1194,6 +1244,34 @@
         "required" : [ "password", "token" ],
         "type" : "object"
       },
+      "PageResponseAccessEntryResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccessEntryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
       "PageResponseAuditResponse" : {
         "properties" : {
           "items" : {
@@ -1921,6 +1999,92 @@
         "security" : [ ],
         "summary" : "Public JWT signing keys (JWKS)",
         "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/access-log" : {
+      "get" : {
+        "description" : "Newest first. Without dates, the last 30 days. Viewing the same record repeatedly appears once per person and hour.",
+        "operationId" : "search_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "patientId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Account of a staff member, or a conversation",
+          "in" : "query",
+          "name" : "actorId",
+          "required" : false,
+          "schema" : {
+            "description" : "Account of a staff member, or a conversation",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "VIEWED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Exclusive",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "description" : "Exclusive",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAccessEntryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Search the access log",
+        "tags" : [ "Access log" ]
       }
     },
     "/api/v1/ai-tools/appointments" : {
@@ -5028,6 +5192,9 @@
   }, {
     "description" : "Tokens of today's patients. Doctors see and call only their own. A token is done when its appointment is completed.",
     "name" : "Queue"
+  }, {
+    "description" : "Who viewed or changed patient data of the hospital. Entries can't be changed.",
+    "name" : "Access log"
   }, {
     "description" : "All staff can read; hospital admins manage.",
     "name" : "Departments"

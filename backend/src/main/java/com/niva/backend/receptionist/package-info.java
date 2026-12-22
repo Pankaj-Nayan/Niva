@@ -15,8 +15,8 @@
  * writes other modules' data directly. It goes through their APIs, so all business rules apply.
  */
 @ApplicationModule(displayName = "AI Receptionist",
-		allowedDependencies = { "shared", "hospital", "department", "doctor", "patient", "appointment", "knowledge",
-				"notification" })
+		allowedDependencies = { "shared", "audit", "hospital", "department", "doctor", "patient", "appointment",
+				"knowledge", "notification" })
 package com.niva.backend.receptionist;
 
 import org.springframework.modulith.ApplicationModule;

@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
 import com.niva.backend.receptionist.domain.MessageAuthor;
@@ -28,6 +30,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -52,8 +55,11 @@ class ReceptionistController {
 
 	private final ReceptionistChat chat;
 
-	ReceptionistController(ReceptionistChat chat) {
+	private final AccessTrail trail;
+
+	ReceptionistController(ReceptionistChat chat, AccessTrail trail) {
 		this.chat = chat;
+		this.trail = trail;
 	}
 
 	@Operation(summary = "Start a conversation", description = "409 if switched off for the hospital.")
@@ -76,23 +82,31 @@ class ReceptionistController {
 	PageResponse<SessionResponse> list(@RequestParam(required = false) SessionStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return PageResponse.of(
-				this.chat.list(status, PageRequest.of(page, size, Sort.by("lastActivityAt", "id").descending())),
-				SessionResponse::from);
+		Page<ReceptionistSession> found = this.chat.list(status,
+				PageRequest.of(page, size, Sort.by("lastActivityAt", "id").descending()));
+		this.trail.viewed(found.stream()
+			.filter(session -> session.getVerifiedPhone() != null) // the others show nothing about a patient here
+			.map(session -> AccessedRecord.conversation(session.getId()))
+			.toList());
+		return PageResponse.of(found, SessionResponse::from);
 	}
 
 	@Operation(summary = "Get a conversation with its transcript",
 			description = "The transcript is empty once the retention period is over.")
 	@GetMapping("/sessions/{id}")
 	SessionDetailsResponse get(@PathVariable UUID id) {
-		return new SessionDetailsResponse(SessionResponse.from(this.chat.get(id)),
+		ReceptionistSession session = this.chat.get(id);
+		this.trail.viewed(AccessedRecord.conversation(id));
+		return new SessionDetailsResponse(SessionResponse.from(session),
 				this.chat.transcript(id).stream().map(MessageResponse::from).toList());
 	}
 
 	@Operation(summary = "End a conversation", description = "Also marks a handed-over conversation as dealt with.")
 	@PostMapping("/sessions/{id}/end")
 	SessionResponse end(@PathVariable UUID id) {
-		return SessionResponse.from(this.chat.end(id));
+		ReceptionistSession session = this.chat.end(id);
+		this.trail.viewed(AccessedRecord.conversation(id));
+		return SessionResponse.from(session);
 	}
 
 	@Operation(summary = "Get the hospital's AI receptionist settings")

@@ -18,6 +18,7 @@ top to bottom direction
 System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
     Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.AccessTrail, "Access Trail", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "Department Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
@@ -25,9 +26,11 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
 
 }
 
+Rel(NivaBackendApplication.NivaBackendApplication.AccessTrail, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.HospitalManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "listens to", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.AccessTrail, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")

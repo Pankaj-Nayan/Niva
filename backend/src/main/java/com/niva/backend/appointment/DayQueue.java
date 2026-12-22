@@ -14,6 +14,9 @@ import com.niva.backend.appointment.domain.Appointment;
 import com.niva.backend.appointment.domain.AppointmentRepository;
 import com.niva.backend.appointment.domain.QueueToken;
 import com.niva.backend.appointment.domain.QueueTokenRepository;
+import com.niva.backend.audit.AccessAction;
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.shared.web.ConflictException;
@@ -41,14 +44,17 @@ public class DayQueue {
 
 	private final HospitalDirectory hospitals;
 
+	private final AccessTrail trail;
+
 	private final Clock clock;
 
 	DayQueue(AppointmentRepository appointments, QueueTokenRepository tokens, DoctorDirectory doctors,
-			HospitalDirectory hospitals, Clock clock) {
+			HospitalDirectory hospitals, AccessTrail trail, Clock clock) {
 		this.appointments = appointments;
 		this.tokens = tokens;
 		this.doctors = doctors;
 		this.hospitals = hospitals;
+		this.trail = trail;
 		this.clock = clock;
 	}
 
@@ -111,6 +117,7 @@ public class DayQueue {
 			.orElseThrow(() -> new ConflictException("The appointment is not today"));
 		QueueToken token = this.tokens.findByAppointmentId(appointmentId).orElseThrow();
 		token.call(userId, this.clock.instant());
+		this.trail.changed(AccessAction.CALLED, AccessedRecord.appointment(appointmentId, appointment.getPatientId()));
 		return new QueueTicket(appointmentId, ticket.doctorId(), ticket.number(), QueueStatus.CALLED, 0,
 				token.getCalledAt());
 	}

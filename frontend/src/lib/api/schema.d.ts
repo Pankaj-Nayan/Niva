@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the access log
+         * @description Newest first. Without dates, the last 30 days. Viewing the same record repeatedly appears once per person and hour.
+         */
+        get: operations["search_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-tools/appointments": {
         parameters: {
             query?: never;
@@ -1577,6 +1597,32 @@ export interface components {
             password: string;
             token: string;
         };
+        AccessEntryResponse: {
+            /** @enum {string} */
+            action: "VIEWED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED";
+            /**
+             * Format: uuid
+             * @description Account of staff; conversation of a patient or the AI receptionist
+             */
+            actorId: string;
+            /** @description Only for staff */
+            actorName: string;
+            /** @enum {string} */
+            actorType: "STAFF" | "PATIENT" | "AI_RECEPTIONIST" | "SYSTEM";
+            /** Format: date-time */
+            at: string;
+            /** @description Finds the request in the application's logs */
+            correlationId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patientId: string;
+            patientName: string;
+            /** Format: uuid */
+            recordId: string;
+            /** @enum {string} */
+            recordType: "PATIENT" | "APPOINTMENT" | "CONVERSATION";
+        };
         AppointmentResponse: {
             cancelReason: string;
             /** Format: uuid */
@@ -2063,6 +2109,17 @@ export interface components {
             /** @description The part after token= in the e-mailed link */
             token: string;
         };
+        PageResponseAccessEntryResponse: {
+            items: components["schemas"]["AccessEntryResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PageResponseAuditResponse: {
             items: components["schemas"]["AuditResponse"][];
             /** Format: int32 */
@@ -2387,6 +2444,36 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                /** @description Account of a staff member, or a conversation */
+                actorId?: string;
+                action?: "VIEWED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED";
+                from?: string;
+                /** @description Exclusive */
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseAccessEntryResponse"];
                 };
             };
         };

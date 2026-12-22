@@ -17,6 +17,7 @@ export class FakeBackend {
   appointments: Appointment[] = [];
   private readonly called = new Set<string>();
   slotTaken = false;
+  accessLog: Record<string, unknown>[] = [];
   bookings: Record<string, string>[] = [];
   chat: string[] = [];
   callbacks: Record<string, string | null>[] = [];
@@ -183,6 +184,11 @@ export class FakeBackend {
       const found = this.appointments.find((a) => a.id === change[1]);
       if (found) found.status = change[2] === "cancel" ? "CANCELLED" : "COMPLETED";
       return [200, found];
+    }
+    if (call === "GET /access-log") {
+      const matches = (name: string, key: string) => (e: Record<string, unknown>) => !url.searchParams.get(name) || e[key] === url.searchParams.get(name);
+      const items = this.accessLog.filter(matches("patientId", "patientId")).filter(matches("actorId", "actorId")).filter(matches("action", "action"));
+      return [200, { items, page: 0, size: 50, totalItems: items.length, totalPages: 1 }];
     }
     if (call === "GET /information") return [200, this.documents];
     if (call === "POST /information") {

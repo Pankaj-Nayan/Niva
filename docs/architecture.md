@@ -63,14 +63,15 @@ them on every build.
 | Module (package) | Responsibility | Owns (tables) | May depend on | Status |
 |---|---|---|---|---|
 | `shared` (open) | Cross-cutting infrastructure: security, tenancy, error handling, config | none | none | Implemented |
-| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites`, `identity_password_resets`, `identity_mfa`, `identity_mfa_recovery_codes` | shared, hospital, department | Implemented |
+| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites`, `identity_password_resets`, `identity_mfa`, `identity_mfa_recovery_codes` | shared, audit, hospital, department | Implemented |
 | `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Implemented |
 | `department` | Clinical departments of a hospital | `departments` | shared | Implemented |
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
-| `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
+| `patient` | Patient records (contacts, demographics) | `patients` | shared, audit | Implemented |
+| `audit` | Who viewed or changed patient data. Other modules report to it | `access_log` | shared | Implemented |
 | `knowledge` | Texts a hospital has approved for patients (timings, visiting rules, fees) | `knowledge_documents` | shared | Implemented |
-| `appointment` | Booking lifecycle; authority for availability and double-booking; queue of the day | `appointments`, `queue_tokens` | shared, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
+| `appointment` | Booking lifecycle; authority for availability and double-booking; queue of the day | `appointments`, `queue_tokens` | shared, audit, hospital, department, doctor, patient | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -78,10 +79,11 @@ them on every build.
 
 ```mermaid
 flowchart BT
-    identity --> hospital & department
+    identity --> hospital & department & audit
     hospital --> shared
     department --> shared
-    patient --> shared
+    audit --> shared
+    patient --> audit
     knowledge --> shared
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
@@ -152,6 +154,7 @@ erDiagram
 | `receptionist_messages` | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
 | `receptionist_settings` | `hospital_id` (unique), `enabled`, `widget_enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
 | `ai_audit_log` | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
+| `access_log` | `hospital_id`, `actor_type`, `actor_id`, `action`, `record_type`, `record_id`, `patient_id`, `correlation_id`, `created_at` | Append-only, ids only. See below |
 | `notifications` | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
 **Cross-tenant integrity at database level.** Tenant tables reference each other with
@@ -170,6 +173,11 @@ that nothing overlaps, then writes. `UNIQUE (doctor_id, active_start)` is the sa
 `active_start` is null for cancelled rows, which frees the slot. An `Idempotency-Key` returns the
 first booking when a request is repeated. `BOOKED` can become `CANCELLED`, or after the start time
 `COMPLETED` or `NO_SHOW`; those three are final.
+
+**Access trail.** Every view and change of a patient record or an appointment, and every view of an AI conversation, is
+recorded in `access_log` with the actor from the verified token. Changes are recorded in their own transaction, so neither
+exists without the other. Views are recorded before the data is returned; repeated ones count once per person, record and
+hour. Hospital admins search it at `/api/v1/access-log`. Entries hold ids, no names, and are deleted after a year.
 
 **Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
 migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).
@@ -453,7 +461,7 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
 - Actuator: `health` (liveness and readiness; readiness includes DB and Redis) and `info` (build
   info). Details are hidden.
 - Scheduled jobs must be idempotent, since every instance runs them. Current jobs: purging expired
-  tokens, transcripts and old notifications, sending notifications and reminders.
+  tokens, transcripts, old notifications and old access log entries, sending notifications and reminders.
 
 ## 13. Known gaps and next steps
 

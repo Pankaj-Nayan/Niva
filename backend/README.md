@@ -30,6 +30,7 @@ com.niva.backend
 ├── notification/    outbox, templates, senders                      (implemented)
 ├── department/      departments                                     (implemented)
 ├── doctor/          profiles, working hours, slots                  (implemented)
+├── audit/           who viewed or changed patient data               (implemented)
 ├── patient/         patient records                                 (implemented)
 ├── appointment/     booking lifecycle, reminders                    (implemented)
 ├── receptionist/    AI chat, tool API, audit                         (implemented)
@@ -74,6 +75,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_DEMO_PASSWORD` | random, printed in the log | Password of the demo accounts (`demo` profile only) |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
+| `NIVA_AUDIT_RETENTION` | `365d` | How long the log of who viewed or changed patient data is kept |
 | `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://localhost:8000` | The AI receptionist service |
 | `NIVA_AI_TOOL_CALLS_PER_MINUTE` | `120` | Limit for AI tool calls per hospital |
@@ -147,4 +149,5 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET | `/api/v1/receptionist/sessions`, `/{id}` | HOSPITAL_ADMIN, RECEPTIONIST |
 | GET, PUT | `/api/v1/receptionist/settings` | HOSPITAL_ADMIN, RECEPTIONIST (read only) |
 | GET | `/api/v1/receptionist/audit` | HOSPITAL_ADMIN |
+| GET | `/api/v1/access-log?patientId=&actorId=&action=&from=&to=` | HOSPITAL_ADMIN |
 | * | `/internal/**` | Closed |
