@@ -1,0 +1,17 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.shared`
+|Spring components
+|_Configuration properties_
+
+* `c.n.b.s.security.JwtProperties`
+* `c.n.b.s.security.NivaSecurityProperties`
+
+_Others_
+
+* `c.n.b.s.ratelimit.RateLimiter`
+* `c.n.b.s.security.JwtConfig`
+* `c.n.b.s.web.CorrelationIdFilter`
+* `c.n.b.s.web.ProblemResponses`
+|===

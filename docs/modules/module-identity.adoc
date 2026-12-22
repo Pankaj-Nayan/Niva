@@ -1,0 +1,17 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.identity`
+|Spring components
+|_Services_
+
+* `c.n.b.i.StaffDirectory`
+* `c.n.b.i.InviteTokens` (via `c.n.b.i.application.InviteService`)
+|Bean references
+|* `c.n.b.s.security.JwtProperties` (in Shared)
+* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.d.DepartmentDirectory` (in Department Management)
+* `c.n.b.s.ratelimit.RateLimiter` (in Shared)
+|Events listened to
+|* `c.n.b.h.HospitalOnboarded` 
+|===

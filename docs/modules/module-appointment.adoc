@@ -1,0 +1,15 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.appointment`
+|Spring components
+|_Services_
+
+* `c.n.b.a.Appointments`
+|Bean references
+|* `c.n.b.d.DoctorDirectory` (in Doctor Management)
+* `c.n.b.d.DoctorAvailability` (in Doctor Management)
+* `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.d.DepartmentDirectory` (in Department Management)
+|===

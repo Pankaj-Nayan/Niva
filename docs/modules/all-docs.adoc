@@ -1,0 +1,43 @@
+== NivaBackendApplication
+plantuml::components.puml[,,format=svg]
+
+== Shared
+plantuml::module-shared.puml[,,format=svg]
+include::module-shared.adoc[]
+
+== Demo Data
+plantuml::module-demo.puml[,,format=svg]
+include::module-demo.adoc[]
+
+== Department Management
+plantuml::module-department.puml[,,format=svg]
+include::module-department.adoc[]
+
+== Hospital Management
+plantuml::module-hospital.puml[,,format=svg]
+include::module-hospital.adoc[]
+
+== Patient Management
+plantuml::module-patient.puml[,,format=svg]
+include::module-patient.adoc[]
+
+== Identity and Access Management
+plantuml::module-identity.puml[,,format=svg]
+include::module-identity.adoc[]
+
+== Doctor Management
+plantuml::module-doctor.puml[,,format=svg]
+include::module-doctor.adoc[]
+
+== Appointment Management
+plantuml::module-appointment.puml[,,format=svg]
+include::module-appointment.adoc[]
+
+== Notifications
+plantuml::module-notification.puml[,,format=svg]
+include::module-notification.adoc[]
+
+== AI Receptionist
+plantuml::module-receptionist.puml[,,format=svg]
+include::module-receptionist.adoc[]
+

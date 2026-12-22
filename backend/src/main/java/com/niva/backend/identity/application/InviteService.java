@@ -163,17 +163,23 @@ public class InviteService implements InviteTokens {
 		}
 		String tokenHash = RefreshTokenService.hash(rawToken);
 		Invite found = TenantContext.callAs(TenantScope.platformWide(), () -> this.invites.findByTokenHash(tokenHash))
-			.orElseThrow(InvalidInviteException::new);
+			.orElseThrow(() -> {
+				log.info("Invite refused: unknown or replaced token");
+				return new InvalidInviteException();
+			});
 		return TenantContext.callAs(TenantScope.hospital(found.getHospitalId()),
 				() -> this.transactions.execute(status -> accept(found.getId(), tokenHash, displayName, password)));
 	}
 
 	private User accept(UUID inviteId, String tokenHash, String displayName, String password) {
 		Instant now = this.clock.instant();
-		Invite invite = this.invites.findByIdForUpdate(inviteId)
-			.filter(candidate -> candidate.getTokenHash().equals(tokenHash))
-			.filter(candidate -> candidate.status(now) == InviteStatus.PENDING)
-			.orElseThrow(InvalidInviteException::new);
+		Invite invite = this.invites.findByIdForUpdate(inviteId).orElseThrow(InvalidInviteException::new);
+		boolean currentToken = invite.getTokenHash().equals(tokenHash);
+		if (!currentToken || invite.status(now) != InviteStatus.PENDING) {
+			log.info("Invite {} refused: status {}, token {}", inviteId, invite.status(now),
+					currentToken ? "current" : "replaced");
+			throw new InvalidInviteException();
+		}
 		requireActive(invite.getHospitalId());
 		User user = this.accounts.createAccount(invite.getEmail(), password, displayName, invite.getRole(),
 				invite.getHospitalId());

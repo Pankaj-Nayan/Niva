@@ -1,0 +1,14 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.receptionist`
+|Bean references
+|* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.s.ratelimit.RateLimiter` (in Shared)
+* `c.n.b.d.DepartmentDirectory` (in Department Management)
+* `c.n.b.d.DoctorDirectory` (in Doctor Management)
+* `c.n.b.d.DoctorAvailability` (in Doctor Management)
+* `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.a.Appointments` (in Appointment Management)
+* `c.n.b.s.security.JwtProperties` (in Shared)
+|===

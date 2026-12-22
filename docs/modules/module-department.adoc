@@ -1,0 +1,9 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.department`
+|Spring components
+|_Services_
+
+* `c.n.b.d.DepartmentDirectory`
+|===

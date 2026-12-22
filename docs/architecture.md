@@ -1,6 +1,6 @@
 # Niva architecture
 
-Status: living document, Phase 1 (architecture and backend foundation). Last updated 2026-12-21.
+Status: living document, describes what is built. Last updated 2026-12-22.
 The decisions behind this design are recorded as [ADRs](adr/README.md).
 
 Niva is a **multi-tenant hospital platform**. Each hospital (tenant) manages its departments,
@@ -12,15 +12,15 @@ appointments on the hospital's behalf.
 ```mermaid
 flowchart LR
     staff["Hospital staff<br/>(browser)"] --> fe["Next.js frontend"]
-    patient["Patient<br/>(phone / chat)"] --> chan["Channel provider<br/>(telephony / messaging)"]
-    chan --> ai["AI services<br/>Python FastAPI<br/>(AI receptionist)"]
-    fe -->|"REST /api/v1<br/>user JWT"| be["Backend<br/>Spring Boot modular monolith"]
+    ai["AI services<br/>Python FastAPI<br/>(AI receptionist)"] --> llm["LLM provider"]
+    ai --> redis
+    staff -->|"REST /api/v1<br/>user JWT"| be["Backend<br/>Spring Boot modular monolith"]
     ai -->|"REST /api/v1/ai-tools<br/>service JWT"| be
     be -.->|"REST, backend JWT"| ai
     ai -.->|"JWKS"| be
     be --> mysql[("MySQL 8.4")]
     be --> redis[("Redis 7.4")]
-    be --> notif["Notification providers<br/>(SMS / e-mail / WhatsApp)"]
+    be --> notif["Notification providers<br/>(e-mail; SMS prepared)"]
 ```
 
 | Component | Responsibility | Tech |
@@ -29,7 +29,7 @@ flowchart LR
 | Backend | **System of record.** Tenants, users, departments, doctors, patients, appointments; all business rules; public and internal REST APIs | Java 25, Spring Boot 4.2, Spring Modulith 2.2 |
 | AI services | Conversation handling, language understanding, LLM calls. Each service deploys independently | Python, FastAPI |
 | MySQL | All persistent business data, owned by the backend | MySQL 8.4, Flyway |
-| Redis | Ephemeral data: login throttling, later caching and rate limits | Redis 7.4 |
+| Redis | Ephemeral data: throttling and rate limits, running AI conversations | Redis 7.4 |
 
 Principles:
 
@@ -49,8 +49,8 @@ Niva/
 ├── backend/          Spring Boot modular monolith
 ├── ai-services/      FastAPI services, one sub-directory each (first: AI receptionist)
 ├── frontend/         Next.js app
-├── infrastructure/   docker-compose for local development (deployment config later)
-├── docs/             this document + ADRs
+├── infrastructure/   docker-compose for development and demos, smoke test
+├── docs/             this document, ADRs, deployment, API and module docs
 └── .github/          CI workflows
 ```
 
@@ -71,10 +71,9 @@ them on every build.
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
 | `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
+| `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
-"Declared" means the module, its responsibility and its dependency rules are in place. Its
-entities, endpoints and migrations are built together with its feature, from the specified
-requirements. The planned schema is in §4.
+[Diagrams and descriptions](modules/all-docs.adoc) of each module are generated from the code.
 
 ```mermaid
 flowchart BT
@@ -136,26 +135,23 @@ erDiagram
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `hospitals` ✅ | `code` (unique), `name`, `status` (ACTIVE/SUSPENDED), `time_zone` | Tenant root; not tenant-filtered |
-| `identity_users` ✅ | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
-| `identity_refresh_tokens` ✅ | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
-| `identity_invites` ✅ | `hospital_id`, `email`, `role`, `department_id`, `token_hash` (unique), `expires_at`, `accepted_at`, `revoked_at`, `invited_by` | Single use. The raw token is generated at delivery and never stored |
-| `departments` ✅ | `hospital_id`, `name` (unique per hospital), `description`, `active` | |
-| `doctors` ✅ | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
-| `doctor_availability_rules` ✅ | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
-| `doctor_schedule_exceptions` ✅ | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
-| `patients` ✅ | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
-| `appointments` ✅ | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
-| `receptionist_sessions` ✅ | `hospital_id`, `started_by`, `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
-| `receptionist_messages` ✅ | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
-| `receptionist_settings` ✅ | `hospital_id` (unique), `enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
-| `ai_audit_log` ✅ | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
-| `notifications` ✅ | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
+| `hospitals` | `code` (unique), `name`, `status` (ACTIVE/SUSPENDED), `time_zone` | Tenant root; not tenant-filtered |
+| `identity_users` | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
+| `identity_refresh_tokens` | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
+| `identity_invites` | `hospital_id`, `email`, `role`, `department_id`, `token_hash` (unique), `expires_at`, `accepted_at`, `revoked_at`, `invited_by` | Single use. The raw token is generated at delivery and never stored |
+| `departments` | `hospital_id`, `name` (unique per hospital), `description`, `active` | |
+| `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
+| `doctor_availability_rules` | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
+| `doctor_schedule_exceptions` | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
+| `patients` | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
+| `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
+| `receptionist_sessions` | `hospital_id`, `started_by`, `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
+| `receptionist_messages` | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
+| `receptionist_settings` | `hospital_id` (unique), `enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
+| `ai_audit_log` | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
+| `notifications` | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
-✅ = implemented in Phase 1. The others are the planned design. Columns are finalised when each
-feature is specified.
-
-**Cross-tenant integrity at database level.** Planned tenant tables reference each other with
+**Cross-tenant integrity at database level.** Tenant tables reference each other with
 *composite* foreign keys that include the tenant, for example
 `appointments (hospital_id, doctor_id) → doctors (hospital_id, id)`, backed by a unique key on
 `(hospital_id, id)`. An appointment can then never point at another hospital's doctor, even
@@ -390,7 +386,8 @@ Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
 | *(base)* `application.yml` | Shared, production-safe defaults | No secrets. `NIVA_*` env vars. Readiness checks DB and Redis |
 | `dev` (default) | Local development | Docker Compose ports, throwaway JWT key, Swagger, non-`Secure` cookie |
 | `test` | Automated tests | Testcontainers, test-only migrations, scheduling off |
-| `prod` | Deployed environments | Structured JSON logs (ECS), forwarded-header strategy via env |
+| `demo` (with `dev`) | Trying it out | Sample hospital with an account per role |
+| `prod` | Deployed environments | Required settings without defaults, `ProductionGuard`, JSON logs (ECS). See [deployment](deployment.md) |
 
 The full variable list is in [`backend/README.md`](../backend/README.md#configuration).
 
@@ -401,25 +398,23 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
   - **`ModularityTests`:** module boundaries and the expected module list.
   - **`@IntegrationTest` suites:** real MySQL and Redis via Testcontainers. They are skipped
     locally without Docker and always run on CI.
-- CI: GitHub Actions runs `./mvnw verify` on every change under `backend/`.
+  - **AI service:** pytest with a simulated backend and simulated provider HTTP.
+  - **Frontend:** Vitest, and Playwright against a simulated backend with the real refresh token rules.
+  - **Smoke test** (`infrastructure/smoke_test.py`): all real services together, in Docker Compose.
+- CI: GitHub Actions runs each service's checks when it changes, and the smoke test on every push.
 - Actuator: `health` (liveness and readiness; readiness includes DB and Redis) and `info` (build
   info). Details are hidden.
-- Scheduled jobs must be idempotent, since every instance runs them. Current job: nightly purge
-  of expired refresh tokens.
+- Scheduled jobs must be idempotent, since every instance runs them. Current jobs: purging expired
+  tokens, transcripts and old notifications, sending notifications and reminders.
 
-## 13. Roadmap and open items
+## 13. Known gaps and next steps
 
-Phase 1 (this document plus the foundation) is complete. Next, each item needs its product
-requirements first:
-
-1. Hospital onboarding: platform-admin endpoints for hospitals, and creating the first hospital
-   admin.
-2. Staff account management by hospital admins (identity).
-3. Departments, doctors and schedules.
-4. Patients.
-5. Appointments: availability, booking rules, cancellation policy.
-6. Service-to-service authentication and the receptionist tool API, then the `ai-receptionist`
-   FastAPI service.
-7. Notifications: channels and provider.
-8. Frontend scaffold and staff UI.
-9. Deployment target, production secrets and observability.
+- **Channels for patients.** The AI receptionist is used by staff. Telephony, WhatsApp or a public widget need a way to
+  verify callers, and protection against abuse.
+- **SMS.** The outbox records SMS as `SKIPPED` until a provider is connected. Message templates are in English only.
+- **Families.** A phone number belongs to one patient per hospital, so relatives can't share one.
+- **Revocation.** After deactivating a user or suspending a hospital, access tokens already issued work for up to 15 minutes.
+- **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native
+  speakers and clinicians before real use.
+- **Operations.** Hosting, metrics, tracing, alerting and backups are not decided.
+- **Password reset.** There is none; an administrator has to help.

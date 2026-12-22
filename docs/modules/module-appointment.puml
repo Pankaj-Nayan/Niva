@@ -1,0 +1,44 @@
+@startuml
+title <size:24>Appointment Management</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+  Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+    Component(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "Appointment Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "Department Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
+  }
+
+}
+
+Rel(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.HospitalManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.DoctorManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

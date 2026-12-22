@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - run: python3 docs/api/postman.py --check
       - name: Choose a password for this run
         run: echo "NIVA_DEMO_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait --wait-timeout 180

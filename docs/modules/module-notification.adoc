@@ -1,0 +1,16 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.notification`
+|Spring components
+|* `c.n.b.n.NotificationSender` (via `c.n.b.n.application.LogNotificationSender`)
+* `c.n.b.n.NotificationSender` (via `c.n.b.n.application.SmtpNotificationSender`)
+|Bean references
+|* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.d.DoctorDirectory` (in Doctor Management)
+* `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.i.InviteTokens` (in Identity and Access Management)
+|Events listened to
+|* `c.n.b.a.AppointmentEvent` 
+* `c.n.b.i.StaffInvited` 
+|===

@@ -1,0 +1,16 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.doctor`
+|Spring components
+|_Services_
+
+* `c.n.b.d.DoctorAvailability`
+* `c.n.b.d.DoctorDirectory`
+|Bean references
+|* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.d.DepartmentDirectory` (in Department Management)
+* `c.n.b.i.StaffDirectory` (in Identity and Access Management)
+|Events listened to
+|* `c.n.b.i.InviteAccepted` 
+|===
