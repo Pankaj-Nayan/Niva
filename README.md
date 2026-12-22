@@ -1,126 +1,122 @@
-# Niva[ai receptionist]
 
-Niva is a multi-tenant hospital management platform with an AI receptionist. Each hospital manages its departments,
-doctors, patients and appointments. Staff can also let the AI receptionist handle a conversation in English, Hindi or
-Kannada: it finds a doctor and a free time, and books, moves or cancels the appointment after the caller has agreed.
 
-| Role | Can |
-|---|---|
-| Platform admin | Add and suspend hospitals, invite their admins |
-| Hospital admin | Manage staff, departments, doctors and AI settings, and do everything a receptionist can |
-| Receptionist | Register patients, book, move and cancel appointments, use the AI receptionist |
-| Doctor | See their own schedule and close their own appointments |
+\<h1 align="center">Hey, I'm Pankaj Nayan \</h1>
 
-## Architecture
+\<h3 align="center">CSBS Undergraduate | Java Backend Developer | Exploring AI & Cloud Engineering\</h3>
 
-```mermaid
-flowchart LR
-    browser["Browser"] --> web["frontend<br/>Next.js"]
-    browser -->|"user token"| api["backend<br/>Spring Boot"]
-    api -->|"conversation token"| ai["ai-receptionist<br/>FastAPI"]
-    ai -->|"tool API"| api
-    ai --> llm["Claude or an<br/>OpenAI-compatible model"]
-    api --> mysql[("MySQL")]
-    api --> redis[("Redis")]
-    ai --> redis
-```
+\<p align="center">
+&#x20; \<img src="[https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=22&pause=1000&color=58A6FF&center=true&vCenter=true&width=650&lines=Building+Backend+Applications;Exploring+Agentic+AI;Learning+System+Design+%26+Cloud;Turning+Ideas+Into+Working+Software](https://readme-typing-svg.demolab.com?font=Fira+Code\&weight=500\&size=22\&pause=1000\&color=58A6FF\&center=true\&vCenter=true\&width=650\&lines=Building+Backend+Applications;Exploring+Agentic+AI;Learning+System+Design+%26+Cloud;Turning+Ideas+Into+Working+Software)" />
+\</p>
 
-- The **backend** is a modular monolith and the only writer of business data. Module boundaries are checked on every build.
-- **Tenants** share the database. The hospital comes only from the verified token, and every query is filtered by it.
-- The **AI service** has no access to the database. It uses a small tool API with a token that is valid for one
-  conversation and three minutes. The model can only propose a change; the code asks the caller and carries it out.
+\<p align="center">
+&#x20; \<img src="[https://komarev.com/ghpvc/?username=Pankaj-Nayan&style=for-the-badge&color=0e75b6&label=PROFILE+VIEWS](https://komarev.com/ghpvc/?username=Pankaj-Nayan\&style=for-the-badge\&color=0e75b6\&label=PROFILE+VIEWS)" />
+&#x20; \<img src="[https://img.shields.io/github/followers/Pankaj-Nayan?style=for-the-badge&color=blue&label=FOLLOWERS](https://img.shields.io/github/followers/Pankaj-Nayan?style=for-the-badge\&color=blue\&label=FOLLOWERS)" />
+\</p>
 
-More in the [architecture overview](docs/architecture.md) and the [decision records](docs/adr/README.md).
+---
 
-| Directory | Contents |
-|---|---|
-| [`backend/`](backend/README.md) | REST API: Java 25, Spring Boot 4.2, Spring Modulith |
-| [`ai-services/`](ai-services/README.md) | AI receptionist: Python, FastAPI |
-| [`frontend/`](frontend/README.md) | Web app: Next.js, TypeScript, Tailwind CSS |
-| [`infrastructure/`](infrastructure/) | Docker Compose and the smoke test |
-| [`docs/`](docs/) | Architecture, decisions, deployment, API and module documentation |
+## 🛠️ Technical Skills
 
-## Try the demo
+### Languages
 
-Needs only Docker with Compose. No key for a language model is needed: by default a built-in mock answers.
+\<p align="center">
+&#x20; \<img src="[https://skillicons.dev/icons?i=java,python,c,js,html,css](https://skillicons.dev/icons?i=java,python,c,js,html,css)" />
+\</p>
 
-```bash
-cp infrastructure/.env.example infrastructure/.env      # then set NIVA_DEMO_PASSWORD in it
-docker compose -f infrastructure/docker-compose.yml --profile app up -d --build --wait
-```
+### Backend & Frameworks
 
-Open <http://localhost:3000>. The first build takes several minutes. All demo accounts have the password you chose. If
-you set none, find the generated one with
-`docker compose -f infrastructure/docker-compose.yml logs backend | grep "demo hospital"`.
+\<p align="center">
+&#x20; \<img src="[https://skillicons.dev/icons?i=spring,hibernate,fastapi](https://skillicons.dev/icons?i=spring,hibernate,fastapi)" />
+\</p>
 
-1. **`reception@demo.test`**: The day board shows one column per doctor, with free times in green. Go to the next weekday,
-   click a free time, find "Asha", and book. Click the appointment to move or cancel it.
-2. Open **AI receptionist**, start a conversation and type:
-   - `I want to book an appointment with Dr. Meera Rao`
-   - `1 please, my name is Ravi Kumar and my phone is 9123456789`
-   - `Yes`
+### Databases
 
-   The booking is now on the day board. Start another conversation with `I have severe chest pain` to see it handed to a person.
-3. **`doctor@demo.test`**: Dr. Rao sees only her own appointments and hours.
-4. **`admin@demo.test`**: Add time off for a doctor and watch the free times disappear. Invite a colleague: the message with
-   the link is printed in the backend's log. **Access log** shows who viewed or changed patient data.
-5. **`platform@demo.test`**: Add a second hospital. Its admin sees nothing of the first one.
+\<p align="center">   \<img src="[https://skillicons.dev/icons?i=mysql,postgres,mongodb,redis](https://skillicons.dev/icons?i=mysql,postgres,mongodb,redis)" /> \</p>
 
-**As a patient:** open <http://localhost:3000/care/demo>, choose a language and enter an Indian mobile number. The code
-is printed in the backend's log instead of being sent by SMS. Other hospitals switch this on in the settings of the AI
-receptionist. Ask `What are the visiting hours?` to get an answer with its source, and `Is there parking?` to see the
-promise of a call: the question is then listed under **AI receptionist** for staff. Admins change the approved texts under
-**Information**.
+### Tools & Platforms
 
-Under **My appointments**, patients book, move and cancel without the assistant. On the day they see their token and how
-many patients are before them. Staff call patients with **Call next** on the day board.
+\<p align="center">
+&#x20; \<img src="[https://skillicons.dev/icons?i=git,github,postman,docker,idea,vscode,linux,maven](https://skillicons.dev/icons?i=git,github,postman,docker,idea,vscode,linux,maven)" />
+\</p>
 
-With `NIVA_VOICE_ENABLED=true`, patients can also speak and have answers read aloud, as far as their browser supports
-their language. Niva receives only the text.
+### Cloud & Messaging
 
-To use a real model, set `NIVA_AI_LLM_PROVIDER` and the API key in `infrastructure/.env`
-([details](ai-services/ai-receptionist/README.md)). To remove everything, including the data:
-`docker compose -f infrastructure/docker-compose.yml --profile app down -v`.
+\<p align="center">
+&#x20; \<img src="[https://skillicons.dev/icons?i=aws,kafka](https://skillicons.dev/icons?i=aws,kafka)" />
+\</p>
 
-## Develop
+### Currently Exploring
 
-Needs JDK 25, Node.js 22+, Python 3.12+ and Docker. Start MySQL and Redis, then each service in its own terminal:
+\<p align="center">
+&#x20; \<img src="[https://skillicons.dev/icons?i=jenkins,ansible,terraform](https://skillicons.dev/icons?i=jenkins,ansible,terraform)" />
+\</p>
 
-```bash
-docker compose -f infrastructure/docker-compose.yml up -d
+---
 
-cd backend && SPRING_PROFILES_ACTIVE=dev,demo NIVA_DEMO_PASSWORD='<choose one>' ./mvnw spring-boot:run
+## 📊 GitHub Analytics
 
-cd ai-services/ai-receptionist && python -m venv .venv \
-  && .venv/bin/pip install -r requirements-dev.txt \
-  && .venv/bin/uvicorn --factory app.main:create_app --port 8000      # Windows: .venv\Scripts\
+\<p align="center">   \<img src="[https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Fusers%2FPankaj-Nayan&query=%24.public_repos&label=TOTAL%20REPOSITORIES&style=for-the-badge&logo=github&color=blue](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Fusers%2FPankaj-Nayan\&query=%24.public_repos\&label=TOTAL%20REPOSITORIES\&style=for-the-badge\&logo=github\&color=blue)" />   \<img src="[https://img.shields.io/github/followers/Pankaj-Nayan?style=for-the-badge&label=FOLLOWERS&color=blue](https://img.shields.io/github/followers/Pankaj-Nayan?style=for-the-badge\&label=FOLLOWERS\&color=blue)" /> \</p>
 
-cd frontend && npm ci && npm run dev
-```
+\<p align="center">   \<img width="49%" src="[https://github-readme-stats.vercel.app/api?username=Pankaj-Nayan&show_icons=true&theme=tokyonight&hide_border=true](https://github-readme-stats.vercel.app/api?username=Pankaj-Nayan\&show_icons=true\&theme=tokyonight\&hide_border=true)" />   \<img width="49%" src="[https://github-readme-stats.vercel.app/api/top-langs/?username=Pankaj-Nayan&layout=compact&theme=tokyonight&hide_border=true](https://github-readme-stats.vercel.app/api/top-langs/?username=Pankaj-Nayan\&layout=compact\&theme=tokyonight\&hide_border=true)" /> \</p>
 
-Web app: <http://localhost:3000>. API: <http://localhost:8080/api/v1>. Swagger UI (dev only):
-<http://localhost:8080/swagger-ui/index.html>.
+---
 
-Settings are environment variables. The defaults suit local development. All are listed with their meaning in
-[`backend/.env.example`](backend/.env.example), [`ai-services/ai-receptionist/.env.example`](ai-services/ai-receptionist/.env.example),
-[`frontend/.env.example`](frontend/.env.example) and [`infrastructure/.env.example`](infrastructure/.env.example).
+## 🔥 Contribution Streak
 
-## Test
+\<p align="center">   \<img width="75%" src="[https://streak-stats.demolab.com?user=Pankaj-Nayan&theme=tokyonight&hide_border=true](https://streak-stats.demolab.com?user=Pankaj-Nayan\&theme=tokyonight\&hide_border=true)" /> \</p>
 
-| Command | Checks |
-|---|---|
-| `cd backend && ./mvnw verify` | Rules, module boundaries, API and tenant isolation against real MySQL and Redis (needs Docker) |
-| `cd ai-services/ai-receptionist && .venv/bin/python -m pytest` | Conversations, tools, tokens, providers |
-| `cd frontend && npm test` | Session, API client, roles, times |
-| `cd frontend && npm run build && npm run e2e` | The web app in a browser, against a simulated backend |
-| `NIVA_DEMO_PASSWORD=... python infrastructure/smoke_test.py` | All services of the running demo together |
+---
 
-GitHub Actions runs all of them.
+## 📈 Contribution Activity
 
-## Documentation
+\<p align="center">   \<img width="100%" src="[https://github-readme-activity-graph.vercel.app/graph?username=Pankaj-Nayan&theme=tokyo-night&hide_border=true&area=true](https://github-readme-activity-graph.vercel.app/graph?username=Pankaj-Nayan\&theme=tokyo-night\&hide_border=true\&area=true)" /> \</p>
 
-- [Architecture](docs/architecture.md), [decision records](docs/adr/README.md) and [smaller decisions](docs/decisions-log.md)
-- [Deployment](docs/deployment.md)
-- [Security review of the patient pages](docs/security-review-patient-pages.md)
-- [API](docs/api/README.md): OpenAPI and Postman
-- [Backend modules](docs/modules/all-docs.adoc), generated from the code
+---
+
+## 🌟 Contribution Overview
+
+\<p align="center">   \<img width="100%" src="[https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Pankaj-Nayan&theme=tokyonight](https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Pankaj-Nayan\&theme=tokyonight)" /> \</p>
+
+---
+
+## 🚀 Featured Projects
+
+### 🏥 Niva
+
+AI-powered hospital receptionist platform featuring intelligent patient interactions, appointment management, and automated hospital workflows.
+
+[GitHub Repository](https://github.com/zooommzoo/Niva)
+
+### 🛡️ Dwarapala
+
+A zero-trust execution and consent layer for autonomous AI agents, designed around secure human approval of external actions.
+
+### 💸 Splitixy
+
+Expense management and splitting application.
+
+[GitHub Repository](https://github.com/Pankaj-Nayan/SplitixyWeb)
+
+### 💻 UCLxDOR
+
+Software development project.
+
+[GitHub Repository](https://github.com/Pankaj-Nayan/UCLxDOR)
+
+
+
+---
+
+## 🌐 Connect With Me
+
+\<p align="center">   \<a href="[https://github.com/Pankaj-Nayan](https://github.com/Pankaj-Nayan)">     \<img src="[https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white](https://img.shields.io/badge/GitHub-181717?style=for-the-badge\&logo=github\&logoColor=white)" />   \</a>   \<a href="[https://www.linkedin.com/in/pankaj-nayan/](https://www.linkedin.com/in/pankaj-nayan/)">     \<img src="[https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge\&logo=linkedin\&logoColor=white)" />   \</a>   \<a href="[https://instagram.com/pankaj_nayan.\_\_](https://instagram.com/pankaj_nayan.__)">     \<img src="[https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge\&logo=instagram\&logoColor=white)" />   \</a> \</p>
+
+---
+
+\<p align="center">
+&#x20; \<i>Building. Learning. Experimenting. Improving.\</i>
+\</p>
+
+\<p align="center">
+&#x20; ⭐ Thanks for visiting my profile!
+\</p>
