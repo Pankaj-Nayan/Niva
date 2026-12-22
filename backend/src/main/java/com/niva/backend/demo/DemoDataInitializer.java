@@ -109,7 +109,18 @@ class DemoDataInitializer implements ApplicationRunner {
 			insert("receptionist_settings (id, hospital_id, enabled, widget_enabled, language, transcript_retention_days, "
 					+ "updated_at, version)", id(), this.hospital, true, true, "ENGLISH", 30, this.now, 0);
 			user("platform@demo.test", "Platform Admin", Role.PLATFORM_ADMIN, null);
-			user("admin@demo.test", "Kavita Shetty", Role.HOSPITAL_ADMIN, this.hospital);
+			byte[] admin = user("admin@demo.test", "Kavita Shetty", Role.HOSPITAL_ADMIN, this.hospital);
+			information(admin, "Opening hours", "TIMINGS", """
+					Outpatient departments are open every day from 09:00 to 13:00 and from 14:00 to 18:00.
+					The emergency department is open day and night.""");
+			information(admin, "Visiting rules", "VISITING", """
+					Visiting hours are from 16:00 to 18:00 every day.
+					At most two visitors per patient at a time.""");
+			information(admin, "Fees", "FEES", """
+					A consultation costs 500 rupees. The consultation fee is paid at the front desk.
+					A follow-up within 7 days is free of charge.
+					परामर्श शुल्क 500 रुपये है।
+					ಸಮಾಲೋಚನೆ ಶುಲ್ಕ 500 ರೂಪಾಯಿ.""");
 			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);
 			byte[] doctorLogin = user("doctor@demo.test", "Dr. Meera Rao", Role.DOCTOR, this.hospital);
 
@@ -142,6 +153,11 @@ class DemoDataInitializer implements ApplicationRunner {
 					+ "updated_at, version)", id, hospitalId, email, this.passwordHash, name, role.name(), "ACTIVE",
 					this.now, this.now, 0);
 			return id;
+		}
+
+		private void information(byte[] author, String title, String topic, String content) {
+			insert("knowledge_documents (id, hospital_id, title, topic, content, updated_by, created_at, updated_at, "
+					+ "version)", id(), this.hospital, title, topic, content, author, this.now, this.now, 0);
 		}
 
 		private byte[] department(String name, String description) {

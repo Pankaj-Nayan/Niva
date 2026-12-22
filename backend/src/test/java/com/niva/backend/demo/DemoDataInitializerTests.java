@@ -53,6 +53,7 @@ class DemoDataInitializerTests {
 		}
 		TestFixtures.Session reception = login("reception");
 		this.fixtures.get("/api/v1/departments", reception).andExpect(jsonPath("$.length()").value(4));
+		this.fixtures.get("/api/v1/information", reception).andExpect(jsonPath("$.length()").value(3));
 		this.fixtures.get("/api/v1/doctors", reception).andExpect(jsonPath("$.length()").value(4));
 		this.fixtures.post("/api/v1/patients/search", reception, "{\"query\":\"asha\"}")
 			.andExpect(jsonPath("$.items[0].phone").value("+919000000001"));

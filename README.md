@@ -68,7 +68,9 @@ you set none, find the generated one with
 
 **As a patient:** open <http://localhost:3000/patient/demo>, choose a language and enter an Indian mobile number. The code
 is printed in the backend's log instead of being sent by SMS. Other hospitals switch this on in the settings of the AI
-receptionist.
+receptionist. Ask `What are the visiting hours?` to get an answer with its source, and `Is there parking?` to see the
+promise of a call: the question is then listed under **AI receptionist** for staff. Admins change the approved texts under
+**Information**.
 
 To use a real model, set `NIVA_AI_LLM_PROVIDER` and the API key in `infrastructure/.env`
 ([details](ai-services/ai-receptionist/README.md)). To remove everything, including the data:

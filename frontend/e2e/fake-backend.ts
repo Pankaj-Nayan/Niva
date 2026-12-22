@@ -16,6 +16,7 @@ export class FakeBackend {
   reuseDetected = false;
   appointments: Appointment[] = [];
   chat: string[] = [];
+  callbacks: Record<string, string | null>[] = [];
   documents: Record<string, string>[] = [];
   language = "ENGLISH";
   secondStep: "VERIFY" | "SETUP" | undefined;
@@ -141,6 +142,12 @@ export class FakeBackend {
       if (document[1] === "DELETE") this.documents.splice(index, 1);
       if (document[1] === "PUT") Object.assign(this.documents[index] ?? {}, body);
       return document[1] === "DELETE" ? [204, undefined] : [200, this.documents[index]];
+    }
+    if (call === "GET /receptionist/callbacks") return [200, { items: this.callbacks, page: 0, size: 20, totalItems: this.callbacks.length, totalPages: 1 }];
+    const closed = /^POST \/receptionist\/callbacks\/(\w+)\/close$/.exec(call);
+    if (closed) {
+      this.callbacks = this.callbacks.filter((c) => c.id !== closed[1]);
+      return [200, {}];
     }
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];

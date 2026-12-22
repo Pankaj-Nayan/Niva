@@ -7,7 +7,7 @@ import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
 import { Chat, SessionTag } from "@/features/chat";
 import { api, call } from "@/lib/api/client";
-import type { ChatSession, Language, ReceptionistSettings } from "@/lib/api/types";
+import type { Callback, ChatSession, Language, ReceptionistSettings } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/use-session";
 import { useHospital } from "@/lib/queries";
 import { formatMoment } from "@/lib/time";
@@ -28,6 +28,7 @@ export default function AssistantPage() {
       {settings.data && !settings.data.enabled && (
         <p className="mb-5 border-l-4 border-iodine bg-iodine-tint px-4 py-2">The AI receptionist is switched off. {isAdmin ? "Switch it on in the settings." : "A hospital admin can switch it on."}</p>
       )}
+      <Callbacks onOpen={setSelected} />
       <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="max-lg:order-2">
           <Conversations selected={selected} onSelect={setSelected} />
@@ -59,6 +60,61 @@ function Start({ defaultLanguage, onStarted }: { defaultLanguage: Language; onSt
       </Button>
       <ErrorNote error={start.error} />
     </>
+  );
+}
+
+/** Questions no approved document answered. Patients were promised a call. */
+function Callbacks({ onOpen }: { onOpen: (sessionId: string) => void }) {
+  const client = useQueryClient();
+  const zone = useHospital().data?.timeZone;
+  const open = useQuery({
+    queryKey: ["callbacks"],
+    queryFn: () => call<{ items: Callback[]; totalItems: number }>(api.GET("/api/v1/receptionist/callbacks", { params: { query: { status: "OPEN", size: 20 } } })),
+    refetchInterval: 30_000,
+  });
+  const close = useMutation({
+    mutationFn: (id: string) => call(api.POST("/api/v1/receptionist/callbacks/{id}/close", { params: { path: { id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["callbacks"] }),
+  });
+  if (!open.data?.items.length || !zone) {
+    return <ErrorNote error={open.error} retry={() => void open.refetch()} />;
+  }
+  return (
+    <section aria-labelledby="callbacks" className="mb-6">
+      <h2 id="callbacks" className="mb-2">
+        Call back ({open.data.totalItems})
+      </h2>
+      <ErrorNote error={close.error} />
+      <ul className="divide-y divide-rule border-y border-rule bg-sheet">
+        {open.data.items.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 py-3">
+            <div className="min-w-0 grow basis-64">
+              <p lang={LANGUAGES[item.language].tag} className="font-medium break-words">
+                {item.question}
+              </p>
+              <p className="text-sm text-ink-soft">
+                {item.phone ? (
+                  <a href={`tel:${item.phone}`} className="underline">
+                    {item.phone}
+                  </a>
+                ) : (
+                  "Asked in a staff conversation"
+                )}
+                , {LANGUAGES[item.language].label}, {formatMoment(item.createdAt, zone)}
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button look="quiet" aria-label={`Open conversation: ${item.question}`} onClick={() => onOpen(item.sessionId)}>
+                Open conversation
+              </Button>
+              <Button aria-label={`Mark as called: ${item.question}`} busy={close.isPending && close.variables === item.id} onClick={() => close.mutate(item.id)}>
+                Mark as called
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

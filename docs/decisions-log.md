@@ -200,3 +200,15 @@ Review of the account lockout (5 failures per address, 20 per client, 15 minutes
 | Inline styles | Still allowed | React needs them. They can't run code. |
 | Vulnerability scans | Fail on HIGH and CRITICAL with a fix available, on every push and weekly | Findings without a fix can't be acted on. |
 | Package tools | Removed from the runtime images | npm and pip had the only findings, and nothing uses them there. |
+
+## Patient pages, 3: approved answers (2026-12-22)
+
+How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-approved-documents.md).
+
+| Topic | Decision | Why |
+|---|---|---|
+| Uploading | A `.txt` or `.md` file fills in the form; the admin checks and saves it | What patients are told should have been read by a person. PDF text extraction is unreliable for Indic scripts. |
+| Who can read and change | Admins change, the front desk reads | Approval is the admin's job. Staff on the phone need the same answers. |
+| Language of documents | Any; the model translates, and the quote stays as written | One text per fact can't contradict its translations. |
+| Repeated question | One task per question and conversation, at most 5 open | Staff should not be flooded. After that, they take over the conversation. |
+| Source in the transcript | Title and quote are copied | The document may change later; the record shows what the patient was told. |

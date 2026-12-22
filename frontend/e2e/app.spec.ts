@@ -184,3 +184,20 @@ test("the board works on a phone without scrolling the page sideways", async ({ 
   await expect(page.getByRole("group", { name: "Day board" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("staff see the questions to call back about and close them", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  const common = { sessionId: "s1", status: "OPEN", createdAt: new Date().toISOString(), closedAt: null, closedBy: null };
+  backend.callbacks = [
+    { ...common, id: "c1", phone: "+919123456789", language: "KANNADA", question: "ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?" },
+    { ...common, id: "c2", phone: null, language: "ENGLISH", question: "Do you take insurance?" },
+  ];
+  await backend.attach(context);
+  await page.goto("/assistant");
+  const section = page.getByRole("region", { name: "Call back (2)" });
+  await expect(section.getByRole("link", { name: "+919123456789" })).toHaveAttribute("href", "tel:+919123456789");
+  await section.getByRole("button", { name: "Mark as called: ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?" }).click();
+  await expect(page.getByText("ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?")).toBeHidden();
+  await page.getByRole("button", { name: "Mark as called: Do you take insurance?" }).click();
+  await expect(page.getByRole("heading", { name: /Call back/ })).toBeHidden();
+});
