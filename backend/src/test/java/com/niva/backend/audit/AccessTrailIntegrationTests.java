@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.niva.backend.receptionist.application.ReceptionistChat;
@@ -104,8 +105,14 @@ class AccessTrailIntegrationTests {
 
 		assertThat(actions(id)).containsExactlyInAnyOrder("STAFF BOOKED", "STAFF VIEWED", "STAFF VIEWED", "STAFF MOVED",
 				"STAFF CANCELLED");
-		assertThat(this.jdbc.queryForList("select * from access_log where record_id = uuid_to_bin(?)", id).toString())
-			.doesNotContain("secret", "Asha", "98765");
+		List<Map<String, Object>> entries = this.jdbc
+			.queryForList("select * from access_log where record_id = uuid_to_bin(?)", id);
+		// Checked separately: a random id can contain the digits of a phone number.
+		entries.forEach(entry -> UUID.fromString((String) entry.remove("correlation_id")));
+		assertThat(entries).flatExtracting(Map::values)
+			.filteredOn(String.class::isInstance)
+			.isNotEmpty()
+			.allSatisfy(text -> assertThat((String) text).doesNotContain("secret", "Asha", "98765"));
 	}
 
 	@Test
