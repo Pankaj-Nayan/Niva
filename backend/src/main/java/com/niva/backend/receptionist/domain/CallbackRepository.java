@@ -1,6 +1,7 @@
 package com.niva.backend.receptionist.domain;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface CallbackRepository extends JpaRepository<Callback, UUID> {
@@ -17,6 +19,12 @@ public interface CallbackRepository extends JpaRepository<Callback, UUID> {
 	Optional<Callback> findOneById(UUID id);
 
 	List<Callback> findBySessionIdAndStatus(UUID sessionId, CallbackStatus status);
+
+	List<Callback> findBySessionIdOrderByCreatedAt(UUID sessionId);
+
+	@Modifying
+	@Query("delete from Callback c where c.sessionId in :sessionIds")
+	void deleteOf(@Param("sessionIds") Collection<UUID> sessionIds);
 
 	Page<Callback> findByStatus(CallbackStatus status, Pageable pageable);
 

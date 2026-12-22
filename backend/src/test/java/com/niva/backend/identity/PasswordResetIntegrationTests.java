@@ -76,8 +76,8 @@ class PasswordResetIntegrationTests {
 		request(this.user.getEmail()).andExpect(status().isAccepted());
 		String token = deliveredToken(this.user);
 
-		Map<String, Object> outbox = this.jdbc.queryForMap("select n.* from notifications n where n.recipient = ?",
-				this.user.getEmail());
+		Map<String, Object> outbox = this.jdbc.queryForMap("select n.* from notifications n where n.hospital_id = uuid_to_bin(?)",
+				this.hospital.getId().toString());
 		assertThat(outbox).containsEntry("status", "SENT").containsEntry("variables", null);
 		assertThat(resetRows(this.user)).singleElement()
 			.satisfies(row -> assertThat(row.get("token_hash")).asString().hasSize(64).isNotEqualTo(token));

@@ -4,6 +4,9 @@ public enum AccessAction {
 
 	VIEWED,
 
+	/** Everything stored about a patient was handed out. */
+	EXPORTED,
+
 	CREATED,
 
 	CHANGED,
@@ -19,6 +22,8 @@ public enum AccessAction {
 	NO_SHOW,
 
 	/** From the waiting room. */
-	CALLED
+	CALLED,
+
+	ANONYMIZED
 
 }

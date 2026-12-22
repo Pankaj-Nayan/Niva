@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,6 +47,7 @@ public class ReceptionistMessage {
 	private MessageAuthor author;
 
 	@PersonalData
+	@Convert(converter = EncryptedColumns.Content.class)
 	@JdbcTypeCode(SqlTypes.LONGVARCHAR)
 	@Column(nullable = false)
 	private String content;

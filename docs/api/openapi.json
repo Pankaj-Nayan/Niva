@@ -25,7 +25,7 @@
       "AccessEntryResponse" : {
         "properties" : {
           "action" : {
-            "enum" : [ "VIEWED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED" ],
             "type" : "string"
           },
           "actorId" : {
@@ -1450,6 +1450,23 @@
         "required" : [ "awaitingConfirmation", "emergency", "reply", "source", "status" ],
         "type" : "object"
       },
+      "PatientExport" : {
+        "properties" : {
+          "patient" : {
+            "$ref" : "#/components/schemas/PatientResponse"
+          },
+          "records" : {
+            "additionalProperties" : {
+              "items" : { },
+              "type" : "array"
+            },
+            "description" : "Lists by kind: appointments, messages, conversations",
+            "type" : "object"
+          }
+        },
+        "required" : [ "patient", "records" ],
+        "type" : "object"
+      },
       "PatientMessageRequest" : {
         "properties" : {
           "message" : {
@@ -2028,7 +2045,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "VIEWED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED" ],
             "type" : "string"
           }
         }, {
@@ -4210,6 +4227,57 @@
           }
         },
         "summary" : "Update a patient",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/patients/{id}/anonymize" : {
+      "post" : {
+        "description" : "Can't be undone. Past appointments stay, without a name or reason. 409 while there are upcoming appointments. Hospital admins only.",
+        "operationId" : "anonymize",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete a patient's personal data",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/patients/{id}/export" : {
+      "get" : {
+        "description" : "For a patient who asks for their data: the record, appointments, messages and conversations with the AI receptionist. Hospital admins only.",
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientExport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get everything stored about a patient",
         "tags" : [ "Patients" ]
       }
     },

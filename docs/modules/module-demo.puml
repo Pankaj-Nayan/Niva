@@ -23,7 +23,7 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
 
 }
 
-Rel(NivaBackendApplication.NivaBackendApplication.DemoData, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.DemoData, NivaBackendApplication.NivaBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

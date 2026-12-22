@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.niva.backend.patient.application.PatientRecords;
 import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.application.PhoneNumbers;
@@ -36,7 +37,7 @@ public class PatientDirectory {
 	}
 
 	public Optional<PatientInfo> find(UUID id) {
-		return this.patients.findOneById(id).map(PatientDirectory::toInfo);
+		return this.patients.findOneById(id).map(PatientRecords::toInfo);
 	}
 
 	/** Locks the patient until the caller's transaction ends, for limits per patient. */
@@ -48,7 +49,7 @@ public class PatientDirectory {
 	public Map<UUID, PatientInfo> findAll(Collection<UUID> ids) {
 		return this.patients.findAllById(ids)
 			.stream()
-			.map(PatientDirectory::toInfo)
+			.map(PatientRecords::toInfo)
 			.collect(Collectors.toMap(PatientInfo::id, Function.identity()));
 	}
 
@@ -58,7 +59,7 @@ public class PatientDirectory {
 	}
 
 	public Optional<PatientInfo> findByPhone(String phone) {
-		return this.service.findByPhone(phone).map(PatientDirectory::toInfo);
+		return this.service.findByPhone(phone).map(PatientRecords::toInfo);
 	}
 
 	/**
@@ -69,15 +70,10 @@ public class PatientDirectory {
 	public FindOrCreateResult findOrCreate(String fullName, String phone, Language language) {
 		Optional<Patient> existing = this.service.findByPhone(phone);
 		if (existing.isPresent()) {
-			return new FindOrCreateResult(toInfo(existing.get()), false);
+			return new FindOrCreateResult(PatientRecords.toInfo(existing.get()), false);
 		}
 		return new FindOrCreateResult(
-				toInfo(this.service.create(new PatientDetails(fullName, phone, null, null, null, null, language))), true);
-	}
-
-	private static PatientInfo toInfo(Patient patient) {
-		return new PatientInfo(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
-				patient.getLanguage());
+				PatientRecords.toInfo(this.service.create(new PatientDetails(fullName, phone, null, null, null, null, language))), true);
 	}
 
 	public record FindOrCreateResult(PatientInfo patient, boolean created) {

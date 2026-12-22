@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -63,7 +64,8 @@ public class ReceptionistSession {
 	@Column(name = "last_intent", length = 20)
 	private String lastIntent;
 
-	@Column(name = "handoff_reason", length = MAX_REASON_LENGTH)
+	@Convert(converter = EncryptedColumns.HandoffReason.class)
+	@Column(name = "handoff_reason", length = 1200)
 	private String handoffReason;
 
 	@Column(name = "message_count", nullable = false)
@@ -124,6 +126,13 @@ public class ReceptionistSession {
 			this.handoffReason = (reason.length() > MAX_REASON_LENGTH) ? reason.substring(0, MAX_REASON_LENGTH)
 					: reason;
 		}
+	}
+
+	/** Ends the conversation, and with it the caller's access. */
+	public void forgetCaller(Instant now) {
+		end(now);
+		this.verifiedPhone = null;
+		this.handoffReason = null;
 	}
 
 	public void end(Instant now) {

@@ -1,10 +1,14 @@
 package com.niva.backend.patient.web;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.niva.backend.audit.AccessTrail;
 import com.niva.backend.audit.AccessedRecord;
+import com.niva.backend.patient.application.PatientPrivacy;
+import com.niva.backend.patient.application.PatientPrivacy.PatientData;
 import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.domain.Gender;
@@ -25,7 +29,9 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.data.domain.Page;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,10 +50,13 @@ class PatientController {
 
 	private final PatientService patients;
 
+	private final PatientPrivacy privacy;
+
 	private final AccessTrail trail;
 
-	PatientController(PatientService patients, AccessTrail trail) {
+	PatientController(PatientService patients, PatientPrivacy privacy, AccessTrail trail) {
 		this.patients = patients;
+		this.privacy = privacy;
 		this.trail = trail;
 	}
 
@@ -80,6 +89,36 @@ class PatientController {
 	@PutMapping("/{id}")
 	PatientResponse update(@PathVariable UUID id, @Valid @RequestBody PatientRequest request) {
 		return PatientResponse.from(this.patients.update(id, request.details()));
+	}
+
+	@Operation(summary = "Get everything stored about a patient", description = "For a patient who asks for their data: "
+			+ "the record, appointments, messages and conversations with the AI receptionist. Hospital admins only.")
+	@GetMapping("/{id}/export")
+	@PreAuthorize(Access.HOSPITAL_ADMIN)
+	ResponseEntity<PatientExport> export(@PathVariable UUID id) {
+		PatientData data = this.privacy.export(id);
+		return ResponseEntity.ok()
+			.cacheControl(CacheControl.noStore())
+			.body(new PatientExport(PatientResponse.from(data.patient()), data.records()));
+	}
+
+	@Operation(summary = "Delete a patient's personal data", description = "Can't be undone. Past appointments stay, "
+			+ "without a name or reason. 409 while there are upcoming appointments. Hospital admins only.")
+	@PostMapping("/{id}/anonymize")
+	@PreAuthorize(Access.HOSPITAL_ADMIN)
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void anonymize(@PathVariable UUID id) {
+		this.privacy.anonymize(id);
+	}
+
+	record PatientExport(PatientResponse patient,
+			@Schema(description = "Lists by kind: appointments, messages, conversations") Map<String, List<?>> records) {
+
+		@Override
+		public String toString() {
+			return "PatientExport[***]";
+		}
+
 	}
 
 	record PatientRequest(@PersonalData @NotBlank @Size(max = 100) String fullName,

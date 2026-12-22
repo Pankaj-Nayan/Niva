@@ -40,11 +40,13 @@ export function AppointmentDialog({ appointment, zone, canChange, onClose }: Pro
         <Detail name="Doctor">
           {appointment.doctorName}, {appointment.departmentName}
         </Detail>
-        <Detail name="Phone">
-          <a href={`tel:${appointment.patientPhone}`} className="underline underline-offset-4">
-            {appointment.patientPhone}
-          </a>
-        </Detail>
+        {appointment.patientPhone && (
+          <Detail name="Phone">
+            <a href={`tel:${appointment.patientPhone}`} className="underline underline-offset-4">
+              {appointment.patientPhone}
+            </a>
+          </Detail>
+        )}
         {appointment.reason && <Detail name="Reason">{appointment.reason}</Detail>}
         {appointment.cancelReason && <Detail name="Cancelled because">{appointment.cancelReason}</Detail>}
         <Detail name="Booked by">{SOURCES[appointment.source]}</Detail>

@@ -12,6 +12,7 @@ import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
@@ -39,6 +40,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 			+ "and (:status is null or a.status = :status) order by a.startAt, a.id")
 	List<Appointment> search(@Param("from") Instant from, @Param("to") Instant to, @Param("doctorId") UUID doctorId,
 			@Param("patientId") UUID patientId, @Param("status") AppointmentStatus status);
+
+	List<Appointment> findByPatientIdOrderByStartAt(UUID patientId);
+
+	@Modifying
+	@Query("update Appointment a set a.reason = null, a.cancelReason = null where a.patientId = :patientId")
+	void forgetReasons(@Param("patientId") UUID patientId);
 
 	List<Appointment> findByPatientIdAndStatusAndStartAtAfterOrderByStartAt(UUID patientId, AppointmentStatus status,
 			Instant after);

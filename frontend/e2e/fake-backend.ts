@@ -185,6 +185,12 @@ export class FakeBackend {
       if (found) found.status = change[2] === "cancel" ? "CANCELLED" : "COMPLETED";
       return [200, found];
     }
+    if (call === "GET /patients/p1/export") return [200, { patient: this.patients[0], records: { appointments: [] } }];
+    if (call === "POST /patients/p1/anonymize") {
+      if (this.appointments.some((a) => a.status === "BOOKED")) return [409, { detail: "The patient has upcoming appointments. Cancel them first." }];
+      this.patients.length = 0;
+      return [204, undefined];
+    }
     if (call === "GET /access-log") {
       const matches = (name: string, key: string) => (e: Record<string, unknown>) => !url.searchParams.get(name) || e[key] === url.searchParams.get(name);
       const items = this.accessLog.filter(matches("patientId", "patientId")).filter(matches("actorId", "actorId")).filter(matches("action", "action"));

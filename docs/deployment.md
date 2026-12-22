@@ -76,7 +76,12 @@ DELETE FROM identity_mfa WHERE user_id = (SELECT id FROM identity_users WHERE em
 ### Replacing the encryption key
 
 Move the current value of `NIVA_ENCRYPTION_KEY` to `NIVA_ENCRYPTION_PREVIOUS_KEYS` and set a new one. Everything new uses
-the new key. Keep the former one until nothing refers to it.
+the new key. Keep the former one for good: patient details keep it until they are saved again.
+
+### Updating from a version without encrypted patient details
+
+Back up the database and stop every running backend first. The new version encrypts the existing rows when it starts
+(migrations `V20` and `V21`). The old version can't read them ([ADR-0019](adr/0019-encrypted-patient-details.md)).
 
 ## AI receptionist
 

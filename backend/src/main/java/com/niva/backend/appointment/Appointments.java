@@ -96,7 +96,8 @@ public class Appointments {
 				return new BookingResult(toInfo(earlier.get()), true);
 			}
 		}
-		if (this.patients.find(command.patientId()).isEmpty()) {
+		this.patients.lock(command.patientId()); // their data could be about to be deleted
+		if (this.patients.find(command.patientId()).filter(patient -> !patient.anonymized()).isEmpty()) {
 			throw new ResourceNotFoundException("Patient");
 		}
 		Slot slot = requireFreeSlot(doctor.id(), command.startAt(), null);
@@ -169,6 +170,11 @@ public class Appointments {
 			.stream()
 			.map(Appointments::toInfo)
 			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<UUID> idsOf(UUID patientId) {
+		return this.appointments.findByPatientIdOrderByStartAt(patientId).stream().map(Appointment::getId).toList();
 	}
 
 	@Transactional(readOnly = true)

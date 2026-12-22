@@ -23,8 +23,8 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 	Optional<Patient> findByIdForUpdate(@Param("id") UUID id);
 
 	/** Patterns are ready-made {@code LIKE} patterns with {@code !} as escape character. */
-	@Query("select p from Patient p where p.fullName like :name escape '!' "
-			+ "or (:phone is not null and p.phone like :phone escape '!')")
+	@Query("select p from Patient p where p.anonymizedAt is null and (p.fullName like :name escape '!' "
+			+ "or (:phone is not null and p.phone like :phone escape '!'))")
 	Page<Patient> search(@Param("name") String namePattern, @Param("phone") String phonePattern, Pageable pageable);
 
 }

@@ -46,7 +46,9 @@ public class PatientService {
 
 	@Transactional(readOnly = true)
 	public Patient get(UUID id) {
-		return this.patients.findOneById(id).orElseThrow(() -> new ResourceNotFoundException("Patient"));
+		return this.patients.findOneById(id)
+			.filter(patient -> !patient.isAnonymized())
+			.orElseThrow(() -> new ResourceNotFoundException("Patient"));
 	}
 
 	@Transactional(readOnly = true)

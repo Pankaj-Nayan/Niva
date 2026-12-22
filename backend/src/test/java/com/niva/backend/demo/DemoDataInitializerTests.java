@@ -1,7 +1,9 @@
 package com.niva.backend.demo;
 
 import java.time.Clock;
+import java.time.LocalDate;
 
+import com.niva.backend.shared.crypto.Encryption;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.TestFixtures;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,9 @@ class DemoDataInitializerTests {
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
+	private Encryption encryption;
+
+	@Autowired
 	private Clock clock;
 
 	@Autowired
@@ -61,6 +66,9 @@ class DemoDataInitializerTests {
 				SELECT COUNT(*) FROM appointments a JOIN hospitals h ON h.id = a.hospital_id WHERE h.code = 'demo'""")
 			.query(Long.class)
 			.single()).isGreaterThanOrEqualTo(15); // the general physician works every day
+		LocalDate today = LocalDate.now(this.clock);
+		this.fixtures.get("/api/v1/appointments?from=" + today + "&to=" + today.plusDays(1), reception)
+			.andExpect(jsonPath("$[?(@.reason == 'Blood test results')]").isNotEmpty());
 		assertThat(output).doesNotContain(TestFixtures.PASSWORD);
 	}
 
@@ -70,7 +78,9 @@ class DemoDataInitializerTests {
 	}
 
 	private void seed(String password) {
-		new DemoDataInitializer(this.jdbc, this.passwordEncoder, this.transactionManager, this.clock, password).run(null);
+		new DemoDataInitializer(this.jdbc, this.passwordEncoder, this.transactionManager, this.encryption, this.clock,
+				password)
+			.run(null);
 	}
 
 	private TestFixtures.Session login(String name) throws Exception {

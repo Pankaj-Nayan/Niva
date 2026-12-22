@@ -25,7 +25,8 @@ test("an admin sees who opened a patient's data, and narrows it down", async ({ 
   await expect(rows).toHaveCount(2);
 
   await page.goto("/patients");
-  await page.getByRole("link", { name: "Access log of Asha Verma" }).click();
+  await page.getByRole("button", { name: "Data of Asha Verma" }).click();
+  await page.getByRole("link", { name: "Open the access log" }).click();
   await expect(page.getByText("Only entries about one patient")).toBeVisible();
   await expect(rows).toHaveCount(3);
   await page.getByRole("link", { name: "Show all patients" }).click();
@@ -37,6 +38,7 @@ test("the front desk has no access log", async ({ page, context }) => {
   await page.goto("/patients");
   await expect(page.getByRole("cell", { name: "Asha Verma", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Access log/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Data of/ })).toHaveCount(0);
   await page.goto("/access-log");
   await expect(page).toHaveURL(/appointments/);
 });

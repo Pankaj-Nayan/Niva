@@ -2135,6 +2135,62 @@
               }
             }
           }
+        },
+        {
+          "name": "Delete a patient's personal data",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/anonymize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "anonymize"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Can't be undone. Past appointments stay, without a name or reason. 409 while there are upcoming appointments. Hospital admins only."
+          }
+        },
+        {
+          "name": "Get everything stored about a patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "export"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "For a patient who asks for their data: the record, appointments, messages and conversations with the AI receptionist. Hospital admins only."
+          }
         }
       ]
     },

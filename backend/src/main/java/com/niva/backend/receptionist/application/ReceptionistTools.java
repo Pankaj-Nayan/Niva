@@ -202,7 +202,7 @@ public class ReceptionistTools {
 	private boolean requireMayBookFor(ToolCaller caller, UUID patientId) {
 		ReceptionistSession session = conversation(caller);
 		if (session.getChannel() == SessionChannel.PATIENT && this.patients.find(patientId)
-			.filter(patient -> patient.phone().equals(session.getVerifiedPhone()))
+			.filter(patient -> patient.phone() != null && patient.phone().equals(session.getVerifiedPhone()))
 			.isEmpty()) {
 			throw new ResourceNotFoundException("Patient");
 		}

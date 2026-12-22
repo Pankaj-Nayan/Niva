@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { Pager } from "@/components/pager";
 import { Button, Cell, Dialog, Empty, ErrorNote, Loading, PageHeader, Row, Table, TextField } from "@/components/ui";
+import { PatientData } from "@/features/patient-data";
 import { PatientForm } from "@/features/patient-form";
 import { usePatientSearch } from "@/features/patient-search";
 import type { Patient } from "@/lib/api/types";
@@ -14,6 +14,7 @@ export default function PatientsPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Patient | "new">();
+  const [privacyOf, setPrivacyOf] = useState<Patient>();
   const admin = useSession().user?.role === "HOSPITAL_ADMIN";
   const patients = usePatientSearch(query, page, 20);
   return (
@@ -57,9 +58,9 @@ export default function PatientsPage() {
                     Edit
                   </Button>
                   {admin && (
-                    <Link href={`/access-log?patient=${patient.id}`} aria-label={`Access log of ${patient.fullName}`} className="ml-3 font-medium text-gentian underline">
-                      Access log
-                    </Link>
+                    <Button look="quiet" aria-label={`Data of ${patient.fullName}`} onClick={() => setPrivacyOf(patient)}>
+                      Data
+                    </Button>
                   )}
                 </Cell>
               </Row>
@@ -68,6 +69,7 @@ export default function PatientsPage() {
           <Pager page={page} pages={patients.data.totalPages} onChange={setPage} />
         </>
       )}
+      {privacyOf && <PatientData patient={privacyOf} onClose={() => setPrivacyOf(undefined)} />}
       {editing && (
         <Dialog title={editing === "new" ? "Register patient" : `Edit ${editing.fullName}`} onClose={() => setEditing(undefined)}>
           <PatientForm patient={editing === "new" ? undefined : editing} onSaved={() => setEditing(undefined)} />
