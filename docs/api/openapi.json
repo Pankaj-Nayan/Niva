@@ -1377,6 +1377,36 @@
         "required" : [ "language", "name" ],
         "type" : "object"
       },
+      "QueueTicket" : {
+        "properties" : {
+          "ahead" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "appointmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "calledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "WAITING", "CALLED", "DONE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "ahead", "appointmentId", "calledAt", "doctorId", "number", "status" ],
+        "type" : "object"
+      },
       "ReplaceAvailabilityRequest" : {
         "properties" : {
           "workingHours" : {
@@ -2317,7 +2347,7 @@
     },
     "/api/v1/appointments/{id}/complete" : {
       "post" : {
-        "description" : "Only after its start time.",
+        "description" : "After its start time, or once the patient was called.",
         "operationId" : "complete",
         "parameters" : [ {
           "in" : "path",
@@ -4101,6 +4131,87 @@
         "tags" : [ "Patient chat" ]
       }
     },
+    "/api/v1/queue" : {
+      "get" : {
+        "description" : "In the order of the appointments. Without cancelled appointments and patients who did not come.",
+        "operationId" : "today",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/QueueTicket"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List today's tokens",
+        "tags" : [ "Queue" ]
+      }
+    },
+    "/api/v1/queue/appointments/{appointmentId}/call" : {
+      "post" : {
+        "description" : "409 if the appointment is not today.",
+        "operationId" : "call",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "appointmentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueTicket"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Call a certain patient, or call again",
+        "tags" : [ "Queue" ]
+      }
+    },
+    "/api/v1/queue/doctors/{doctorId}/next" : {
+      "post" : {
+        "description" : "The waiting one with the earliest appointment. 409 if nobody is waiting.",
+        "operationId" : "callNext",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "doctorId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QueueTicket"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Call the next patient of a doctor",
+        "tags" : [ "Queue" ]
+      }
+    },
     "/api/v1/receptionist/audit" : {
       "get" : {
         "description" : "Newest first. Hospital admins only.",
@@ -4582,11 +4693,26 @@
     "url" : "http://localhost"
   } ],
   "tags" : [ {
-    "description" : "Approved texts, such as timings, visiting rules and fees. The AI receptionist answers questions about the hospital only from them and names its source. Front desk staff can read; hospital admins manage.",
-    "name" : "Hospital information"
+    "description" : "Tokens of today's patients. Doctors see and call only their own. A token is done when its appointment is completed.",
+    "name" : "Queue"
   }, {
     "description" : "All staff can read; hospital admins manage.",
     "name" : "Departments"
+  }, {
+    "description" : "Hospital admins invite doctors and receptionists into their own hospital.",
+    "name" : "Staff invites"
+  }, {
+    "description" : "For AI services only: needs a service token (audience niva-ai-tools, scope ai-tools); user tokens are rejected. Every call is audited and rate limited per hospital.",
+    "name" : "AI tools"
+  }, {
+    "description" : "The chat on a hospital's website. A visitor verifies a phone number with a code and gets a token for one conversation, which can only touch that patient's own appointments.",
+    "name" : "Patient chat"
+  }, {
+    "description" : "Patient records of the hospital. Hospital admins and receptionists.",
+    "name" : "Patients"
+  }, {
+    "description" : "Approved texts, such as timings, visiting rules and fees. The AI receptionist answers questions about the hospital only from them and names its source. Front desk staff can read; hospital admins manage.",
+    "name" : "Hospital information"
   }, {
     "description" : "Platform admins only.",
     "name" : "Platform: hospital admin invites"
@@ -4597,25 +4723,13 @@
     "description" : "Staff accounts of the caller's hospital. Hospital admins only.",
     "name" : "Staff"
   }, {
-    "description" : "Hospital admins invite doctors and receptionists into their own hospital.",
-    "name" : "Staff invites"
-  }, {
     "description" : "Receptionists and hospital admins see and manage all appointments of the hospital. Doctors see only their own and can close them.",
     "name" : "Appointments"
-  }, {
-    "description" : "For AI services only: needs a service token (audience niva-ai-tools, scope ai-tools); user tokens are rejected. Every call is audited and rate limited per hospital.",
-    "name" : "AI tools"
-  }, {
-    "description" : "The chat on a hospital's website. A visitor verifies a phone number with a code and gets a token for one conversation, which can only touch that patient's own appointments.",
-    "name" : "Patient chat"
   }, {
     "description" : "Profiles, working hours and bookable slots. All staff can read; hospital admins manage. Dates and times of day are in the hospital's time zone.",
     "name" : "Doctors"
   }, {
     "description" : "Login and token lifecycle. Accounts are provisioned, not self-registered.",
     "name" : "Authentication"
-  }, {
-    "description" : "Patient records of the hospital. Hospital admins and receptionists.",
-    "name" : "Patients"
   } ]
 }

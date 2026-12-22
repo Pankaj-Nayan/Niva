@@ -113,7 +113,8 @@ class AppointmentController {
 		return respond(this.appointments.cancel(id, request.reason()));
 	}
 
-	@Operation(summary = "Mark an appointment as completed", description = "Only after its start time.")
+	@Operation(summary = "Mark an appointment as completed", description = "After its start time, or once the patient "
+			+ "was called.")
 	@PostMapping("/{id}/complete")
 	@PreAuthorize(Access.STAFF)
 	AppointmentResponse complete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {

@@ -315,7 +315,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an appointment as completed
-         * @description Only after its start time.
+         * @description After its start time, or once the patient was called.
          */
         post: operations["complete"];
         delete?: never;
@@ -1145,6 +1145,66 @@ export interface paths {
          * @description Works once. After 5 wrong codes a new one is needed.
          */
         post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List today's tokens
+         * @description In the order of the appointments. Without cancelled appointments and patients who did not come.
+         */
+        get: operations["today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/appointments/{appointmentId}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call a certain patient, or call again
+         * @description 409 if the appointment is not today.
+         */
+        post: operations["call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/doctors/{doctorId}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call the next patient of a doctor
+         * @description The waiting one with the earliest appointment. 409 if nobody is waiting.
+         */
+        post: operations["callNext"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1983,6 +2043,20 @@ export interface components {
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
+        };
+        QueueTicket: {
+            /** Format: int32 */
+            ahead: number;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            calledAt: string;
+            /** Format: uuid */
+            doctorId: string;
+            /** Format: int32 */
+            number: number;
+            /** @enum {string} */
+            status: "WAITING" | "CALLED" | "DONE";
         };
         ReplaceAvailabilityRequest: {
             workingHours: components["schemas"]["WorkingHoursDto"][];
@@ -3909,6 +3983,70 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PatientTokenResponse"];
+                };
+            };
+        };
+    };
+    today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QueueTicket"][];
+                };
+            };
+        };
+    };
+    call: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QueueTicket"];
+                };
+            };
+        };
+    };
+    callNext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QueueTicket"];
                 };
             };
         };

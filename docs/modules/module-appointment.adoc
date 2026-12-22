@@ -6,6 +6,7 @@
 |_Services_
 
 * `c.n.b.a.Appointments`
+* `c.n.b.a.DayQueue`
 |Bean references
 |* `c.n.b.d.DoctorDirectory` (in Doctor Management)
 * `c.n.b.d.DoctorAvailability` (in Doctor Management)

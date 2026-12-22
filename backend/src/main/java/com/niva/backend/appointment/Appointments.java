@@ -16,6 +16,7 @@ import java.util.UUID;
 import com.niva.backend.appointment.application.AppointmentProperties;
 import com.niva.backend.appointment.domain.Appointment;
 import com.niva.backend.appointment.domain.AppointmentRepository;
+import com.niva.backend.appointment.domain.QueueTokenRepository;
 import com.niva.backend.doctor.DoctorAvailability;
 import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.doctor.DoctorInfo;
@@ -44,6 +45,8 @@ public class Appointments {
 
 	private final AppointmentRepository appointments;
 
+	private final QueueTokenRepository queueTokens;
+
 	private final DoctorDirectory doctors;
 
 	private final DoctorAvailability availability;
@@ -58,10 +61,11 @@ public class Appointments {
 
 	private final Clock clock;
 
-	Appointments(AppointmentRepository appointments, DoctorDirectory doctors, DoctorAvailability availability,
-			PatientDirectory patients, HospitalDirectory hospitals, ApplicationEventPublisher events,
+	Appointments(AppointmentRepository appointments, QueueTokenRepository queueTokens, DoctorDirectory doctors,
+			DoctorAvailability availability, PatientDirectory patients, HospitalDirectory hospitals, ApplicationEventPublisher events,
 			AppointmentProperties properties, Clock clock) {
 		this.appointments = appointments;
+		this.queueTokens = queueTokens;
 		this.doctors = doctors;
 		this.availability = availability;
 		this.patients = patients;
@@ -110,6 +114,7 @@ public class Appointments {
 		Slot slot = requireFreeSlot(appointment.getDoctorId(), startAt, id);
 		appointment.reschedule(slot.startAt(), slot.endAt(), reminderDue(slot.startAt()));
 		save(appointment);
+		leaveQueue(appointment);
 		publish(AppointmentEvent.Type.RESCHEDULED, appointment);
 		return toInfo(appointment);
 	}
@@ -124,6 +129,7 @@ public class Appointments {
 		return toInfo(appointment);
 	}
 
+	/** After the start time, or as soon as the patient was called. */
 	@Transactional
 	public AppointmentInfo complete(UUID id) {
 		return toInfo(closeAfterStart(id, AppointmentStatus.COMPLETED));
@@ -176,10 +182,27 @@ public class Appointments {
 
 	private Appointment closeAfterStart(UUID id, AppointmentStatus status) {
 		Appointment appointment = transition(id, status);
-		if (appointment.getStartAt().isAfter(this.clock.instant())) {
+		if (appointment.getStartAt().isAfter(this.clock.instant())
+				&& !(status == AppointmentStatus.COMPLETED && wasCalled(id))) {
 			throw new ConflictException("The appointment has not started yet");
 		}
 		return appointment;
+	}
+
+	private boolean wasCalled(UUID id) {
+		return this.queueTokens.findByAppointmentId(id).filter(token -> token.getCalledAt() != null).isPresent();
+	}
+
+	/** Moved within the day, the patient keeps the number and waits again. */
+	private void leaveQueue(Appointment moved) {
+		this.queueTokens.findByAppointmentId(moved.getId()).ifPresent(token -> {
+			if (token.getDay().equals(LocalDate.ofInstant(moved.getStartAt(), this.hospitals.current().timeZone()))) {
+				token.waitAgain();
+			}
+			else {
+				this.queueTokens.delete(token);
+			}
+		});
 	}
 
 	private Appointment transition(UUID id, AppointmentStatus next) {

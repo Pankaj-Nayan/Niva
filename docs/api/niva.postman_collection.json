@@ -937,7 +937,7 @@
                 }
               ]
             },
-            "description": "Only after its start time."
+            "description": "After its start time, or once the patient was called."
           }
         },
         {
@@ -2406,6 +2406,90 @@
                 }
               }
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Queue",
+      "item": [
+        {
+          "name": "List today's tokens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "queue"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "In the order of the appointments. Without cancelled appointments and patients who did not come."
+          }
+        },
+        {
+          "name": "Call a certain patient, or call again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/queue/appointments/:appointmentId/call",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "queue",
+                "appointments",
+                ":appointmentId",
+                "call"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "appointmentId",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "409 if the appointment is not today."
+          }
+        },
+        {
+          "name": "Call the next patient of a doctor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/queue/doctors/:doctorId/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "queue",
+                "doctors",
+                ":doctorId",
+                "next"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "doctorId",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "The waiting one with the earliest appointment. 409 if nobody is waiting."
           }
         }
       ]
