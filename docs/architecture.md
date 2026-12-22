@@ -377,15 +377,21 @@ Guardrails:
 - **Confirmation in code.** The model can only propose a change. The service reads the facts from the
   backend, asks the caller, and carries out exactly what was shown, only after a clear yes.
   "Yes, but at 11" is not a yes.
+- **Looked-up facts only** ([ADR-0021](adr/0021-ai-changes-rest-on-looked-up-facts.md)). A proposal may use only
+  times and appointments that tools returned in this conversation, and a phone number the caller wrote. Otherwise the
+  model gets a refusal with the reason.
 - **Audit.** Every tool call is recorded in `ai_audit_log`, linked to the conversation.
 - **Human handoff.** Emergency words and requests for a person are recognised without the model. The
   model can also hand over, and the service does so when it gets stuck. The conversation then has
-  the status `HANDOFF` until staff end it. The AI receptionist gives no medical advice.
+  the status `HANDOFF` until staff end it.
+- **Checked replies.** Doses, medicines and guessed diagnoses, and claims that something was booked or
+  cancelled, are withheld before the caller sees them, in all three languages.
 - **Data minimisation.** Transcripts are deleted after the hospital's retention period (default 30
   days, 0 stores none). The service's own copy in Redis expires an hour after the last message.
   What the caller types, including names and phone numbers, does go to the configured LLM
   provider, so a hospital needs a data-processing agreement with that provider before using it.
-- **Idempotency.** A confirmed booking has a fixed `Idempotency-Key`, so repeating it is harmless.
+- **Idempotency.** A confirmed booking has a fixed `Idempotency-Key`; cancelling and moving give the same answer
+  again. So every tool call is retried after a lost answer.
 
 ### Patients on the hospital's website
 
