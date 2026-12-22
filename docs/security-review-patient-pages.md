@@ -11,6 +11,7 @@
 | `POST …/verifications/{id}/confirm` | The code | None. Gives a token for one conversation |
 | `POST /patient-chat/messages`, `/end` | Patient token | The token's conversation. The tools refuse every other number and patient, whatever the model asks for |
 | `GET /my-care/appointments` | Patient token | The patient with the verified number |
+| `GET /my-care/messages` | Patient token | Kind, channel, time and outcome of messages about own appointments. Neither texts nor addresses |
 | `GET /my-care/doctors`, `/doctors/{id}/slots` | Patient token | The hospital's doctors and free times, no patients |
 | `POST /my-care/appointments`, `/{id}/reschedule`, `/{id}/cancel` | Patient token | Own appointments. Others answer 404, as if they didn't exist |
 

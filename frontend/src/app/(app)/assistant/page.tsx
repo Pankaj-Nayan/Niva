@@ -201,7 +201,7 @@ function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings;
         {settings.widgetEnabled && hospital && (
           <label className="grid gap-1">
             <span className="font-medium">Give patients this link</span>
-            <input readOnly onFocus={(event) => event.currentTarget.select()} value={`${window.location.origin}/patient/${hospital.slug}`} className="min-h-10 rounded-sm border border-ink-soft/50 bg-paper px-2 text-sm" />
+            <input readOnly onFocus={(event) => event.currentTarget.select()} value={`${window.location.origin}/care/${hospital.slug}`} className="min-h-10 rounded-sm border border-ink-soft/50 bg-paper px-2 text-sm" />
           </label>
         )}
         {settings.widgetEnabled && hospital && (

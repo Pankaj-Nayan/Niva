@@ -5,10 +5,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.niva.backend.appointment.AppointmentInfo;
@@ -25,6 +27,8 @@ import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.doctor.Slot;
 import com.niva.backend.hospital.HospitalDirectory;
+import com.niva.backend.notification.SentMessages;
+import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
@@ -69,6 +73,8 @@ public class MyCare {
 
 	private final HospitalDirectory hospitals;
 
+	private final SentMessages sentMessages;
+
 	private final RateLimiter rateLimiter;
 
 	private final PatientChat limits;
@@ -77,7 +83,7 @@ public class MyCare {
 
 	MyCare(ReceptionistChat chat, PatientDirectory patients, Appointments appointments, PatientBookings bookings,
 			DayQueue queue, DoctorDirectory doctors, DoctorAvailability availability, DepartmentDirectory departments,
-			HospitalDirectory hospitals, RateLimiter rateLimiter, ReceptionistProperties properties, Clock clock) {
+			HospitalDirectory hospitals, SentMessages sentMessages, RateLimiter rateLimiter, ReceptionistProperties properties, Clock clock) {
 		this.chat = chat;
 		this.patients = patients;
 		this.appointments = appointments;
@@ -87,6 +93,7 @@ public class MyCare {
 		this.availability = availability;
 		this.departments = departments;
 		this.hospitals = hospitals;
+		this.sentMessages = sentMessages;
 		this.rateLimiter = rateLimiter;
 		this.limits = properties.patientChat();
 		this.clock = clock;
@@ -106,6 +113,34 @@ public class MyCare {
 			.findAll(Stream.concat(current.stream(), past.stream()).map(AppointmentInfo::doctorId).distinct().toList());
 		return new Overview(patient.fullName(), zone, view(current, doctorsById, tickets),
 				view(past, doctorsById, tickets));
+	}
+
+	/** Messages from the hospital by appointment, the latest message first. */
+	public Correspondence messages(UUID sessionId) {
+		ReceptionistSession session = access(sessionId);
+		ZoneId zone = this.hospitals.current().timeZone();
+		List<AppointmentInfo> mine = this.patients.findByPhone(session.getVerifiedPhone())
+			.map(patient -> Stream
+				.concat(this.appointments.currentOf(patient.id()).stream(),
+						this.appointments.pastOf(patient.id(), MAX_PAST).stream())
+				.toList())
+			.orElse(List.of());
+		if (mine.isEmpty()) {
+			return new Correspondence(zone, List.of());
+		}
+		Map<UUID, List<SentMessage>> messages = this.sentMessages.about(mine.stream().map(AppointmentInfo::id).toList())
+			.stream()
+			.collect(Collectors.groupingBy(SentMessage::appointmentId));
+		Map<UUID, DoctorInfo> doctorsById = this.doctors
+			.findAll(mine.stream().map(AppointmentInfo::doctorId).distinct().toList());
+		return new Correspondence(zone,
+				mine.stream()
+					.filter(appointment -> messages.containsKey(appointment.id()))
+					.map(appointment -> new AppointmentMessages(appointment,
+							doctorsById.get(appointment.doctorId()).fullName(), messages.get(appointment.id())))
+					.sorted(Comparator.comparing((AppointmentMessages about) -> about.messages().getLast().at())
+						.reversed())
+					.toList());
 	}
 
 	public List<DoctorChoice> doctors(UUID sessionId) {
@@ -228,6 +263,19 @@ public class MyCare {
 		@Override
 		public String toString() {
 			return "MyAppointment[" + this.appointment.id() + "]";
+		}
+
+	}
+
+	public record Correspondence(ZoneId zone, List<AppointmentMessages> appointments) {
+	}
+
+	/** @param messages oldest first, at least one */
+	public record AppointmentMessages(AppointmentInfo appointment, String doctorName, List<SentMessage> messages) {
+
+		@Override
+		public String toString() {
+			return "AppointmentMessages[" + this.appointment.id() + "]";
 		}
 
 	}

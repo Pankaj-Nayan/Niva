@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button, TextField } from "@/components/ui";
@@ -10,7 +9,6 @@ import { hospitalCode } from "@/lib/hospital-code";
 
 /** There is no list of hospitals to choose from: which ones use Niva is not public. */
 export default function ChooseHospital() {
-  const router = useRouter();
   const [wrong, setWrong] = useState(false);
   return (
     <StartPage>
@@ -21,7 +19,9 @@ export default function ChooseHospital() {
             const code = hospitalCode(String(new FormData(event.currentTarget).get("hospital")));
             setWrong(!code);
             if (code) {
-              router.push(`/patient/${code}`);
+              // Not the router: whether a page may use the microphone is decided when it is loaded, see proxy.ts.
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+              window.location.assign(`/care/${code}`);
             }
           }}
           className="grid gap-4"

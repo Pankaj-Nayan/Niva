@@ -15,6 +15,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
+import com.niva.backend.notification.application.NotificationDispatcher;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ServiceTokenIssuer;
 import com.niva.backend.shared.i18n.Language;
@@ -37,6 +38,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -60,6 +62,9 @@ class MyCareIntegrationTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private NotificationDispatcher dispatcher;
 
 	private Clinic clinic;
 
@@ -198,6 +203,31 @@ class MyCareIntegrationTests {
 	}
 
 	@Test
+	void thePatientSeesWhatTheHospitalSentAndNothingSentToOthers() throws Exception {
+		messages(this.patient).andExpect(status().isOk()).andExpect(jsonPath("$.appointments.length()").value(0));
+		String first = TestFixtures
+			.read(book(this.patient, this.clinic.slot(2, "10:00"), "Ravi Kumar").andExpect(status().isOk()), "$.id");
+		String second = TestFixtures
+			.read(book(this.patient, this.clinic.slot(3, "10:00"), null).andExpect(status().isOk()), "$.id");
+		this.dispatcher.dispatchDue();
+		cancel(this.patient, first).andExpect(status().isNoContent());
+
+		messages(this.patient).andExpect(jsonPath("$.timeZone").value("Asia/Kolkata"))
+			.andExpect(jsonPath("$.appointments[*].id").value(contains(first, second)))
+			.andExpect(jsonPath("$.appointments[0].status").value("CANCELLED"))
+			.andExpect(jsonPath("$.appointments[0].doctorName").value("Dr. Rao"))
+			.andExpect(jsonPath("$.appointments[0].messages[*].kind").value(contains("BOOKED", "CANCELLED")))
+			.andExpect(jsonPath("$.appointments[0].messages[*].outcome").value(contains("SENT", "WAITING")))
+			.andExpect(jsonPath("$.appointments[1].messages[0].channel").value("SMS"));
+
+		messages(patient(this.clinic, newPhone())).andExpect(jsonPath("$.appointments.length()").value(0));
+		Clinic other = this.fixtures.clinic();
+		openToPatients(other, true);
+		messages(patient(other, this.phone)).andExpect(jsonPath("$.appointments.length()").value(0));
+		messages(this.clinic.receptionist()).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void onTheDayThePatientSeesTheTokenAndHowManyAreAhead() throws Exception {
 		String before = TestFixtures.read(this.fixtures.post("/api/v1/appointments", this.clinic.receptionist(), """
 				{"patientId":"%s","doctorId":"%s","startAt":"%s"}""".formatted(this.clinic.patientId(),
@@ -230,6 +260,10 @@ class MyCareIntegrationTests {
 		return this.jdbc.queryForObject(
 				"select bin_to_uuid(id) from identity_users where hospital_id = uuid_to_bin(?) limit 1", UUID.class,
 				this.clinic.hospital().getId().toString());
+	}
+
+	private ResultActions messages(Session as) throws Exception {
+		return this.fixtures.get("/api/v1/my-care/messages", as);
 	}
 
 	private ResultActions mine() throws Exception {

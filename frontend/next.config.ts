@@ -7,6 +7,11 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
   poweredByHeader: false,
   reactStrictMode: true,
+  // Hospitals have given out the former addresses.
+  redirects: async () => [
+    { source: "/patient", destination: "/care", permanent: false },
+    { source: "/patient/:hospital", destination: "/care/:hospital", permanent: false },
+  ],
   headers: async () => [
     {
       source: "/:path*",

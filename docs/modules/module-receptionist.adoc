@@ -11,6 +11,7 @@
 * `c.n.b.d.DoctorDirectory` (in Doctor Management)
 * `c.n.b.d.DoctorAvailability` (in Doctor Management)
 * `c.n.b.d.DepartmentDirectory` (in Department Management)
+* `c.n.b.n.SentMessages` (in Notifications)
 * `c.n.b.k.HospitalInformation` (in Hospital Information)
 * `c.n.b.s.security.JwtProperties` (in Shared)
 * `c.n.b.a.AccessTrail` (in Access Trail)

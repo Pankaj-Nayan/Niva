@@ -5,7 +5,7 @@ import { FakeBackend } from "./fake-backend";
 test.use({ viewport: { width: 360, height: 740 } });
 
 async function open(page: Page, language: string, button: { send: string; start: string; care: string }) {
-  await page.goto("/patient/city-general");
+  await page.goto("/chat/city-general");
   await page.getByRole("button", { name: language }).click();
   await page.locator("input[type=tel]").fill("9123456789");
   await page.getByRole("button", { name: button.send }).click();
