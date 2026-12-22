@@ -4,11 +4,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.receptionist.application.AiReceptionistClient.AiReply;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
+import com.niva.backend.receptionist.domain.Consent;
+import com.niva.backend.receptionist.domain.ConsentRepository;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
@@ -23,6 +26,7 @@ import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.ratelimit.RateLimiter;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.web.ConflictException;
+import com.niva.backend.shared.web.InvalidRequestException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 import com.niva.backend.shared.web.TooManyRequestsException;
 
@@ -41,6 +45,8 @@ public class ReceptionistChat {
 
 	private final ReceptionistMessageRepository messages;
 
+	private final ConsentRepository consents;
+
 	private final ReceptionistSettingsRepository settings;
 
 	private final HospitalDirectory hospitals;
@@ -56,10 +62,11 @@ public class ReceptionistChat {
 	private final Clock clock;
 
 	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
-			ReceptionistSettingsRepository settings, HospitalDirectory hospitals, AiReceptionistClient ai,
-			RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
+			ConsentRepository consents, ReceptionistSettingsRepository settings, HospitalDirectory hospitals,
+			AiReceptionistClient ai, RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
+		this.consents = consents;
 		this.settings = settings;
 		this.hospitals = hospitals;
 		this.ai = ai;
@@ -69,12 +76,17 @@ public class ReceptionistChat {
 		this.clock = clock;
 	}
 
-	/** @param language null for the hospital's default */
+	/**
+	 * For a caller who agreed to the AI. The user asked them.
+	 * @param language null for the hospital's default
+	 */
 	@Transactional
 	public ReceptionistSession start(UUID userId, Language language) {
 		ReceptionistSettings current = requireEnabled();
-		return this.sessions.save(ReceptionistSession.start(userId,
+		ReceptionistSession session = this.sessions.saveAndFlush(ReceptionistSession.start(userId,
 				(language != null) ? language : current.getLanguage(), this.clock.instant()));
+		this.consents.save(Consent.of(session, this.clock.instant()));
+		return session;
 	}
 
 	/** Not transactional: an answer can take many seconds and must not hold a connection. */
@@ -105,6 +117,26 @@ public class ReceptionistChat {
 			.save(ReceptionistSession.startForPatient(verifiedPhone, language, this.clock.instant()));
 	}
 
+	/**
+	 * The patient agrees that an AI answers. Without it they can still manage their appointments.
+	 * @param noticeVersion of the text the patient has read
+	 */
+	@Transactional
+	public void agree(UUID sessionId, String noticeVersion) {
+		if (!Consent.CURRENT_NOTICE.equals(noticeVersion)) {
+			throw new InvalidRequestException("The notice has changed. Reload the page and read it again.");
+		}
+		ReceptionistSession session = requirePatientAccess(sessionId);
+		if (consent(sessionId).isEmpty()) {
+			this.consents.save(Consent.of(session, this.clock.instant()));
+		}
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<Consent> consent(UUID sessionId) {
+		return this.consents.findBySessionId(sessionId);
+	}
+
 	public ChatTurn sendFromPatient(UUID sessionId, String text) {
 		if (!isOpenToPatients()) {
 			throw new ConflictException("Online chat is not available right now");
@@ -115,6 +147,9 @@ public class ReceptionistChat {
 			throw new TooManyRequestsException();
 		}
 		ReceptionistSession session = getOfPatient(sessionId);
+		if (consent(sessionId).isEmpty()) {
+			throw new ConflictException("Agree to the automatic assistant first");
+		}
 		// Only what reaches the assistant counts for the hospital.
 		if (session.getStatus() == SessionStatus.ACTIVE
 				&& (!this.rateLimiter.tryAcquire("patient-chat-phone:" + Sha256.hex(session.getVerifiedPhone()),

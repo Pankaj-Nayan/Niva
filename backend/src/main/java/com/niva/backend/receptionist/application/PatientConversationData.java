@@ -8,6 +8,8 @@ import java.util.UUID;
 import com.niva.backend.patient.PatientDataSource;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.domain.CallbackRepository;
+import com.niva.backend.receptionist.domain.Consent;
+import com.niva.backend.receptionist.domain.ConsentRepository;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -32,13 +34,16 @@ class PatientConversationData implements PatientDataSource {
 
 	private final CallbackRepository callbacks;
 
+	private final ConsentRepository consents;
+
 	private final Clock clock;
 
 	PatientConversationData(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
-			CallbackRepository callbacks, Clock clock) {
+			CallbackRepository callbacks, ConsentRepository consents, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.callbacks = callbacks;
+		this.consents = consents;
 		this.clock = clock;
 	}
 
@@ -53,7 +58,9 @@ class PatientConversationData implements PatientDataSource {
 	}
 
 	private ExportedConversation export(ReceptionistSession session) {
-		return new ExportedConversation(session.getStartedAt(), session.getLanguage(), session.getHandoffReason(),
+		return new ExportedConversation(session.getStartedAt(), session.getLanguage(),
+				this.consents.findBySessionId(session.getId()).map(Consent::getAgreedAt).orElse(null),
+				session.getHandoffReason(),
 				this.messages.findBySessionIdOrderByPosition(session.getId())
 					.stream()
 					.map(message -> new ExportedMessage(message.getCreatedAt(), message.getAuthor(), message.getContent()))
@@ -76,7 +83,8 @@ class PatientConversationData implements PatientDataSource {
 		found.forEach(session -> session.forgetCaller(this.clock.instant()));
 	}
 
-	record ExportedConversation(Instant startedAt, Language language, @PersonalData String handoffReason,
+	record ExportedConversation(Instant startedAt, Language language, Instant agreedToAiAt,
+			@PersonalData String handoffReason,
 			List<ExportedMessage> messages, @PersonalData List<String> questionsForStaff) {
 
 		@Override

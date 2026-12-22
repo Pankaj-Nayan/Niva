@@ -11,6 +11,9 @@ const ENGLISH = {
   startChat: "Start chat",
   otherNumber: "Change the number or get a new code",
   assistant: "This is an automatic assistant. Write what you would like to do. It asks you before it changes anything.",
+  consent: "This chat is answered by an automatic assistant, not a person. An AI provider processes what you write, and the hospital keeps the chat for a limited time. You don't have to agree: you can also manage your appointments yourself, or call the hospital.",
+  agree: "I agree, start the assistant",
+  decline: "Continue without the assistant",
   emergency: "In an emergency, call 112.",
   emergencyNow: "This may be an emergency. Call 112 now or go to the nearest emergency department. Don't wait for our call.",
   call112: "Call 112",
@@ -34,6 +37,9 @@ const ENGLISH = {
   failed: "That did not work. Please try again.",
 };
 
+/** Of the `consent` texts. Change it, here and in the backend's `Consent`, whenever their meaning changes. */
+export const NOTICE_VERSION = "2026-12";
+
 /** Everything a patient reads outside the conversation itself. */
 export const TEXTS: Record<Language, typeof ENGLISH> = {
   ENGLISH,
@@ -48,6 +54,9 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     startChat: "चैट शुरू करें",
     otherNumber: "नंबर बदलें या नया कोड लें",
     assistant: "यह एक स्वचालित सहायक है। आप क्या करना चाहते हैं, लिखें। कुछ भी बदलने से पहले यह आपसे पूछेगा।",
+    consent: "इस चैट में जवाब कोई व्यक्ति नहीं, बल्कि एक स्वचालित सहायक देता है। आप जो लिखते हैं उसे एक AI सेवा संसाधित करती है, और अस्पताल चैट को सीमित समय तक रखता है। सहमति ज़रूरी नहीं है: आप अपने अपॉइंटमेंट खुद भी देख और बदल सकते हैं, या अस्पताल को कॉल कर सकते हैं।",
+    agree: "मैं सहमत हूँ, सहायक शुरू करें",
+    decline: "सहायक के बिना आगे बढ़ें",
     emergency: "आपातकाल में 112 पर कॉल करें।",
     emergencyNow: "यह आपातकालीन स्थिति हो सकती है। अभी 112 पर कॉल करें या नज़दीकी आपातकालीन विभाग जाएँ। हमारे कॉल का इंतज़ार न करें।",
     call112: "112 पर कॉल करें",
@@ -81,6 +90,9 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     startChat: "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ",
     otherNumber: "ಸಂಖ್ಯೆ ಬದಲಾಯಿಸಿ ಅಥವಾ ಹೊಸ ಕೋಡ್ ಪಡೆಯಿರಿ",
     assistant: "ಇದು ಸ್ವಯಂಚಾಲಿತ ಸಹಾಯಕ. ನಿಮಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆಯಿರಿ. ಏನನ್ನಾದರೂ ಬದಲಾಯಿಸುವ ಮೊದಲು ಅದು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ.",
+    consent: "ಈ ಚಾಟ್‌ನಲ್ಲಿ ಉತ್ತರಿಸುವುದು ವ್ಯಕ್ತಿಯಲ್ಲ, ಸ್ವಯಂಚಾಲಿತ ಸಹಾಯಕ. ನೀವು ಬರೆಯುವುದನ್ನು AI ಸೇವೆಯೊಂದು ಸಂಸ್ಕರಿಸುತ್ತದೆ, ಮತ್ತು ಆಸ್ಪತ್ರೆ ಚಾಟ್ ಅನ್ನು ಸೀಮಿತ ಅವಧಿಗೆ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ. ಒಪ್ಪಿಗೆ ಕಡ್ಡಾಯವಲ್ಲ: ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ನಿರ್ವಹಿಸಬಹುದು, ಅಥವಾ ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+    agree: "ನಾನು ಒಪ್ಪುತ್ತೇನೆ, ಸಹಾಯಕ ಪ್ರಾರಂಭಿಸಿ",
+    decline: "ಸಹಾಯಕ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ",
     emergency: "ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ.",
     emergencyNow: "ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಇರಬಹುದು. ಈಗಲೇ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಹತ್ತಿರದ ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಹೋಗಿ. ನಮ್ಮ ಕರೆಗಾಗಿ ಕಾಯಬೇಡಿ.",
     call112: "112ಕ್ಕೆ ಕರೆ ಮಾಡಿ",

@@ -259,3 +259,14 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Conversations that staff ran | Not included | They aren't linked to a patient. They disappear with the retention period. |
 | Conversations with a former phone number | Not included | Only the current number is known. They disappear with the retention period, too. |
 | Backups | Still contain the data until they expire | After restoring one, deletions since then must be repeated: see `ANONYMIZED` in the access log of the newer database. |
+
+## Consent to the AI receptionist (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| When | Before the first message of every conversation | The caller may be somebody else each time. The backend enforces it, not only the page. |
+| Declining | Patients manage appointments themselves on the same page | Consent isn't free if there is no other way. |
+| Conversations that staff run | Staff ask the caller and confirm it when they start one | The caller can't click anything. The record names who asked. |
+| What is stored | Time, version of the text, conversation, and staff who asked | The conversation has the phone number, for as long as it is kept. A second copy would outlive it. |
+| Changing the text | A new version in `Consent` and `patient-chat-texts.ts` | Shows what somebody agreed to. An open page with the old text is rejected. |
+| Wording | Needs a legal review, and native speakers for Hindi and Kannada | It must fit the hospital, the AI provider and the law that applies. |

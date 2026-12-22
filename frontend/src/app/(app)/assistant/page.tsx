@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
@@ -42,24 +42,34 @@ export default function AssistantPage() {
 
 function Start({ defaultLanguage, onStarted }: { defaultLanguage: Language; onStarted: (id: string) => void }) {
   const [language, setLanguage] = useState(defaultLanguage);
+  const [agreed, setAgreed] = useState(false);
   const client = useQueryClient();
   const start = useMutation({
-    mutationFn: () => call<ChatSession>(api.POST("/api/v1/receptionist/sessions", { body: { language } })),
+    mutationFn: () => call<ChatSession>(api.POST("/api/v1/receptionist/sessions", { body: { language, callerAgreed: true } })),
     onSuccess: async ({ id }) => {
+      setAgreed(false); // the next caller has to be asked, too
       onStarted(id);
       await client.invalidateQueries({ queryKey: ["chats"] });
     },
   });
+  function handle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    start.mutate();
+  }
   return (
-    <>
+    <form onSubmit={handle} className="flex flex-wrap items-center gap-3">
+      <label className="flex min-h-10 items-center gap-2">
+        <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="size-5 accent-gentian" />
+        The caller knows that an AI helps, and agrees
+      </label>
       <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
         {LANGUAGE_OPTIONS}
       </select>
-      <Button look="primary" busy={start.isPending} onClick={() => start.mutate()}>
+      <Button type="submit" look="primary" busy={start.isPending}>
         Start conversation
       </Button>
       <ErrorNote error={start.error} />
-    </>
+    </form>
   );
 }
 

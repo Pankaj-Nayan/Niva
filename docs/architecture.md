@@ -71,7 +71,7 @@ them on every build.
 | `audit` | Who viewed or changed patient data. Other modules report to it | `access_log` | shared | Implemented |
 | `knowledge` | Texts a hospital has approved for patients (timings, visiting rules, fees) | `knowledge_documents` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking; queue of the day | `appointments`, `queue_tokens` | shared, audit, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -148,11 +148,12 @@ erDiagram
 | `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
 | `doctor_availability_rules` | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
 | `doctor_schedule_exceptions` | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
-| `patients` | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
+| `patients` | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital, null once anonymized), `anonymized_at`, `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
 | `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
 | `receptionist_sessions` | `hospital_id`, `channel` (STAFF/PATIENT), `started_by` (staff) or `verified_phone` (patient), `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
 | `receptionist_messages` | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
 | `receptionist_settings` | `hospital_id` (unique), `enabled`, `widget_enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
+| `receptionist_consents` | `hospital_id`, `session_id` (unique), `notice_version`, `recorded_by`, `agreed_at` | The caller agreed to the AI. Needed before the first message |
 | `ai_audit_log` | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
 | `access_log` | `hospital_id`, `actor_type`, `actor_id`, `action`, `record_type`, `record_id`, `patient_id`, `correlation_id`, `created_at` | Append-only, ids only. See below |
 | `notifications` | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |

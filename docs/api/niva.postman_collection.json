@@ -584,7 +584,7 @@
             "description": "409 if switched off for the hospital.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"language\": \"ENGLISH\"\n}",
+              "raw": "{\n  \"callerAgreed\": true,\n  \"language\": \"ENGLISH\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

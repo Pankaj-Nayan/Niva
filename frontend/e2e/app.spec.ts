@@ -157,6 +157,9 @@ test("chat asks for confirmation in the chosen language", async ({ page, context
   const backend = new FakeBackend("RECEPTIONIST");
   await backend.attach(context);
   await page.goto("/assistant");
+  await page.getByRole("button", { name: "Start conversation" }).click(); // stopped by the empty checkbox
+  await expect(page.getByLabel("Message", { exact: true })).toHaveCount(0);
+  await page.getByLabel("The caller knows that an AI helps, and agrees").check();
   await page.getByRole("button", { name: "Start conversation" }).click();
   await page.getByLabel("Message", { exact: true }).fill("अपॉइंटमेंट चाहिए");
   await page.getByRole("button", { name: "Send" }).click();

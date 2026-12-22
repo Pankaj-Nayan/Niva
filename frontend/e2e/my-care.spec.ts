@@ -63,6 +63,10 @@ test("the chat goes on where it was, and an ended session asks for the number ag
   await backend.attach(context, false);
   await open(page, "English", ENGLISH);
   await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await page.getByRole("button", { name: "Continue without the assistant" }).click();
+  await expect(page.getByText("You have no upcoming appointments.")).toBeVisible();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await page.getByRole("button", { name: "I agree" }).click();
   await page.getByLabel("Your message").fill("visiting hours");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("From four to six")).toBeVisible();

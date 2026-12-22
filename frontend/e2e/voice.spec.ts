@@ -61,6 +61,8 @@ async function open(page: Page, address: string, language: string) {
   await page.locator("button[type=submit]").click();
   await page.locator("input[name=code]").fill("123456");
   await page.locator("button[type=submit]").click();
+  await expect(page.locator("input[name=code]")).toHaveCount(0);
+  await page.locator("button[type=submit]").click(); // agrees to the assistant
 }
 
 test("a patient speaks Kannada, checks the text, and hears the answer", async ({ page, context }) => {
