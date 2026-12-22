@@ -28,6 +28,11 @@ The backend's address is compiled into the browser code, so each environment nee
 docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t niva-frontend frontend
 ```
 
+`NIVA_VOICE_ENABLED=true` in the container's environment turns on speech in the patient chat. It is off by default,
+because many browsers send recordings to their maker to turn them into text. Niva itself never receives audio. Decide
+together with whoever is responsible for data protection. On a hospital's own website, a `Permissions-Policy` header of
+that website can still forbid the microphone.
+
 ## Backend
 
 The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says otherwise. These variables are required

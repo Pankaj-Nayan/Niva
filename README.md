@@ -75,6 +75,9 @@ promise of a call: the question is then listed under **AI receptionist** for sta
 Under **My appointments**, patients book, move and cancel without the assistant. On the day they see their token and how
 many patients are before them. Staff call patients with **Call next** on the day board.
 
+With `NIVA_VOICE_ENABLED=true`, patients can also speak and have answers read aloud, as far as their browser supports
+their language. Niva receives only the text.
+
 To use a real model, set `NIVA_AI_LLM_PROVIDER` and the API key in `infrastructure/.env`
 ([details](ai-services/ai-receptionist/README.md)). To remove everything, including the data:
 `docker compose -f infrastructure/docker-compose.yml --profile app down -v`.

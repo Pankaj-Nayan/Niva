@@ -36,6 +36,7 @@
         frame = document.createElement("iframe");
         frame.src = address;
         frame.title = label;
+        frame.allow = "microphone"; // the chat uses it only where Niva's voice option is on
         frame.hidden = true;
         root.insertBefore(frame, button);
       }

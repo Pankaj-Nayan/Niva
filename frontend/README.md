@@ -24,7 +24,8 @@ cp .env.example .env.local
 npm run dev            # http://localhost:3000
 ```
 
-`NEXT_PUBLIC_API_URL` is the only setting. It is compiled in, so build again after changing it. The frontend and
+`NEXT_PUBLIC_API_URL` is compiled in, so build again after changing it. `NIVA_VOICE_ENABLED=true` turns on speech in
+the patient chat and is read at the start. The frontend and
 the backend must be on the same site (`app.example.com` and `api.example.com`), because the session cookie is
 `SameSite=Strict`, and the backend must list the frontend's origin in `NIVA_CORS_ALLOWED_ORIGINS`.
 

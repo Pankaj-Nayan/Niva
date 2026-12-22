@@ -224,3 +224,13 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Who is next | The earliest appointment that is waiting, not the lowest number | Someone who booked late for a gap at noon should not wait until the evening. "Ahead" counts the same way. |
 | Status of a token | Derived from the call and the appointment, not stored | Token and appointment can't contradict each other. Completing one completes the other, even before the start time if the patient was called. |
 | Arrival | Not recorded | Not asked for. Staff call again, or mark that the patient did not come. |
+
+## Patient pages, 5: voice (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Technology | The browser's own speech functions, off unless `NIVA_VOICE_ENABLED=true` | No audio reaches Niva, so none can be stored or leak. Some browsers send it to their maker: the hospital decides, and patients read it next to the button. |
+| What is heard | Goes into the message field, not to the assistant | Names and dates are misheard. The patient checks before sending. |
+| Reading aloud | Off until the patient turns it on; only with voices installed on the device | A waiting room should not hear the appointments. For other voices the browser sends the text away, and that text is personal. |
+| Missing support | The buttons are not shown; typing always works | Firefox can't recognize speech, and many computers have no Kannada voice. |
+| Reading the switch | When the server starts, not when it is built | One image and one test build for both. |
