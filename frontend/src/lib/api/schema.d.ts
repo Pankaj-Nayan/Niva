@@ -1681,6 +1681,8 @@ export interface components {
         PatientChatResponse: {
             /** @description The assistant asked for a yes or no */
             awaitingConfirmation: boolean;
+            /** @description The message sounded like an emergency: show the emergency number */
+            emergency: boolean;
             reply: string;
             /**
              * @description HANDOFF: staff will call back

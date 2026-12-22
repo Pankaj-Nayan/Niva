@@ -389,6 +389,10 @@ sequenceDiagram
     BE-->>P: reply
 ```
 
+Patients reach it at `/patient/{slug}` of the web app, linked from its start page, or in a frame on the hospital's website.
+If a message sounds like an emergency, the answer has `emergency: true` and the page shows the number to call in all three
+languages.
+
 The conversation is the same as for staff, but bound to the verified number. Handoffs appear in the staff's list with that
 number, so that somebody can call back.
 

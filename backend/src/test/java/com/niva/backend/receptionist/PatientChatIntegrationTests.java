@@ -113,6 +113,20 @@ class PatientChatIntegrationTests {
 	}
 
 	@Test
+	void emergencyIsPointedOutAndHandedToStaff() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "KANNADA");
+		send(patient, "hello").andExpect(jsonPath("$.emergency").value(false));
+		this.ai.answer(200, """
+				{"reply":"112","intent":"EMERGENCY","awaitingConfirmation":false,"handoff":true,
+				"handoffReason":"Possible emergency"}""");
+		send(patient, "ede novu").andExpect(status().isOk())
+			.andExpect(jsonPath("$.emergency").value(true))
+			.andExpect(jsonPath("$.status").value("HANDOFF"));
+		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
+			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone));
+	}
+
+	@Test
 	void toolsRefuseEveryOtherPatientWhateverTheModelAsks() throws Exception {
 		String foreign = TestFixtures.read(this.fixtures.post("/api/v1/appointments", this.clinic.receptionist(),
 				booking(this.clinic.patientId(), "10:00")), "$.id");

@@ -144,10 +144,12 @@ class PatientChatController {
 
 	record PatientChatResponse(@PersonalData String reply,
 			@Schema(description = "The assistant asked for a yes or no") boolean awaitingConfirmation,
-			@Schema(description = "HANDOFF: staff will call back") SessionStatus status) {
+			@Schema(description = "HANDOFF: staff will call back") SessionStatus status,
+			@Schema(description = "The message sounded like an emergency: show the emergency number") boolean emergency) {
 
 		static PatientChatResponse from(ChatTurn turn) {
-			return new PatientChatResponse(turn.reply(), turn.awaitingConfirmation(), turn.status());
+			return new PatientChatResponse(turn.reply(), turn.awaitingConfirmation(), turn.status(),
+					"EMERGENCY".equals(turn.intent()));
 		}
 
 		@Override

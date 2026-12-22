@@ -145,6 +145,7 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<ChatSession["status"]>("ACTIVE");
   const [confirming, setConfirming] = useState(false);
+  const [emergency, setEmergency] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const names = { CALLER: texts.you, ASSISTANT: texts.helper };
@@ -155,6 +156,7 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
       setLines((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply }]);
       setConfirming(reply.awaitingConfirmation);
       setStatus(reply.status);
+      setEmergency((old) => old || reply.emergency);
     },
     onError: (error, message) => {
       if (error instanceof ApiError && error.status === 401) {
@@ -184,6 +186,7 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
 
   return (
     <>
+      {emergency && <EmergencyNotice first={language} />}
       <div role="log" aria-label={texts.messages} tabIndex={0} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
         <p className="mb-4 text-ink-soft">{texts.assistant}</p>
         {lines.map((line, index) => (
@@ -218,6 +221,23 @@ function Conversation({ token, language, texts, onRestart }: { token: string; la
         )}
       </div>
     </>
+  );
+}
+
+/** In every language: whoever is holding the phone has to understand it. */
+function EmergencyNotice({ first }: { first: Language }) {
+  const others = (Object.keys(LANGUAGES) as Language[]).filter((language) => language !== first);
+  return (
+    <div role="alert" className="grid gap-3 border-b-4 border-iodine bg-iodine-tint p-4">
+      {[first, ...others].map((language) => (
+        <p key={language} lang={LANGUAGES[language].tag} className={language === first ? "text-lg font-semibold" : ""}>
+          {TEXTS[language].emergencyNow}
+        </p>
+      ))}
+      <a href="tel:112" className="justify-self-start rounded-sm bg-iodine px-6 py-3 text-xl font-semibold text-white">
+        {TEXTS[first].call112}
+      </a>
+    </div>
   );
 }
 

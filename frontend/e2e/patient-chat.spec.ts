@@ -49,6 +49,24 @@ test("an expired chat leads back to the confirmation, and an unknown hospital ha
   await expect(page.getByText("no online chat right now")).toBeVisible();
 });
 
+test("an emergency shows the number to call in all three languages", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/patient/city-general");
+  await page.getByLabel("Mobile number").fill("9123456789");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Start chat" }).click();
+  await page.getByLabel("Your message").fill("chest pain");
+  await page.getByRole("button", { name: "Send" }).click();
+  const notice = page.getByRole("alert").filter({ hasText: "This may be an emergency" });
+  await expect(notice).toContainText("अभी 112 पर कॉल करें");
+  await expect(notice).toContainText("ಈಗಲೇ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ");
+  await expect(notice.getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
+  await expect(notice.getByRole("link")).toBeInViewport();
+  await expect(page.getByText("Our staff will contact you")).toBeInViewport();
+});
+
 test("the widget opens on another website, which can't frame anything else", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   // A real server: browsers don't let a page that was faked by the test load scripts from localhost.

@@ -995,6 +995,10 @@
             "description" : "The assistant asked for a yes or no",
             "type" : "boolean"
           },
+          "emergency" : {
+            "description" : "The message sounded like an emergency: show the emergency number",
+            "type" : "boolean"
+          },
           "reply" : {
             "type" : "string"
           },
@@ -1004,7 +1008,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "awaitingConfirmation", "reply", "status" ],
+        "required" : [ "awaitingConfirmation", "emergency", "reply", "status" ],
         "type" : "object"
       },
       "PatientMessageRequest" : {
