@@ -1,0 +1,27 @@
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+/** The specification doesn't say which response properties can be null, so it is noted here. */
+type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+
+export type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR";
+
+export type User = Omit<Nullable<Schemas["UserResponse"], "hospitalId">, "role"> & { role: Role };
+export type Hospital = Schemas["HospitalResponse"];
+export type CurrentHospital = Schemas["CurrentHospitalResponse"];
+export type Staff = Schemas["StaffResponse"];
+export type Invite = Nullable<Schemas["InviteResponse"], "departmentId">;
+export type Department = Nullable<Schemas["DepartmentResponse"], "description">;
+export type Doctor = Nullable<Schemas["DoctorResponse"], "userId">;
+export type WorkingHours = Schemas["WorkingHoursDto"];
+export type ScheduleException = Nullable<Schemas["ExceptionResponse"], "startTime" | "endTime" | "reason">;
+export type Slot = Schemas["SlotResponse"];
+export type Patient = Nullable<Schemas["PatientResponse"], "email" | "dateOfBirth" | "gender" | "notes">;
+export type PatientInput = Schemas["PatientRequest"];
+export type Appointment = Nullable<Schemas["AppointmentResponse"], "reason" | "cancelReason">;
+export type ChatSession = Nullable<Schemas["SessionResponse"], "lastIntent" | "handoffReason" | "endedAt">;
+export type ChatMessage = Schemas["MessageResponse"];
+export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId">;
+export type ChatLanguage = ChatSession["language"];
+export type ReceptionistSettings = Schemas["SettingsDto"];

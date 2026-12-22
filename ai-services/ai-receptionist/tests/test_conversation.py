@@ -144,6 +144,13 @@ async def test_tool_error_is_explained(caller: Caller, backend: FakeBackend) -> 
     assert not reply["handoff"]
 
 
+async def test_validation_errors_name_the_field(caller: Caller, backend: FakeBackend) -> None:
+    body = {"detail": "Request validation failed", "errors": {"phone": "is not a phone number"}}
+    backend.faults["/search"] = [httpx.Response(400, json=body)]
+    reply = await caller.say("cancel my appointment, phone 0000000000")
+    assert "Request validation failed; phone is not a phone number" in reply["reply"]
+
+
 async def test_transient_failure_is_retried(caller: Caller, backend: FakeBackend) -> None:
     backend.faults["/doctors"] = [httpx.ReadTimeout("slow"), httpx.Response(503)]
     assert "is free at" in (await caller.say("I want to book"))["reply"]

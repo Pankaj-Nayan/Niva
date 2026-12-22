@@ -1,0 +1,138 @@
+import type { BrowserContext, Route } from "@playwright/test";
+
+type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR";
+type Appointment = Record<string, unknown> & { id: string; startAt: string; status: string };
+
+const ZONE = "Asia/Kolkata";
+const HOURS = [9, 10, 11, 12];
+
+/** Just enough of the backend for one hospital, including its refresh token rules. */
+export class FakeBackend {
+  /** Tokens are numbered: the "cookie" is the number of the last one handed out. */
+  private cookie: number | undefined;
+  private current = 0;
+  private refreshing = false;
+  refreshes = 0;
+  reuseDetected = false;
+  appointments: Appointment[] = [];
+  chat: string[] = [];
+  readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
+
+  constructor(readonly role: Role) {}
+
+  async attach(context: BrowserContext, loggedIn = true) {
+    if (loggedIn) {
+      this.cookie = this.current = 1;
+    }
+    await context.route("http://localhost:8080/**", (route) => this.handle(route));
+  }
+
+  private async handle(route: Route) {
+    const request = route.request();
+    const headers = {
+      "Access-Control-Allow-Origin": "http://localhost:3100",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "authorization,content-type,idempotency-key",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE",
+    };
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers });
+    }
+    const url = new URL(request.url());
+    const body = (request.postDataJSON() ?? {}) as Record<string, string>;
+    const [status, json] = await this.respond(`${request.method()} ${url.pathname.replace("/api/v1", "")}`, body, url, request.headers().authorization);
+    return route.fulfill({ status, headers, json });
+  }
+
+  private async respond(call: string, body: Record<string, string>, url: URL, authorization?: string): Promise<[number, unknown]> {
+    switch (call) {
+      case "POST /auth/login":
+        return body.password === "correct-password" ? this.issue() : [401, { detail: "Invalid email or password" }];
+      case "POST /auth/refresh":
+        return this.refresh();
+      case "POST /auth/logout":
+        this.cookie = undefined;
+        return [200, {}];
+      case "POST /invites/accept":
+        return body.token === "good" ? [201, { email: "new@city.test" }] : [400, { detail: "The invitation is invalid or has expired" }];
+    }
+    if (!authorization?.startsWith("Bearer t")) {
+      return [401, {}];
+    }
+    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", timeZone: ZONE }];
+    if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
+    if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from"))];
+    if (call === "GET /doctors/d1/slots") {
+      const taken = new Set(this.appointments.filter((a) => a.status === "BOOKED").map((a) => a.startAt));
+      const day = url.searchParams.get("from") ?? "";
+      return [200, HOURS.map((hour) => slot(day, hour)).filter((s) => !taken.has(s.startAt))];
+    }
+    if (call === "POST /patients/search") {
+      const items = this.patients.filter((p) => p.fullName.toLowerCase().includes((body.query ?? "").toLowerCase()));
+      return [200, { items, page: 0, size: 6, totalItems: items.length, totalPages: 1 }];
+    }
+    if (call === "POST /appointments") {
+      this.appointments.push({
+        id: `a${this.appointments.length}`, patientId: body.patientId, patientName: "Asha Verma", patientPhone: "+919876543210",
+        doctorId: "d1", doctorName: "Dr. Meera Rao", departmentId: "dep", departmentName: "Heart", startAt: body.startAt ?? "",
+        endAt: new Date(Date.parse(body.startAt ?? "") + 1_800_000).toISOString(), status: "BOOKED", source: "STAFF",
+        reason: body.reason ?? null, cancelReason: null,
+      }); // prettier-ignore
+      return [201, this.appointments.at(-1)];
+    }
+    const change = /^POST \/appointments\/(\w+)\/cancel$/.exec(call);
+    if (change) {
+      const found = this.appointments.find((a) => a.id === change[1]);
+      if (found) found.status = "CANCELLED";
+      return [200, found];
+    }
+    if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
+    if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];
+    if (call === "GET /receptionist/settings") return [200, { enabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
+    if (call === "POST /receptionist/sessions") return [201, this.session("ACTIVE")];
+    if (call === "POST /receptionist/sessions/s1/messages") {
+      this.chat.push(body.message ?? "");
+      const asks = this.chat.length === 1;
+      return [200, { reply: asks ? "कृपया पुष्टि करें (हाँ/नहीं)" : "बुक हो गया है", intent: "BOOK", awaitingConfirmation: asks, status: "ACTIVE", changedAppointmentId: null }];
+    }
+    return [404, { detail: `Not simulated: ${call}` }];
+  }
+
+  /** Like the real one: using a token that was already exchanged ends the session. */
+  private async refresh(): Promise<[number, unknown]> {
+    const presented = this.cookie;
+    if (presented === undefined) return [401, {}];
+    if (this.refreshing) this.reuseDetected = true;
+    this.refreshing = true;
+    this.refreshes++;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    this.refreshing = false;
+    if (presented !== this.current || this.reuseDetected) {
+      this.cookie = undefined;
+      return [401, {}];
+    }
+    return this.issue();
+  }
+
+  private issue(): [number, unknown] {
+    this.cookie = ++this.current;
+    const user = { id: "u1", email: "user@city.test", displayName: "Test User", role: this.role, hospitalId: this.role === "PLATFORM_ADMIN" ? null : "h1" };
+    return [200, { accessToken: `t${this.current}`, tokenType: "Bearer", expiresIn: 900, user }];
+  }
+
+  private session(status: string) {
+    const now = new Date().toISOString();
+    return { id: "s1", language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null };
+  }
+}
+
+function patient(id: string, fullName: string, phone: string) {
+  return { id, fullName, phone, email: null, dateOfBirth: null, gender: null, notes: null };
+}
+
+function slot(day: string, hour: number) {
+  const start = Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00+05:30`);
+  return { startAt: new Date(start).toISOString(), endAt: new Date(start + 1_800_000).toISOString() };
+}
+
+const dayInZone = (instant: string) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, dateStyle: "short" }).format(new Date(instant));

@@ -1,0 +1,138 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
+import { Chat, LANGUAGES, SessionTag } from "@/features/chat";
+import { api, call } from "@/lib/api/client";
+import type { ChatLanguage, ChatSession, ReceptionistSettings } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/use-session";
+import { useHospital } from "@/lib/queries";
+import { formatMoment } from "@/lib/time";
+
+const LANGUAGE_OPTIONS = Object.entries(LANGUAGES).map(([value, { label, tag }]) => (
+  <option key={value} value={value} lang={tag}>
+    {label}
+  </option>
+));
+
+export default function AssistantPage() {
+  const [selected, setSelected] = useState<string>();
+  const [changing, setChanging] = useState(false);
+  const isAdmin = useSession().user?.role === "HOSPITAL_ADMIN";
+  const settings = useQuery({ queryKey: ["chat-settings"], queryFn: () => call<ReceptionistSettings>(api.GET("/api/v1/receptionist/settings")) });
+  return (
+    <>
+      <title>AI receptionist | Niva</title>
+      <PageHeader title="AI receptionist">
+        {settings.data?.enabled && <Start defaultLanguage={settings.data.language} onStarted={setSelected} />}
+        {isAdmin && settings.data && <Button onClick={() => setChanging(true)}>Settings</Button>}
+      </PageHeader>
+      <ErrorNote error={settings.error} retry={() => void settings.refetch()} />
+      {settings.data && !settings.data.enabled && (
+        <p className="mb-5 border-l-4 border-iodine bg-iodine-tint px-4 py-2">The AI receptionist is switched off. {isAdmin ? "Switch it on in the settings." : "A hospital admin can switch it on."}</p>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="max-lg:order-2">
+          <Conversations selected={selected} onSelect={setSelected} />
+        </div>
+        {selected ? <Chat key={selected} sessionId={selected} /> : <Empty>Start a conversation, or open an earlier one from the list.</Empty>}
+      </div>
+      {changing && settings.data && <SettingsDialog settings={settings.data} onClose={() => setChanging(false)} />}
+    </>
+  );
+}
+
+function Start({ defaultLanguage, onStarted }: { defaultLanguage: ChatLanguage; onStarted: (id: string) => void }) {
+  const [language, setLanguage] = useState(defaultLanguage);
+  const client = useQueryClient();
+  const start = useMutation({
+    mutationFn: () => call<ChatSession>(api.POST("/api/v1/receptionist/sessions", { body: { language } })),
+    onSuccess: async ({ id }) => {
+      onStarted(id);
+      await client.invalidateQueries({ queryKey: ["chats"] });
+    },
+  });
+  return (
+    <>
+      <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as ChatLanguage)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
+        {LANGUAGE_OPTIONS}
+      </select>
+      <Button look="primary" busy={start.isPending} onClick={() => start.mutate()}>
+        Start conversation
+      </Button>
+      <ErrorNote error={start.error} />
+    </>
+  );
+}
+
+function Conversations({ selected, onSelect }: { selected?: string; onSelect: (id: string) => void }) {
+  const zone = useHospital().data?.timeZone;
+  const waiting = useConversations("HANDOFF");
+  const recent = useConversations(undefined);
+  const items = [...(waiting.data?.items ?? []), ...(recent.data?.items.filter((s) => s.status !== "HANDOFF") ?? [])];
+  return (
+    <nav aria-label="Conversations">
+      <h2 className="mb-2">Conversations</h2>
+      <ErrorNote error={waiting.error ?? recent.error} />
+      {(waiting.isPending || recent.isPending) && <Loading what="conversations" />}
+      {recent.data?.items.length === 0 && <p className="text-ink-soft">None yet.</p>}
+      <ul className="divide-y divide-rule border-y border-rule bg-sheet empty:hidden">
+        {zone &&
+          items.map((session) => (
+            <li key={session.id}>
+              <button type="button" aria-current={session.id === selected || undefined} onClick={() => onSelect(session.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-gentian-tint aria-[current]:bg-gentian-tint">
+                <span className="flex items-center justify-between gap-2">
+                  {formatMoment(session.lastActivityAt, zone)} <SessionTag status={session.status} />
+                </span>
+                <span className="block truncate text-sm text-ink-soft">{session.handoffReason ?? LANGUAGES[session.language].label}</span>
+              </button>
+            </li>
+          ))}
+      </ul>
+    </nav>
+  );
+}
+
+function useConversations(status: ChatSession["status"] | undefined) {
+  return useQuery({
+    queryKey: ["chats", status],
+    queryFn: () => call<{ items: ChatSession[] }>(api.GET("/api/v1/receptionist/sessions", { params: { query: { status, size: 20 } } })),
+    refetchInterval: 30_000,
+  });
+}
+
+function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings; onClose: () => void }) {
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: (values: FormData) =>
+      call<ReceptionistSettings>(
+        api.PUT("/api/v1/receptionist/settings", {
+          body: {
+            enabled: values.get("enabled") === "true",
+            language: values.get("language") as ChatLanguage,
+            transcriptRetentionDays: Number(values.get("transcriptRetentionDays")),
+          },
+        }),
+      ),
+    onSuccess: (saved) => {
+      client.setQueryData(["chat-settings"], saved);
+      onClose();
+    },
+  });
+  return (
+    <Dialog title="AI receptionist settings" onClose={onClose}>
+      <Form submit="Save settings" busy={save.isPending} error={save.error} onSubmit={save.mutate}>
+        <SelectField label="AI receptionist" name="enabled" defaultValue={String(settings.enabled)}>
+          <option value="true">On</option>
+          <option value="false">Off</option>
+        </SelectField>
+        <SelectField label="Usual language" name="language" defaultValue={settings.language}>
+          {LANGUAGE_OPTIONS}
+        </SelectField>
+        <TextField label="Keep transcripts for days" name="transcriptRetentionDays" type="number" min={0} max={365} required defaultValue={settings.transcriptRetentionDays} error={save.error} hint="0 stores none. After a shorter period is set, older transcripts are deleted the next night." />
+      </Form>
+    </Dialog>
+  );
+}

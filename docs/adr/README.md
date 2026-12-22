@@ -18,5 +18,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0011](0011-transactional-notification-outbox.md) | Transactional outbox for notifications | Accepted |
 | [0012](0012-backend-issued-service-tokens.md) | Backend-issued, conversation-scoped service tokens | Accepted |
 | [0013](0013-ai-receptionist-conversation-design.md) | AI receptionist conversation design | Accepted |
+| [0014](0014-frontend-session.md) | Session handling in the frontend | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

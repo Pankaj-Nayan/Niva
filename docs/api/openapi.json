@@ -1,0 +1,3399 @@
+{
+  "components" : {
+    "schemas" : {
+      "AcceptInviteRequest" : {
+        "properties" : {
+          "displayName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 72,
+            "minLength" : 8,
+            "type" : "string"
+          },
+          "token" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "password", "token" ],
+        "type" : "object"
+      },
+      "AppointmentResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "departmentName" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "endAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "patientPhone" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [ "STAFF", "AI_RECEPTIONIST" ],
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "BOOKED", "CANCELLED", "COMPLETED", "NO_SHOW" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "cancelReason", "departmentId", "departmentName", "doctorId", "doctorName", "endAt", "id", "patientId", "patientName", "patientPhone", "reason", "source", "startAt", "status" ],
+        "type" : "object"
+      },
+      "AppointmentTool" : {
+        "properties" : {
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "localStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "BOOKED", "CANCELLED", "COMPLETED", "NO_SHOW" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "doctorName", "id", "localStart", "startAt", "status" ],
+        "type" : "object"
+      },
+      "AuditResponse" : {
+        "properties" : {
+          "arguments" : {
+            "description" : "JSON; names and phone numbers are masked",
+            "type" : "string"
+          },
+          "correlationId" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "durationMs" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "SUCCESS", "REJECTED", "ERROR" ],
+            "type" : "string"
+          },
+          "principal" : {
+            "type" : "string"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tool" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "arguments", "correlationId", "createdAt", "durationMs", "id", "outcome", "principal", "result", "sessionId", "tool" ],
+        "type" : "object"
+      },
+      "AuthResponse" : {
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "description" : "Access-token lifetime in seconds",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tokenType" : {
+            "example" : "Bearer",
+            "type" : "string"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserResponse"
+          }
+        },
+        "required" : [ "accessToken", "expiresIn", "tokenType", "user" ],
+        "type" : "object"
+      },
+      "BookAppointmentRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "Short reason for the visit",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "patientId", "startAt" ],
+        "type" : "object"
+      },
+      "BookToolRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "patientId", "startAt" ],
+        "type" : "object"
+      },
+      "CancelRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CancelToolRequest" : {
+        "properties" : {
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ],
+        "type" : "object"
+      },
+      "ChangeStatusRequest" : {
+        "properties" : {
+          "status" : {
+            "enum" : [ "ACTIVE", "SUSPENDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "ChatMessageRequest" : {
+        "properties" : {
+          "message" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
+      "ChatResponse" : {
+        "properties" : {
+          "awaitingConfirmation" : {
+            "description" : "The assistant asked for a yes or no",
+            "type" : "boolean"
+          },
+          "changedAppointmentId" : {
+            "description" : "Appointment booked, moved or cancelled by this message",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "intent" : {
+            "type" : "string"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "status" ],
+        "type" : "object"
+      },
+      "CreateDepartmentRequest" : {
+        "properties" : {
+          "description" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CreateDoctorRequest" : {
+        "properties" : {
+          "consultationMinutes" : {
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "specialization" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "userId" : {
+            "description" : "Active DOCTOR account to link; optional",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "consultationMinutes", "departmentId", "fullName", "specialization" ],
+        "type" : "object"
+      },
+      "CreateExceptionRequest" : {
+        "properties" : {
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "endTime" : {
+            "example" : "13:00",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "TIME_OFF", "EXTRA_HOURS" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "startTime" : {
+            "description" : "Omit both times for whole days off",
+            "example" : "09:00",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endDate", "kind", "startDate" ],
+        "type" : "object"
+      },
+      "CreateHospitalRequest" : {
+        "properties" : {
+          "adminEmail" : {
+            "description" : "Receives the first HOSPITAL_ADMIN invite",
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "contactEmail" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "slug" : {
+            "description" : "Unique, URL-safe identifier",
+            "example" : "city-general",
+            "maxLength" : 50,
+            "minLength" : 3,
+            "pattern" : "[a-z0-9]+(-[a-z0-9]+)*",
+            "type" : "string"
+          },
+          "timeZone" : {
+            "description" : "IANA time zone, default Asia/Kolkata",
+            "example" : "Asia/Kolkata",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "adminEmail", "contactEmail", "name", "slug" ],
+        "type" : "object"
+      },
+      "CurrentHospitalResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "description" : "Appointment times are shown in this IANA time zone",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "timeZone" ],
+        "type" : "object"
+      },
+      "DepartmentResponse" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "description", "id", "name" ],
+        "type" : "object"
+      },
+      "DepartmentTool" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "name" ],
+        "type" : "object"
+      },
+      "DoctorResponse" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "consultationMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "specialization" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "consultationMinutes", "departmentId", "fullName", "id", "specialization", "userId" ],
+        "type" : "object"
+      },
+      "DoctorTool" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "specialization" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "departmentId", "id", "name", "specialization" ],
+        "type" : "object"
+      },
+      "ExceptionResponse" : {
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "endTime" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "TIME_OFF", "EXTRA_HOURS" ],
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "startTime" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allDay", "endDate", "endTime", "id", "kind", "reason", "startDate", "startTime" ],
+        "type" : "object"
+      },
+      "FindAppointmentsRequest" : {
+        "properties" : {
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ],
+        "type" : "object"
+      },
+      "FindOrCreatePatientRequest" : {
+        "properties" : {
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "phone" ],
+        "type" : "object"
+      },
+      "HospitalResponse" : {
+        "properties" : {
+          "contactEmail" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "SUSPENDED" ],
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contactEmail", "createdAt", "id", "name", "slug", "status", "timeZone" ],
+        "type" : "object"
+      },
+      "HospitalTool" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "timeZone", "today" ],
+        "type" : "object"
+      },
+      "InviteAdminRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "InviteResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "EXPIRED", "ACCEPTED", "REVOKED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "departmentId", "email", "expiresAt", "id", "role", "status" ],
+        "type" : "object"
+      },
+      "InviteStaffRequest" : {
+        "properties" : {
+          "departmentId" : {
+            "description" : "Doctors only: creates a doctor profile in this department on acceptance",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "email" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "DOCTOR or RECEPTIONIST",
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "role" ],
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 72,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "MessageResponse" : {
+        "properties" : {
+          "author" : {
+            "enum" : [ "CALLER", "ASSISTANT" ],
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "author", "content", "createdAt" ],
+        "type" : "object"
+      },
+      "PageResponseAuditResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseHospitalResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HospitalResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponsePatientResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PatientResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseSessionResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SessionResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PatientRequest" : {
+        "properties" : {
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Used only for appointment messages",
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gender" : {
+            "enum" : [ "FEMALE", "MALE", "OTHER" ],
+            "type" : "string"
+          },
+          "notes" : {
+            "description" : "Administrative notes, not medical information",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "Numbers without country code get the default one",
+            "example" : "+919876543210",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "phone" ],
+        "type" : "object"
+      },
+      "PatientResponse" : {
+        "properties" : {
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "gender" : {
+            "enum" : [ "FEMALE", "MALE", "OTHER" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "dateOfBirth", "email", "fullName", "gender", "id", "notes", "phone" ],
+        "type" : "object"
+      },
+      "PatientSearchRequest" : {
+        "properties" : {
+          "page" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "query" : {
+            "description" : "Part of the name or phone; empty lists all",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "size" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PatientTool" : {
+        "properties" : {
+          "created" : {
+            "description" : "false if the phone number was already registered",
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "created", "id" ],
+        "type" : "object"
+      },
+      "ReplaceAvailabilityRequest" : {
+        "properties" : {
+          "workingHours" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkingHoursDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "workingHours" ],
+        "type" : "object"
+      },
+      "RescheduleRequest" : {
+        "properties" : {
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "startAt" ],
+        "type" : "object"
+      },
+      "RescheduleToolRequest" : {
+        "properties" : {
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone", "startAt" ],
+        "type" : "object"
+      },
+      "SessionDetailsResponse" : {
+        "properties" : {
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MessageResponse"
+            },
+            "type" : "array"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/SessionResponse"
+          }
+        },
+        "required" : [ "messages", "session" ],
+        "type" : "object"
+      },
+      "SessionResponse" : {
+        "properties" : {
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "handoffReason" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "lastActivityAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lastIntent" : {
+            "type" : "string"
+          },
+          "messageCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startedBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status" ],
+        "type" : "object"
+      },
+      "SettingsDto" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "transcriptRetentionDays" : {
+            "description" : "0 stores no transcripts",
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "enabled", "language", "transcriptRetentionDays" ],
+        "type" : "object"
+      },
+      "SlotResponse" : {
+        "properties" : {
+          "endAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "endAt", "startAt" ],
+        "type" : "object"
+      },
+      "SlotTool" : {
+        "properties" : {
+          "localStart" : {
+            "description" : "The same time in the hospital's time zone",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startAt" : {
+            "description" : "Pass this value when booking",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "localStart", "startAt" ],
+        "type" : "object"
+      },
+      "StaffResponse" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "email", "id", "role", "status" ],
+        "type" : "object"
+      },
+      "StartSessionRequest" : {
+        "properties" : {
+          "language" : {
+            "description" : "Default: the hospital's language",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateDepartmentRequest" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "name" ],
+        "type" : "object"
+      },
+      "UpdateDoctorRequest" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "consultationMinutes" : {
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "specialization" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "consultationMinutes", "departmentId", "fullName", "specialization" ],
+        "type" : "object"
+      },
+      "UserResponse" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hospitalId" : {
+            "description" : "Hospital (tenant) of the user; null for platform admins",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "role" : {
+            "example" : "HOSPITAL_ADMIN",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "email", "hospitalId", "id", "role" ],
+        "type" : "object"
+      },
+      "WorkingHoursDto" : {
+        "properties" : {
+          "dayOfWeek" : {
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ],
+            "type" : "string"
+          },
+          "endTime" : {
+            "example" : "13:00",
+            "type" : "string"
+          },
+          "startTime" : {
+            "example" : "09:00",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dayOfWeek", "endTime", "startTime" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Niva backend REST API. Errors use RFC 9457 problem details (application/problem+json).",
+    "title" : "Niva API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/.well-known/jwks.json" : {
+      "get" : {
+        "description" : "Used by internal services to verify access tokens locally.",
+        "operationId" : "jwks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Public JWT signing keys (JWKS)",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/ai-tools/appointments" : {
+      "post" : {
+        "description" : "Repeating a request with the same key books only once.",
+        "operationId" : "book_1",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9._:-]+",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookToolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Book an appointment",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/appointments/search" : {
+      "post" : {
+        "operationId" : "appointments",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FindAppointmentsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AppointmentTool"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Upcoming appointments booked with a phone number",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/appointments/{id}/cancel" : {
+      "post" : {
+        "description" : "404 unless it was booked with this phone number.",
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelToolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel an appointment",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/appointments/{id}/reschedule" : {
+      "post" : {
+        "description" : "404 unless it was booked with this phone number.",
+        "operationId" : "reschedule_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RescheduleToolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Move an appointment",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/departments" : {
+      "get" : {
+        "operationId" : "departments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "query",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DepartmentTool"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find departments",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/doctors" : {
+      "get" : {
+        "operationId" : "doctors",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "departmentId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "query",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DoctorTool"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find doctors by department, name or specialization",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/doctors/{doctorId}/slots" : {
+      "get" : {
+        "description" : "At most 31 days and 40 slots.",
+        "operationId" : "slots_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "doctorId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SlotTool"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Free slots of a doctor",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/hospital" : {
+      "get" : {
+        "operationId" : "hospital",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HospitalTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hospital name, time zone and today's date",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/ai-tools/patients/find-or-create" : {
+      "post" : {
+        "operationId" : "findOrCreatePatient",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FindOrCreatePatientRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientTool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find a patient by phone, or register a new one",
+        "tags" : [ "AI tools" ]
+      }
+    },
+    "/api/v1/appointments" : {
+      "get" : {
+        "description" : "Dates are in the hospital's time zone, inclusive, at most 62 days. Doctors always get only their own.",
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "doctorId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "patientId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "BOOKED", "CANCELLED", "COMPLETED", "NO_SHOW" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AppointmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List appointments",
+        "tags" : [ "Appointments" ]
+      },
+      "post" : {
+        "description" : "startAt must be the start of a free slot. With an Idempotency-Key, repeating the request returns the first booking with status 200.",
+        "operationId" : "book",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9._:-]+",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookAppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Book an appointment",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/appointments/{id}" : {
+      "get" : {
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get an appointment",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/appointments/{id}/cancel" : {
+      "post" : {
+        "description" : "Frees the slot.",
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel an appointment",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/appointments/{id}/complete" : {
+      "post" : {
+        "description" : "Only after its start time.",
+        "operationId" : "complete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark an appointment as completed",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/appointments/{id}/no-show" : {
+      "post" : {
+        "description" : "Only after its start time.",
+        "operationId" : "noShow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Record that the patient did not come",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/appointments/{id}/reschedule" : {
+      "post" : {
+        "operationId" : "reschedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RescheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Move an appointment to another free slot of the same doctor",
+        "tags" : [ "Appointments" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "description" : "Returns an access token and sets the refresh-token cookie. 401 on bad credentials, 429 when throttled.",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Log in with email and password",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "description" : "Revokes the session behind the refresh-token cookie and clears the cookie.",
+        "operationId" : "logout",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Log out",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "description" : "Uses the refresh-token cookie. Reusing an already rotated token revokes the whole session.",
+        "operationId" : "refresh",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Rotate the refresh token",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/departments" : {
+      "get" : {
+        "operationId" : "list_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DepartmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List departments",
+        "tags" : [ "Departments" ]
+      },
+      "post" : {
+        "operationId" : "create_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DepartmentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a department",
+        "tags" : [ "Departments" ]
+      }
+    },
+    "/api/v1/departments/{id}" : {
+      "delete" : {
+        "description" : "409 while doctors or invites refer to it.",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete an unused department",
+        "tags" : [ "Departments" ]
+      },
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DepartmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a department",
+        "tags" : [ "Departments" ]
+      },
+      "put" : {
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DepartmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update, activate or deactivate a department",
+        "tags" : [ "Departments" ]
+      }
+    },
+    "/api/v1/doctors" : {
+      "get" : {
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "departmentId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DoctorResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List doctors",
+        "tags" : [ "Doctors" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDoctorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a doctor profile",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/me" : {
+      "get" : {
+        "operationId" : "me_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get the caller's own doctor profile",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete a doctor without appointments",
+        "tags" : [ "Doctors" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a doctor",
+        "tags" : [ "Doctors" ]
+      },
+      "put" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDoctorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update, activate or deactivate a doctor",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/{id}/availability" : {
+      "get" : {
+        "operationId" : "availability",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkingHoursDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get weekly working hours",
+        "tags" : [ "Doctors" ]
+      },
+      "put" : {
+        "description" : "Existing appointments are not changed.",
+        "operationId" : "replaceAvailability",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplaceAvailabilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkingHoursDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Replace weekly working hours",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/{id}/exceptions" : {
+      "get" : {
+        "operationId" : "exceptions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExceptionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List time off and extra hours in a date range",
+        "tags" : [ "Doctors" ]
+      },
+      "post" : {
+        "description" : "Existing appointments are not changed.",
+        "operationId" : "addException",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateExceptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExceptionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add time off or extra hours",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/{id}/exceptions/{exceptionId}" : {
+      "delete" : {
+        "operationId" : "removeException",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "exceptionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove time off or extra hours",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/doctors/{id}/slots" : {
+      "get" : {
+        "description" : "Future slots that aren't booked, for at most 31 days.",
+        "operationId" : "slots",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SlotResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List free slots",
+        "tags" : [ "Doctors" ]
+      }
+    },
+    "/api/v1/hospital" : {
+      "get" : {
+        "operationId" : "current",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentHospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get the caller's own hospital",
+        "tags" : [ "Hospital" ]
+      }
+    },
+    "/api/v1/invites" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InviteResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List staff invites of the hospital",
+        "tags" : [ "Staff invites" ]
+      },
+      "post" : {
+        "operationId" : "invite_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteStaffRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Invite a doctor or receptionist",
+        "tags" : [ "Staff invites" ]
+      }
+    },
+    "/api/v1/invites/accept" : {
+      "post" : {
+        "description" : "Public. Creates the account with the invite's email, role and hospital. The token works once. Rate limited per client.",
+        "operationId" : "accept",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptInviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Accept an invite",
+        "tags" : [ "Staff invites" ]
+      }
+    },
+    "/api/v1/invites/{id}/resend" : {
+      "post" : {
+        "description" : "Restarts the validity period. Earlier links stop working.",
+        "operationId" : "resend_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send a new link",
+        "tags" : [ "Staff invites" ]
+      }
+    },
+    "/api/v1/invites/{id}/revoke" : {
+      "post" : {
+        "operationId" : "revoke_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Revoke a pending invite",
+        "tags" : [ "Staff invites" ]
+      }
+    },
+    "/api/v1/patients" : {
+      "post" : {
+        "description" : "409 if the phone number is already registered.",
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Register a patient",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/patients/search" : {
+      "post" : {
+        "description" : "A POST, so names and phone numbers don't end up in URLs and access logs.",
+        "operationId" : "search",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePatientResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Search by name or phone",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/patients/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a patient",
+        "tags" : [ "Patients" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update a patient",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/platform/hospitals" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List hospitals",
+        "tags" : [ "Platform: hospitals" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateHospitalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HospitalResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a hospital and invite its first administrator",
+        "tags" : [ "Platform: hospitals" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{hospitalId}/admin-invites" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hospitalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InviteResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List administrator invites of a hospital",
+        "tags" : [ "Platform: hospital admin invites" ]
+      },
+      "post" : {
+        "operationId" : "invite",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hospitalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteAdminRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Invite another hospital administrator",
+        "tags" : [ "Platform: hospital admin invites" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{hospitalId}/admin-invites/{id}/resend" : {
+      "post" : {
+        "operationId" : "resend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hospitalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send a new link to an invited administrator",
+        "tags" : [ "Platform: hospital admin invites" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{hospitalId}/admin-invites/{id}/revoke" : {
+      "post" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "hospitalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InviteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Revoke an administrator invite",
+        "tags" : [ "Platform: hospital admin invites" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{id}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a hospital",
+        "tags" : [ "Platform: hospitals" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{id}/status" : {
+      "patch" : {
+        "description" : "Staff of a suspended hospital can neither log in nor refresh their session.",
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Activate or suspend a hospital",
+        "tags" : [ "Platform: hospitals" ]
+      }
+    },
+    "/api/v1/receptionist/audit" : {
+      "get" : {
+        "description" : "Newest first. Hospital admins only.",
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "What the AI receptionist did",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/sessions" : {
+      "get" : {
+        "description" : "Latest activity first. HANDOFF waits for staff.",
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List conversations",
+        "tags" : [ "AI receptionist" ]
+      },
+      "post" : {
+        "description" : "409 if switched off for the hospital.",
+        "operationId" : "start",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartSessionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Start a conversation",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/sessions/{id}" : {
+      "get" : {
+        "description" : "The transcript is empty once the retention period is over.",
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a conversation with its transcript",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/sessions/{id}/end" : {
+      "post" : {
+        "description" : "Also marks a handed-over conversation as dealt with.",
+        "operationId" : "end",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "End a conversation",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/sessions/{id}/messages" : {
+      "post" : {
+        "description" : "Can take many seconds. After a 503 the same message can be sent again. 409 once the conversation has ended or was handed over to staff.",
+        "operationId" : "send",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send a message and get the answer",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/settings" : {
+      "get" : {
+        "operationId" : "settings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get the hospital's AI receptionist settings",
+        "tags" : [ "AI receptionist" ]
+      },
+      "put" : {
+        "description" : "A shorter retention period also deletes older transcripts, at the next nightly cleanup.",
+        "operationId" : "updateSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the settings",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/staff" : {
+      "get" : {
+        "operationId" : "list_7",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List staff accounts",
+        "tags" : [ "Staff" ]
+      }
+    },
+    "/api/v1/staff/{id}/deactivate" : {
+      "post" : {
+        "description" : "Blocks login and ends all sessions. Access tokens already issued expire within 15 minutes.",
+        "operationId" : "deactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Deactivate a doctor or receptionist",
+        "tags" : [ "Staff" ]
+      }
+    },
+    "/api/v1/staff/{id}/reactivate" : {
+      "post" : {
+        "operationId" : "reactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reactivate a deactivated account",
+        "tags" : [ "Staff" ]
+      }
+    },
+    "/api/v1/users/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get the authenticated user's profile",
+        "tags" : [ "Users" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ],
+  "tags" : [ {
+    "description" : "All staff can read; hospital admins manage.",
+    "name" : "Departments"
+  }, {
+    "description" : "Platform admins only.",
+    "name" : "Platform: hospital admin invites"
+  }, {
+    "description" : "Tenant onboarding. Platform admins only.",
+    "name" : "Platform: hospitals"
+  }, {
+    "description" : "Staff accounts of the caller's hospital. Hospital admins only.",
+    "name" : "Staff"
+  }, {
+    "description" : "Hospital admins invite doctors and receptionists into their own hospital.",
+    "name" : "Staff invites"
+  }, {
+    "description" : "Receptionists and hospital admins see and manage all appointments of the hospital. Doctors see only their own and can close them.",
+    "name" : "Appointments"
+  }, {
+    "description" : "For AI services only: needs a service token (audience niva-ai-tools, scope ai-tools); user tokens are rejected. Every call is audited and rate limited per hospital.",
+    "name" : "AI tools"
+  }, {
+    "description" : "Profiles, working hours and bookable slots. All staff can read; hospital admins manage. Dates and times of day are in the hospital's time zone.",
+    "name" : "Doctors"
+  }, {
+    "description" : "Login and token lifecycle. Accounts are provisioned, not self-registered.",
+    "name" : "Authentication"
+  }, {
+    "description" : "Patient records of the hospital. Hospital admins and receptionists.",
+    "name" : "Patients"
+  } ]
+}

@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+
+import { FakeBackend } from "./fake-backend";
+
+test("login shows errors, then opens the start page of the role", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  await backend.attach(context, false);
+  await page.goto("/appointments");
+  await expect(page).toHaveURL("/login");
+  await page.getByLabel("Email").fill("user@city.test");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("Invalid email or password")).toBeVisible();
+  await page.getByLabel("Password").fill("correct-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/appointments");
+  await expect(page.getByText("City General")).toBeVisible();
+  // Nothing that outlives the tab holds a token.
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+});
+
+test("tabs opened together never use a refresh token twice", async ({ context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  await backend.attach(context);
+  const tabs = await Promise.all([1, 2, 3, 4].map(() => context.newPage()));
+  await Promise.all(tabs.map((tab) => tab.goto("/patients")));
+  for (const tab of tabs) {
+    await expect(tab.getByRole("cell", { name: "Asha Verma", exact: true })).toBeVisible();
+  }
+  expect(backend.reuseDetected).toBe(false);
+
+  await tabs[0]?.getByRole("button", { name: "Log out" }).click();
+  for (const tab of tabs) {
+    await expect(tab).toHaveURL("/login");
+  }
+});
+
+test("a role can't open another role's page", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context);
+  await page.goto("/staff");
+  await expect(page).toHaveURL("/appointments");
+  await expect(page.getByRole("link", { name: "Staff" })).toHaveCount(0);
+});
+
+test("book a free time on the board, then cancel it", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  await backend.attach(context);
+  await page.goto("/appointments");
+  await page.getByRole("button", { name: "Next" }).click();
+  // 10:00 in the hospital, although this browser is in New York.
+  await page.getByRole("button", { name: "Book 10:00 with Dr. Meera Rao" }).click();
+  await page.getByLabel("Find the patient").fill("asha");
+  await page.getByRole("button", { name: /Asha Verma/ }).click();
+  await page.getByLabel("Reason for the visit").fill("Check-up");
+  await page.getByRole("button", { name: "Book appointment" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Book 10:00 with Dr. Meera Rao" })).toHaveCount(0);
+  expect(backend.appointments[0]?.startAt).toMatch(/T04:30:00/);
+
+  await page.getByRole("button", { name: "10:00 Asha Verma" }).click();
+  await page.getByRole("button", { name: "Cancel appointment" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel appointment" }).click();
+  await expect(page.getByRole("button", { name: "Book 10:00 with Dr. Meera Rao" })).toBeVisible();
+  await page.getByRole("button", { name: "Show as list" }).click();
+  await expect(page.getByRole("cell", { name: "Cancelled" })).toBeVisible();
+});
+
+test("chat asks for confirmation in the chosen language", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  await backend.attach(context);
+  await page.goto("/assistant");
+  await page.getByRole("button", { name: "Start conversation" }).click();
+  await page.getByLabel("Message", { exact: true }).fill("अपॉइंटमेंट चाहिए");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "हाँ" }).click();
+  await expect(page.getByText("बुक हो गया है")).toBeVisible();
+  await expect(page.getByRole("button", { name: "हाँ" })).toHaveCount(0);
+  expect(backend.chat).toEqual(["अपॉइंटमेंट चाहिए", "हाँ"]);
+});
+
+test("an invitation link creates the account", async ({ page, context }) => {
+  await new FakeBackend("DOCTOR").attach(context, false);
+  await page.goto("/accept-invite#token=good");
+  await page.getByLabel("Your name").fill("Dr. New");
+  await page.getByLabel("Password").fill("long-enough");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Log in as new@city.test")).toBeVisible();
+  await page.goto("/accept-invite");
+  await expect(page.getByText("This link is incomplete")).toBeVisible();
+});
+
+test("the board works on a phone without scrolling the page sideways", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/appointments");
+  await expect(page.getByRole("group", { name: "Day board" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

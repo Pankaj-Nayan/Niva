@@ -124,6 +124,7 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET | `/api/v1/users/me` | Bearer |
 | POST, GET | `/api/v1/platform/hospitals`, `/{id}`, PATCH `/{id}/status` | PLATFORM_ADMIN |
 | POST, GET | `/api/v1/platform/hospitals/{id}/admin-invites`, POST `/{inviteId}/resend`, `/revoke` | PLATFORM_ADMIN |
+| GET | `/api/v1/hospital` | Hospital staff |
 | POST, GET | `/api/v1/invites`, POST `/{id}/resend`, `/{id}/revoke` | HOSPITAL_ADMIN |
 | POST | `/api/v1/invites/accept` | Public, rate limited |
 | GET | `/api/v1/staff`, POST `/{id}/deactivate`, `/{id}/reactivate` | HOSPITAL_ADMIN |

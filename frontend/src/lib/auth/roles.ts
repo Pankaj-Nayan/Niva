@@ -1,0 +1,31 @@
+import type { Role } from "@/lib/api/types";
+
+type Page = { href: string; label: string; roles: readonly Role[] };
+
+/** Every page behind the login, in menu order. The backend enforces the same rules on its data. */
+export const PAGES: readonly Page[] = [
+  { href: "/hospitals", label: "Hospitals", roles: ["PLATFORM_ADMIN"] },
+  { href: "/schedule", label: "My schedule", roles: ["DOCTOR"] },
+  { href: "/appointments", label: "Appointments", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
+  { href: "/patients", label: "Patients", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
+  { href: "/assistant", label: "AI receptionist", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
+  { href: "/doctors", label: "Doctors", roles: ["HOSPITAL_ADMIN"] },
+  { href: "/departments", label: "Departments", roles: ["HOSPITAL_ADMIN"] },
+  { href: "/staff", label: "Staff", roles: ["HOSPITAL_ADMIN"] },
+];
+
+export const ROLE_NAMES: Record<Role, string> = {
+  PLATFORM_ADMIN: "Platform admin",
+  HOSPITAL_ADMIN: "Hospital admin",
+  RECEPTIONIST: "Receptionist",
+  DOCTOR: "Doctor",
+};
+
+export const pagesFor = (role: Role) => PAGES.filter((page) => page.roles.includes(role));
+
+export const homeOf = (role: Role) => pagesFor(role)[0]?.href ?? "/login";
+
+/** Unknown paths are not allowed, so a page missing from the list can't be opened by accident. */
+export function mayOpen(role: Role, path: string): boolean {
+  return pagesFor(role).some(({ href }) => path === href || path.startsWith(`${href}/`));
+}

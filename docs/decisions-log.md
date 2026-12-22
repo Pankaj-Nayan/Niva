@@ -89,3 +89,15 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Idle conversations | End after 30 minutes | Shorter than the AI service's one hour, so its memory never vanishes mid-conversation. |
 | Chat limit | 20 messages per user and minute | Bounds LLM cost. |
 | `ai_audit_log` retention | Kept | It holds no names, only the last four digits of phone numbers. |
+
+## Step 8: frontend (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Session | See [ADR-0014](adr/0014-frontend-session.md) | |
+| API client | `openapi-fetch` with types generated from the committed `docs/api/openapi.json` | No generated runtime code. A backend test fails if the file is out of date, CI fails if the types are. |
+| Hospital name and time zone | New `GET /api/v1/hospital` for all staff | Times must be shown in the hospital's zone, and only platform admins could read it. |
+| Response fields in the specification | All marked as required | springdoc marks none, which would make every field optional in TypeScript. |
+| Role checks in the browser | Client-side, for display only | The backend enforces them; the server that renders pages has no session. |
+| Languages | Interface in English; conversations in English, Hindi and Kannada | Only the receptionist was specified as multilingual. |
+| Browser tests | Simulated backend with the real refresh token rules | Fast and independent. The real services are exercised together by the smoke test of step 9. |

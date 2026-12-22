@@ -11,7 +11,7 @@ services** for AI functionality and a **Next.js** frontend, all kept in this mon
 |---|---|---|
 | [`backend/`](backend/README.md) | Spring Boot 4.2 / Java 25 modular monolith (REST API, auth, business modules) | Active |
 | [`ai-services/`](ai-services/README.md) | Python FastAPI services for AI features | Planned |
-| [`frontend/`](frontend/README.md) | Next.js web application | Planned |
+| [`frontend/`](frontend/README.md) | Next.js web application | Staff and admin UI |
 | [`infrastructure/`](infrastructure/) | Local development infrastructure (Docker Compose: MySQL, Redis) | Active |
 | [`docs/`](docs/architecture.md) | Architecture documentation and decision records (ADRs) | Active |
 

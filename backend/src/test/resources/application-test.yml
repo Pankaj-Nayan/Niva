@@ -3,6 +3,7 @@ spring:
     locations: classpath:db/migration,classpath:db/test-migration
 
 springdoc:
+  paths-to-exclude: /api/test/** # controllers that exist only in tests
   api-docs:
     enabled: true
 

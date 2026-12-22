@@ -1,23 +1,51 @@
 # Frontend
 
-The **Next.js** web application. It hasn't been scaffolded yet; that happens when the first UI
-work is scheduled.
+The web application for hospital staff and platform admins: Next.js (App Router), TypeScript and Tailwind CSS.
 
-## Integration contract with the backend
+| Role | Pages |
+|---|---|
+| Platform admin | Hospitals: add, suspend, invite admins |
+| Hospital admin | Everything a receptionist has, plus doctors (hours, time off), departments, staff and invitations, AI receptionist settings |
+| Receptionist | Appointments (day board or list: book, move, cancel, close), patients, AI receptionist |
+| Doctor | Own appointments, weekly hours and time off |
 
-- API base URL: `http://localhost:8080/api/v1` in development. CORS allows
-  `http://localhost:3000` by default (`NIVA_CORS_ALLOWED_ORIGINS`).
-- There is no public sign-up: accounts are provisioned by administrators.
-  `POST /api/v1/auth/login` returns `{ accessToken, tokenType, expiresIn, user }` and sets the
-  `niva_refresh` cookie. `user` includes `role` and `hospitalId`. Keep the access token
-  **in memory only**, never in `localStorage`.
-- Send `Authorization: Bearer <accessToken>` on API calls.
-- When a call returns 401 or the token is about to expire, call `POST /api/v1/auth/refresh` with
-  `credentials: "include"` so the HttpOnly cookie is sent. It returns a new access token and
-  rotates the cookie. A 401 from refresh means the session is over: send the user to login.
-- Log out with `POST /api/v1/auth/logout` (`credentials: "include"`).
-- Every staff user belongs to one hospital, and the backend scopes all data to it automatically.
-  The UI should adapt to `user.role` (`PLATFORM_ADMIN`, `HOSPITAL_ADMIN`, `DOCTOR`,
-  `RECEPTIONIST`); the backend still enforces permissions.
-- Errors are RFC 9457 problem details. Validation errors include an `errors` map of field to
-  message.
+## Run it
+
+Needs Node.js 22 or newer and the backend on port 8080.
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev            # http://localhost:3000
+```
+
+`NEXT_PUBLIC_API_URL` is the only setting. It is compiled in, so build again after changing it. The frontend and
+the backend must be on the same site (`app.example.com` and `api.example.com`), because the session cookie is
+`SameSite=Strict`, and the backend must list the frontend's origin in `NIVA_CORS_ALLOWED_ORIGINS`.
+
+## Check it
+
+```bash
+npm run lint
+npm run typecheck
+npm test                                              # unit tests
+npx playwright install --only-shell chromium          # once
+npm run build && npm run e2e                          # browser tests against a simulated backend
+```
+
+## How it works
+
+- **API types** in `src/lib/api/schema.d.ts` are generated from [`docs/api/openapi.json`](../docs/api/openapi.json) by
+  `npm run api:types`. CI fails if they are out of date. `src/lib/api/types.ts` adds what the specification can't
+  say: which response fields can be null.
+- **Session** (`src/lib/auth/session.ts`): the access token lives in memory only. The backend ends a session when a
+  refresh token is used twice, so refreshes never overlap: requests in one tab share a refresh, tabs take turns with
+  a Web Lock, and the tab that refreshed gives the others its token. Logging out reaches all tabs. See
+  [ADR-0014](../docs/adr/0014-frontend-session.md).
+- **Errors** are the backend's problem details, turned into `ApiError`. Forms show field errors next to the field.
+- **Pages by role** are listed in `src/lib/auth/roles.ts`. This only decides what is shown; the backend enforces
+  permissions.
+- **Times** are shown in the hospital's time zone, not the computer's.
+
+Fonts (Anek, one family for Latin, Devanagari and Kannada) are served by the app itself. Green always means "free" or
+"done", brown means "a person has to look at this".

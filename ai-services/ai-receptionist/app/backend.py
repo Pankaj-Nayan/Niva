@@ -170,7 +170,7 @@ def _instant(value: datetime) -> str:
 def _detail(response: httpx.Response) -> str:
     try:
         problem = response.json()
-        errors = [str(e.get("message", "")) for e in problem.get("errors", []) if isinstance(e, dict)]
-        return "; ".join([str(problem.get("detail") or "The request was refused"), *filter(None, errors)])
+        errors = [f"{name} {message}" for name, message in (problem.get("errors") or {}).items()]
+        return "; ".join([str(problem.get("detail") or "The request was refused"), *errors])
     except (ValueError, AttributeError):
         return "The request was refused"
