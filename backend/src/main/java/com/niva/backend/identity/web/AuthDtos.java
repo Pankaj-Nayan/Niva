@@ -29,6 +29,16 @@ final class AuthDtos {
 
 	}
 
+	record ChangePasswordRequest(@NotBlank @Size(max = 72) String currentPassword,
+			@NotBlank @Size(min = 8, max = 72) String newPassword) {
+
+		@Override
+		public String toString() {
+			return "ChangePasswordRequest[***]";
+		}
+
+	}
+
 	record AuthResponse(String accessToken, @Schema(example = "Bearer") String tokenType,
 			@Schema(description = "Access-token lifetime in seconds") long expiresIn, UserResponse user) {
 	}

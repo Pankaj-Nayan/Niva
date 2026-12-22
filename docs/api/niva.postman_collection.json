@@ -168,6 +168,42 @@
           }
         },
         {
+          "name": "Change your own password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "password"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Ends all your other sessions. Returns new tokens, like a login. 400 if the current password is wrong, 429 after too many attempts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"<currentPassword>\",\n  \"newPassword\": \"<newPassword>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Choose a new password",
           "request": {
             "method": "POST",

@@ -120,6 +120,50 @@ class AuthFlowIntegrationTests {
 	}
 
 	@Test
+	void changedPasswordEndsAllOtherSessions() throws Exception {
+		User user = this.fixtures.user(Role.RECEPTIONIST, this.fixtures.hospital().getId());
+		Session other = this.fixtures.login(user);
+		Session own = this.fixtures.login(user);
+		changePassword(null, TestFixtures.PASSWORD, "a-new-password").andExpect(status().isUnauthorized());
+		changePassword(own, "wrong-password", "a-new-password").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("The current password is wrong"));
+		changePassword(own, TestFixtures.PASSWORD, "short").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors.newPassword").exists());
+		changePassword(own, TestFixtures.PASSWORD, TestFixtures.PASSWORD).andExpect(status().isBadRequest());
+
+		MvcResult changed = changePassword(own, TestFixtures.PASSWORD, "a-new-password").andExpect(status().isOk())
+			.andExpect(cookie().httpOnly(COOKIE, true))
+			.andReturn();
+
+		for (Session old : new Session[] { other, own }) {
+			this.fixtures.get("/api/v1/users/me", old).andExpect(status().isUnauthorized());
+			this.mvc.perform(post("/api/v1/auth/refresh").cookie(old.refreshCookie()))
+				.andExpect(status().isUnauthorized());
+		}
+		String token = JsonPath.read(changed.getResponse().getContentAsString(), "$.accessToken");
+		this.fixtures.get("/api/v1/users/me", new Session(token, null)).andExpect(status().isOk());
+		this.mvc.perform(post("/api/v1/auth/refresh").cookie(changed.getResponse().getCookie(COOKIE)))
+			.andExpect(status().isOk());
+		login(user.getEmail(), TestFixtures.PASSWORD).andExpect(status().isUnauthorized());
+		login(user.getEmail(), "a-new-password").andExpect(status().isOk());
+	}
+
+	@Test
+	void currentPasswordCannotBeGuessedWithAStolenSession() throws Exception {
+		Session session = this.fixtures
+			.login(this.fixtures.user(Role.RECEPTIONIST, this.fixtures.hospital().getId()));
+		for (int i = 0; i < 5; i++) {
+			changePassword(session, "wrong-password", "a-new-password").andExpect(status().isBadRequest());
+		}
+		changePassword(session, TestFixtures.PASSWORD, "a-new-password").andExpect(status().isTooManyRequests());
+	}
+
+	private ResultActions changePassword(Session session, String current, String next) throws Exception {
+		return this.fixtures.post("/api/v1/auth/password", session,
+				"{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(current, next));
+	}
+
+	@Test
 	void refreshRotatesTokenAndReuseRevokesTheWholeFamily() throws Exception {
 		Cookie first = this.fixtures.login(this.fixtures.platformAdmin()).refreshCookie();
 

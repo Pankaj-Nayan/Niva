@@ -170,3 +170,10 @@ Main decision: [ADR-0016](adr/0016-patient-chat-with-verified-phone.md).
 | Which websites may show the chat | Every HTTPS site | The page holds no login. A list per hospital can follow. |
 | Errors in the widget | Own texts in three languages, by kind of error | The backend's messages are in English. |
 | Reading the code in the smoke test | From the log of the development sender | No provider is needed. |
+
+## Production readiness, 1: changing the password (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Other sessions | All end; the caller gets new tokens | Somebody may change the password because it leaked. |
+| Wrong current password | 400, and counts as a failed login | 401 means "log in again" to clients. The shared limit stops guessing with a stolen session. |

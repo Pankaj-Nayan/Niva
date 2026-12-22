@@ -82,6 +82,7 @@ export class FakeBackend {
     if (!authorization?.startsWith("Bearer t")) {
       return [401, {}];
     }
+    if (call === "POST /auth/password") return body.currentPassword === "correct-password" ? this.issue() : [400, { detail: "The current password is wrong" }];
     if (call === "GET /hospital") return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
     if (call === "PUT /hospital/language") {
       this.language = body.language ?? "";

@@ -49,14 +49,14 @@ export const sessionStore = {
 
 const isFresh = (s: Session) => s.status === "authenticated" && s.expiresAt - EARLY_MS > Date.now();
 
-async function post(path: string, body?: unknown): Promise<Response> {
+async function post(path: string, body?: unknown, token?: string): Promise<Response> {
   try {
     return await fetch(`${API_URL}/api/v1/auth/${path}`, {
       method: "POST",
       credentials: "include",
       // If the page closes meanwhile, the browser still receives the rotated cookie.
       keepalive: true,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: { ...(body !== undefined && { "Content-Type": "application/json" }), ...(token && { Authorization: `Bearer ${token}` }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -107,6 +107,18 @@ export async function login(email: string, password: string): Promise<void> {
   // Under the same lock, so a refresh in another tab can't overwrite the new cookie.
   await exclusively(async () => {
     const response = await post("login", { email, password });
+    if (!response.ok) {
+      throw toApiError(response.status, await response.json().catch(() => undefined));
+    }
+    change(await toSession(response), true);
+  });
+}
+
+/** Ends the sessions on all other devices. This one goes on with new tokens. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const token = await accessToken();
+  await exclusively(async () => {
+    const response = await post("password", { currentPassword, newPassword }, token);
     if (!response.ok) {
       throw toApiError(response.status, await response.json().catch(() => undefined));
     }

@@ -86,6 +86,20 @@ test("book a free time on the board, then cancel it", async ({ page, context }) 
   await expect(page.getByRole("cell", { name: "Cancelled" })).toBeVisible();
 });
 
+test("a user changes the password and stays logged in", async ({ page, context }) => {
+  await new FakeBackend("DOCTOR").attach(context);
+  await page.goto("/account");
+  await page.getByLabel("Current password").fill("wrong-password");
+  await page.getByLabel("New password").fill("a-new-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("The current password is wrong")).toBeVisible();
+  await page.getByLabel("Current password").fill("correct-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await expect(page.getByLabel("New password")).toHaveValue("");
+  await expect(page).toHaveURL("/account");
+});
+
 test("an admin chooses the language of messages", async ({ page, context }) => {
   const backend = new FakeBackend("HOSPITAL_ADMIN");
   await backend.attach(context);

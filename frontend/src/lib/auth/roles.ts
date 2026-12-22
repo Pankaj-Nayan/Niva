@@ -13,6 +13,7 @@ export const PAGES: readonly Page[] = [
   { href: "/departments", label: "Departments", roles: ["HOSPITAL_ADMIN"] },
   { href: "/staff", label: "Staff", roles: ["HOSPITAL_ADMIN"] },
   { href: "/settings", label: "Settings", roles: ["HOSPITAL_ADMIN"] },
+  { href: "/account", label: "My account", roles: ["PLATFORM_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR"] },
 ];
 
 export const ROLE_NAMES: Record<Role, string> = {

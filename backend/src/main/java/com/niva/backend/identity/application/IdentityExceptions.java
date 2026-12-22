@@ -41,6 +41,14 @@ public final class IdentityExceptions {
 
 	}
 
+	public static class WrongCurrentPasswordException extends ApiException {
+
+		public WrongCurrentPasswordException() {
+			super(HttpStatus.BAD_REQUEST, "The current password is wrong");
+		}
+
+	}
+
 	public static class TooManyLoginAttemptsException extends ApiException {
 
 		public TooManyLoginAttemptsException() {

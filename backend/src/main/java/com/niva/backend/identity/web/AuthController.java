@@ -1,6 +1,7 @@
 package com.niva.backend.identity.web;
 
 import java.time.Duration;
+import java.util.UUID;
 
 import com.niva.backend.identity.application.AuthService;
 import com.niva.backend.identity.application.AuthService.AuthResult;
@@ -8,11 +9,13 @@ import com.niva.backend.identity.application.IdentityExceptions.InvalidRefreshTo
 import com.niva.backend.identity.application.IdentityProperties;
 import com.niva.backend.identity.application.PasswordResetService;
 import com.niva.backend.identity.web.AuthDtos.AuthResponse;
+import com.niva.backend.identity.web.AuthDtos.ChangePasswordRequest;
 import com.niva.backend.identity.web.AuthDtos.LoginRequest;
 import com.niva.backend.identity.web.AuthDtos.NewPasswordRequest;
 import com.niva.backend.identity.web.AuthDtos.PasswordResetRequest;
 import com.niva.backend.identity.web.AuthDtos.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
@@ -23,6 +26,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -96,6 +101,15 @@ class AuthController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void confirmPasswordReset(@Valid @RequestBody NewPasswordRequest request, HttpServletRequest http) {
 		this.passwordResets.confirm(request.token(), request.password(), http.getRemoteAddr());
+	}
+
+	@Operation(summary = "Change your own password", description = "Ends all your other sessions. Returns new tokens, like a login. 400 if the current password is wrong, 429 after too many attempts.")
+	@SecurityRequirement(name = "bearerAuth")
+	@PostMapping("/password")
+	ResponseEntity<AuthResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request,
+			@AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {
+		return respond(HttpStatus.OK, this.authService.changePassword(UUID.fromString(jwt.getSubject()),
+				request.currentPassword(), request.newPassword(), http.getRemoteAddr()));
 	}
 
 	private ResponseEntity<AuthResponse> respond(HttpStatus status, AuthResult result) {
