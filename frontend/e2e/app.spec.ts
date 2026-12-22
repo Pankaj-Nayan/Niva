@@ -201,3 +201,26 @@ test("staff see the questions to call back about and close them", async ({ page,
   await page.getByRole("button", { name: "Mark as called: Do you take insurance?" }).click();
   await expect(page.getByRole("heading", { name: /Call back/ })).toBeHidden();
 });
+
+test("staff call the next patient from the day board and complete the token", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  for (const [id, name, hour] of [["a1", "Asha Verma", "09"], ["a2", "Ravi Kumar", "10"]] as const) {
+    backend.appointments.push({
+      id, patientId: "p1", patientName: name, patientPhone: "+919876543210", doctorId: "d1", doctorName: "Dr. Meera Rao", departmentId: "dep", departmentName: "Heart",
+      startAt: `${day}T${hour}:00:00+05:30`, endAt: `${day}T${hour}:30:00+05:30`, status: "BOOKED", source: "STAFF", reason: null, cancelReason: null,
+    }); // prettier-ignore
+  }
+  await backend.attach(context);
+  await page.goto("/appointments");
+  await expect(page.getByText("2 waiting")).toBeVisible();
+  await page.getByRole("button", { name: "Call next patient of Dr. Meera Rao" }).click();
+  await expect(page.getByText("Called: 1")).toBeVisible();
+  await page.getByRole("button", { name: /Asha Verma.*Token 1 called/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Token 1, called")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Call again" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(page.getByText("Nobody called")).toBeVisible();
+  await expect(page.getByText("1 waiting")).toBeVisible();
+});

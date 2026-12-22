@@ -7,10 +7,11 @@ import { DayPicker } from "@/components/day-picker";
 import { Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
 import { AppointmentDialog } from "@/features/appointment-dialog";
 import { AppointmentList } from "@/features/appointment-list";
+import { CallNext } from "@/features/queue";
 import { DAYS } from "@/features/working-hours";
 import { api, call } from "@/lib/api/client";
 import type { Appointment, Doctor, ScheduleException, WorkingHours } from "@/lib/api/types";
-import { today, useAppointments, useHospital } from "@/lib/queries";
+import { today, useAppointments, useHospital, useQueue } from "@/lib/queries";
 import { addDays, formatDay } from "@/lib/time";
 
 export default function SchedulePage() {
@@ -31,6 +32,7 @@ function Schedule({ zone, doctor }: { zone: string; doctor: Doctor }) {
   const [day, setDay] = useState(() => today(zone));
   const [open, setOpen] = useState<Appointment>();
   const appointments = useAppointments(day, day);
+  const queue = useQueue(day === today(zone));
   return (
     <>
       <PageHeader title={formatDay(day)}>
@@ -38,6 +40,11 @@ function Schedule({ zone, doctor }: { zone: string; doctor: Doctor }) {
       </PageHeader>
       <ErrorNote error={appointments.error} retry={() => void appointments.refetch()} />
       {appointments.isPending && <Loading what="appointments" />}
+      {day === today(zone) && queue.data && (
+        <div className="mb-4 max-w-xs">
+          <CallNext doctor={doctor} tickets={[...queue.data.values()]} />
+        </div>
+      )}
       {appointments.data && <AppointmentList label={`My appointments on ${formatDay(day)}`} appointments={appointments.data} zone={zone} showDoctor={false} onOpen={setOpen} />}
       <Hours doctorId={doctor.id} from={today(zone)} />
       {open && <AppointmentDialog appointment={open} zone={zone} canChange={false} onClose={() => setOpen(undefined)} />}

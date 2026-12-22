@@ -4,9 +4,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, Tag, text, TextField } from "@/components/ui";
+import { CallPatient, describeTicket } from "@/features/queue";
 import { api, call } from "@/lib/api/client";
 import type { Appointment } from "@/lib/api/types";
-import { slotsQuery, today, useRefreshAppointments } from "@/lib/queries";
+import { slotsQuery, today, useQueue, useRefreshAppointments } from "@/lib/queries";
 import { dayOf, formatMoment, formatTime } from "@/lib/time";
 
 export const STATUS = {
@@ -15,6 +16,8 @@ export const STATUS = {
   CANCELLED: { label: "Cancelled", tone: "neutral" },
   NO_SHOW: { label: "Did not come", tone: "attention" },
 } as const;
+
+const SOURCES = { STAFF: "Staff", AI_RECEPTIONIST: "AI receptionist" } as const;
 
 type Props = { appointment: Appointment; zone: string; canChange: boolean; onClose: () => void };
 
@@ -25,12 +28,14 @@ export function AppointmentDialog({ appointment, zone, canChange, onClose }: Pro
   const status = STATUS[appointment.status];
   const started = Date.parse(appointment.startAt) <= now;
   const booked = appointment.status === "BOOKED";
+  const ticket = useQueue(dayOf(appointment.startAt, zone) === today(zone)).data?.get(appointment.id);
   return (
     <Dialog title={appointment.patientName} onClose={onClose}>
       <dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
         <Detail name="Status">
           <Tag tone={status.tone}>{status.label}</Tag>
         </Detail>
+        {ticket && <Detail name="Queue">{describeTicket(ticket)}</Detail>}
         <Detail name="Time">{formatMoment(appointment.startAt, zone)}</Detail>
         <Detail name="Doctor">
           {appointment.doctorName}, {appointment.departmentName}
@@ -42,11 +47,12 @@ export function AppointmentDialog({ appointment, zone, canChange, onClose }: Pro
         </Detail>
         {appointment.reason && <Detail name="Reason">{appointment.reason}</Detail>}
         {appointment.cancelReason && <Detail name="Cancelled because">{appointment.cancelReason}</Detail>}
-        <Detail name="Booked by">{appointment.source === "AI_RECEPTIONIST" ? "AI receptionist" : "Staff"}</Detail>
+        <Detail name="Booked by">{SOURCES[appointment.source]}</Detail>
       </dl>
       {booked && step === "details" && (
         <div className="flex flex-wrap gap-3">
-          {started && <Finish appointment={appointment} onDone={onClose} />}
+          {ticket && <CallPatient ticket={ticket} />}
+          {(started || ticket?.status === "CALLED") && <Finish appointment={appointment} started={started} onDone={onClose} />}
           {canChange && !started && <Button onClick={() => setStep("move")}>Move to another time</Button>}
           {canChange && (
             <Button look="danger" onClick={() => setStep("cancel")}>
@@ -72,7 +78,7 @@ function Detail({ name, children }: { name: string; children: ReactNode }) {
 
 type StepProps = { appointment: Appointment; onDone: () => void };
 
-function Finish({ appointment, onDone }: StepProps) {
+function Finish({ appointment, started, onDone }: StepProps & { started: boolean }) {
   const refresh = useRefreshAppointments();
   const params = { path: { id: appointment.id } };
   const finish = useMutation({
@@ -86,9 +92,11 @@ function Finish({ appointment, onDone }: StepProps) {
       <Button look="primary" busy={finish.isPending} onClick={() => finish.mutate(true)}>
         Mark as completed
       </Button>
-      <Button busy={finish.isPending} onClick={() => finish.mutate(false)}>
-        Did not come
-      </Button>
+      {started && (
+        <Button busy={finish.isPending} onClick={() => finish.mutate(false)}>
+          Did not come
+        </Button>
+      )}
       <ErrorNote error={finish.error} />
     </>
   );

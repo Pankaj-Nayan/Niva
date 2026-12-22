@@ -4,8 +4,9 @@ import { useQueries } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { Empty, ErrorNote, Loading } from "@/components/ui";
-import type { Appointment, Doctor, Slot } from "@/lib/api/types";
-import { slotsQuery, today } from "@/lib/queries";
+import { CallNext } from "@/features/queue";
+import type { Appointment, Doctor, QueueTicket, Slot } from "@/lib/api/types";
+import { slotsQuery, today, useQueue } from "@/lib/queries";
 import { formatMinute, formatTime, minuteOf } from "@/lib/time";
 
 type Props = {
@@ -21,6 +22,9 @@ type Props = {
 export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: Props) {
   const slots = useQueries({ queries: doctors.map((doctor) => slotsQuery(doctor.id, day)) });
   const now = useCurrentMinute(zone);
+  const isToday = day === today(zone);
+  const queue = useQueue(isToday);
+  const tickets = [...(queue.data?.values() ?? [])];
 
   const loading = slots.some((query) => query.isPending);
   const failed = slots.find((query) => query.error);
@@ -44,12 +48,12 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
   const scale = Math.max(1.3, 28 / Math.min(...spans.map((s) => s.end - s.start)));
   const at = (minute: number) => (minute - first) * scale;
   const hours = Array.from({ length: (last - first) / 60 + 1 }, (_, i) => first + i * 60);
-  const showNow = day === today(zone) && now >= first && now <= last;
+  const showNow = isToday && now >= first && now <= last;
 
   return (
     <div className="overflow-x-auto border border-rule bg-sheet" role="group" aria-label="Day board">
       <div className="flex min-w-max">
-        <div aria-hidden className="sticky left-0 z-20 w-16 shrink-0 border-r border-rule bg-sheet pt-14">
+        <div aria-hidden className={`sticky left-0 z-20 w-16 shrink-0 border-r border-rule bg-sheet ${isToday ? "pt-31" : "pt-14"}`}>
           <div className="relative" style={{ height: at(last) }}>
             {hours.map((minute) => (
               <span key={minute} className="absolute right-2 -translate-y-1/2 text-sm text-ink-soft first:translate-y-0 last:-translate-y-full" style={{ top: at(minute) }}>
@@ -64,6 +68,11 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
               <h2 className="truncate text-base leading-tight">{doctor.fullName}</h2>
               <p className="truncate text-sm leading-tight text-ink-soft">{doctor.specialization}</p>
             </header>
+            {isToday && (
+              <div className="h-17 overflow-y-auto border-b border-rule px-3 py-2">
+                <CallNext doctor={doctor} tickets={tickets.filter((ticket) => ticket.doctorId === doctor.id)} />
+              </div>
+            )}
             <div className="relative" style={{ height: at(last) }}>
               {hours.slice(1, -1).map((minute) => (
                 <div key={minute} aria-hidden className="absolute inset-x-0 border-t border-rule/70" style={{ top: at(minute) }} />
@@ -92,6 +101,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
                     style={position(appointment, zone, at)}
                   >
                     {formatTime(appointment.startAt, zone)} <span className="font-medium">{appointment.patientName}</span>
+                    {queue.data?.has(appointment.id) && <TokenMark ticket={queue.data.get(appointment.id)!} />}
                     {appointment.status === "NO_SHOW" && " (did not come)"}
                   </button>
                 ))}
@@ -101,6 +111,16 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
         ))}
       </div>
     </div>
+  );
+}
+
+function TokenMark({ ticket }: { ticket: QueueTicket }) {
+  return (
+    <span className={`ml-2 rounded-sm px-1.5 ${ticket.status === "CALLED" ? "bg-linen-deep font-medium text-white" : "border border-current"}`}>
+      <span className="sr-only">Token </span>
+      {ticket.number}
+      {ticket.status === "CALLED" && " called"}
+    </span>
   );
 }
 

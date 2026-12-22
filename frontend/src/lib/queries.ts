@@ -3,7 +3,7 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, call } from "./api/client";
-import type { Appointment, CurrentHospital, Department, Doctor, Slot } from "./api/types";
+import type { Appointment, CurrentHospital, Department, Doctor, QueueTicket, Slot } from "./api/types";
 import { dayOf } from "./time";
 
 export function useHospital() {
@@ -45,6 +45,17 @@ export function slotsQuery(doctorId: string, day: string) {
   });
 }
 
+/** Today's tokens by appointment. */
+export function useQueue(enabled: boolean) {
+  return useQuery({
+    queryKey: ["queue"],
+    queryFn: () => call<QueueTicket[]>(api.GET("/api/v1/queue")),
+    select: (tickets) => new Map(tickets.map((ticket) => [ticket.appointmentId, ticket])),
+    refetchInterval: 20_000,
+    enabled,
+  });
+}
+
 /** After anything that changes an appointment. */
 export function useRefreshAppointments() {
   const client = useQueryClient();
@@ -52,6 +63,7 @@ export function useRefreshAppointments() {
     Promise.all([
       client.invalidateQueries({ queryKey: ["appointments"] }),
       client.invalidateQueries({ queryKey: ["slots"] }),
+      client.invalidateQueries({ queryKey: ["queue"] }),
     ]);
 }
 

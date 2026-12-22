@@ -15,6 +15,7 @@ export class FakeBackend {
   refreshes = 0;
   reuseDetected = false;
   appointments: Appointment[] = [];
+  private readonly called = new Set<string>();
   chat: string[] = [];
   callbacks: Record<string, string | null>[] = [];
   documents: Record<string, string>[] = [];
@@ -31,6 +32,14 @@ export class FakeBackend {
       this.cookie = this.current = 1;
     }
     await context.route("http://localhost:8080/**", (route) => this.handle(route));
+  }
+
+  private queue() {
+    const waits = this.appointments.filter((a) => a.status !== "CANCELLED" && dayInZone(a.startAt) === dayInZone(new Date().toISOString()));
+    return waits.map((a, index) => {
+      const status = a.status === "COMPLETED" ? "DONE" : this.called.has(a.id) ? "CALLED" : "WAITING";
+      return { appointmentId: a.id, doctorId: "d1", number: index + 1, status, ahead: 0, calledAt: null };
+    });
   }
 
   private async handle(route: Route) {
@@ -106,6 +115,14 @@ export class FakeBackend {
     }
     if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
     if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from"))];
+    if (call === "GET /queue") return [200, this.queue()];
+    const calling = /^POST \/queue\/(?:doctors\/d1\/(next)|appointments\/(\w+)\/call)$/.exec(call);
+    if (calling) {
+      const ticket = this.queue().find((t) => (calling[1] ? t.status === "WAITING" : t.appointmentId === calling[2]));
+      if (!ticket) return [409, { detail: "Nobody is waiting" }];
+      this.called.add(ticket.appointmentId);
+      return [200, { ...ticket, status: "CALLED" }];
+    }
     if (call === "GET /doctors/d1/slots") {
       const taken = new Set(this.appointments.filter((a) => a.status === "BOOKED").map((a) => a.startAt));
       const day = url.searchParams.get("from") ?? "";
@@ -124,10 +141,10 @@ export class FakeBackend {
       }); // prettier-ignore
       return [201, this.appointments.at(-1)];
     }
-    const change = /^POST \/appointments\/(\w+)\/cancel$/.exec(call);
+    const change = /^POST \/appointments\/(\w+)\/(cancel|complete)$/.exec(call);
     if (change) {
       const found = this.appointments.find((a) => a.id === change[1]);
-      if (found) found.status = "CANCELLED";
+      if (found) found.status = change[2] === "cancel" ? "CANCELLED" : "COMPLETED";
       return [200, found];
     }
     if (call === "GET /information") return [200, this.documents];
