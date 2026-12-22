@@ -135,15 +135,18 @@ class BackendTools:
             await self._call("POST", "/appointments", json=body, headers=headers)
         )
 
+    # Moving to the time it already has, and cancelling a cancelled appointment, give the same answer
+    # again, so both are repeated when an answer got lost.
+
     async def reschedule(self, appointment_id: UUID, phone: str, start_at: datetime) -> Appointment:
         body = {"phone": phone, "startAt": _instant(start_at)}
         path = f"/appointments/{appointment_id}/reschedule"
-        return Appointment.model_validate(await self._call("POST", path, json=body, repeatable=False))
+        return Appointment.model_validate(await self._call("POST", path, json=body))
 
     async def cancel(self, appointment_id: UUID, phone: str, reason: str | None) -> Appointment:
         body = {"phone": phone, "reason": reason}
         path = f"/appointments/{appointment_id}/cancel"
-        return Appointment.model_validate(await self._call("POST", path, json=body, repeatable=False))
+        return Appointment.model_validate(await self._call("POST", path, json=body))
 
     async def _call(
         self,
@@ -153,9 +156,8 @@ class BackendTools:
         params: dict[str, str] | None = None,
         json: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
-        repeatable: bool = True,
     ) -> Any:
-        """Retries briefly. A call that must not be repeated is retried only if it never got through."""
+        """Retries briefly. Every tool can be repeated: booking carries an idempotency key."""
         all_headers = {"Authorization": f"Bearer {self._token}", **(headers or {})}
         if (current := correlation_id.get()) is not None:
             all_headers[CORRELATION_HEADER] = current
@@ -165,14 +167,14 @@ class BackendTools:
                     method, f"/api/v1/ai-tools{path}", params=params, json=json, headers=all_headers
                 )
             except httpx.TransportError as e:
-                may_retry = repeatable or isinstance(e, httpx.ConnectError | httpx.ConnectTimeout)
+                may_retry = True
                 failure = type(e).__name__
             else:
                 if response.is_success:
                     return response.json()
                 if response.status_code in (400, 404, 409, 422):
                     raise BackendRejected(_detail(response))
-                may_retry = repeatable and response.status_code in _RETRY_STATUS
+                may_retry = response.status_code in _RETRY_STATUS
                 failure = f"status {response.status_code}"
             if delay is None or not may_retry:
                 log.warning("tool call %s %s failed: %s", method, path.split("/")[1], failure)

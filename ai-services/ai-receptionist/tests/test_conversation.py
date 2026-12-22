@@ -201,10 +201,12 @@ async def test_repeated_failure_of_a_confirmed_change_is_handed_off(
     assert (await caller.say("yes"))["handoff"]
 
 
-async def test_cancellation_is_not_repeated_blindly(caller: Caller, backend: FakeBackend) -> None:
+async def test_a_cancellation_whose_answer_got_lost_is_repeated(caller: Caller, backend: FakeBackend) -> None:
     await reach_confirmation(caller)
     await caller.say("yes")
     await caller.say("cancel my appointment, phone 9123456789")
     backend.faults["/cancel"] = [httpx.ReadTimeout("lost answer")]
-    assert (await caller.say("yes"))["awaitingConfirmation"]
-    assert len(backend.calls("/cancel")) == 1
+    done = await caller.say("yes")
+    assert done["action"]["type"] == "CANCEL"
+    assert len(backend.calls("/cancel")) == 2
+    assert [a["status"] for a in backend.appointments.values()] == ["CANCELLED"]
