@@ -55,8 +55,8 @@ class PatientChatController {
 	@Operation(summary = "Name and language of a hospital that offers the chat", description = "404 if it doesn't.")
 	@SecurityRequirements
 	@GetMapping(PUBLIC)
-	PublicHospitalResponse hospital(@PathVariable String slug) {
-		HospitalInfo hospital = this.verification.hospital(slug);
+	PublicHospitalResponse hospital(@PathVariable String slug, HttpServletRequest http) {
+		HospitalInfo hospital = this.verification.hospital(slug, http.getRemoteAddr());
 		return new PublicHospitalResponse(hospital.name(), hospital.language());
 	}
 
@@ -75,8 +75,8 @@ class PatientChatController {
 	@SecurityRequirements
 	@PostMapping(PUBLIC + "/verifications/{id}/confirm")
 	ResponseEntity<PatientTokenResponse> confirm(@PathVariable String slug, @PathVariable UUID id,
-			@Valid @RequestBody ConfirmCodeRequest request) {
-		PatientAccess access = this.verification.confirm(slug, id, request.code());
+			@Valid @RequestBody ConfirmCodeRequest request, HttpServletRequest http) {
+		PatientAccess access = this.verification.confirm(slug, id, request.code(), http.getRemoteAddr());
 		return ResponseEntity.ok()
 			.cacheControl(CacheControl.noStore())
 			.body(new PatientTokenResponse(access.token(), access.validFor().toSeconds()));

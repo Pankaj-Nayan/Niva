@@ -46,7 +46,7 @@ The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says othe
 | `NIVA_SMS_SENDER` | `none` until a provider is implemented (`SmsSender`). The patient chat stays closed without one; `log` is refused |
 | `NIVA_SMS_PREFIXES` | Countries that get verification codes, `+91` by default |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL`, `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | First start only; remove afterwards |
-| `NIVA_FORWARD_HEADERS_STRATEGY` | `framework`, if the proxy overwrites `X-Forwarded-For`. Without it, the login limit per address counts all users together |
+| `NIVA_FORWARD_HEADERS_STRATEGY` | `framework`, if the proxy overwrites `X-Forwarded-For`. Without it, the limits per address count all users together: logins, and the codes for patients (10 in 15 minutes) |
 
 What the `prod` profile guarantees:
 

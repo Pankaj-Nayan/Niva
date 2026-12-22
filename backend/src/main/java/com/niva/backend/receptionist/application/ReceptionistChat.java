@@ -111,12 +111,19 @@ public class ReceptionistChat {
 		}
 		PatientChat limits = this.properties.patientChat();
 		UUID hospitalId = TenantContext.requireHospitalId();
-		if (!this.rateLimiter.tryAcquire("patient-chat:" + sessionId, limits.messagesPerMinute(), Duration.ofMinutes(1))
-				|| !this.rateLimiter.tryAcquire("patient-chat-hospital:" + hospitalId,
-						limits.messagesPerHospitalAndHour(), Duration.ofHours(1))) {
+		if (!this.rateLimiter.tryAcquire("patient-chat:" + sessionId, limits.messagesPerMinute(), Duration.ofMinutes(1))) {
 			throw new TooManyRequestsException();
 		}
-		return answer(getOfPatient(sessionId), text);
+		ReceptionistSession session = getOfPatient(sessionId);
+		// Only what reaches the assistant counts for the hospital.
+		if (session.getStatus() == SessionStatus.ACTIVE
+				&& (!this.rateLimiter.tryAcquire("patient-chat-phone:" + Sha256.hex(session.getVerifiedPhone()),
+						limits.messagesPerPhoneAndHour(), Duration.ofHours(1))
+						|| !this.rateLimiter.tryAcquire("patient-chat-hospital:" + hospitalId,
+								limits.messagesPerHospitalAndHour(), Duration.ofHours(1)))) {
+			throw new TooManyRequestsException();
+		}
+		return answer(session, text);
 	}
 
 	public void endByPatient(UUID sessionId) {
