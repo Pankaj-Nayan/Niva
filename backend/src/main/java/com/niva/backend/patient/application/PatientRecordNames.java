@@ -22,7 +22,10 @@ class PatientRecordNames implements PatientNames {
 
 	@Override
 	public Map<UUID, String> namesOf(Collection<UUID> ids) {
-		return this.patients.findAllById(ids).stream().collect(Collectors.toMap(Patient::getId, Patient::getFullName));
+		return this.patients.findAllById(ids)
+			.stream()
+			.filter(patient -> !patient.isAnonymized())
+			.collect(Collectors.toMap(Patient::getId, Patient::getFullName));
 	}
 
 }

@@ -1,6 +1,7 @@
 package com.niva.backend.receptionist.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +32,8 @@ public interface ReceptionistSessionRepository extends JpaRepository<Receptionis
 				timestampadd(day, -greatest(coalesce(s.transcript_retention_days, :defaultDays), 1), :now)
 			""")
 	int forgetExpiredPhones(@Param("defaultDays") int defaultDays, @Param("now") Instant now);
+
+	List<ReceptionistSession> findByVerifiedPhoneOrderByStartedAt(String verifiedPhone);
 
 	@Query("select s from ReceptionistSession s where :status is null or s.status = :status")
 	Page<ReceptionistSession> search(@Param("status") SessionStatus status, Pageable pageable);

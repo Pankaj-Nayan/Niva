@@ -139,6 +139,7 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET, POST, DELETE | `/api/v1/doctors/{id}/exceptions` | Read: hospital staff. Write: HOSPITAL_ADMIN |
 | GET | `/api/v1/doctors/{id}/slots?from=&to=` | Hospital staff |
 | POST, GET, PUT | `/api/v1/patients`, `/{id}`, POST `/search` | HOSPITAL_ADMIN, RECEPTIONIST |
+| GET, POST | `/api/v1/patients/{id}/export`, `/{id}/anonymize` | HOSPITAL_ADMIN |
 | POST | `/api/v1/appointments` (optional `Idempotency-Key`), `/{id}/reschedule`, `/{id}/cancel` | HOSPITAL_ADMIN, RECEPTIONIST |
 | GET | `/api/v1/appointments?from=&to=`, `/{id}` | Hospital staff; doctors see only their own |
 | POST | `/api/v1/appointments/{id}/complete`, `/{id}/no-show` | Hospital staff; doctors only their own |

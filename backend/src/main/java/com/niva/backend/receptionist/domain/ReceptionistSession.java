@@ -128,6 +128,13 @@ public class ReceptionistSession {
 		}
 	}
 
+	/** Ends the conversation, and with it the caller's access. */
+	public void forgetCaller(Instant now) {
+		end(now);
+		this.verifiedPhone = null;
+		this.handoffReason = null;
+	}
+
 	public void end(Instant now) {
 		if (this.status != SessionStatus.ENDED) {
 			this.status = SessionStatus.ENDED;

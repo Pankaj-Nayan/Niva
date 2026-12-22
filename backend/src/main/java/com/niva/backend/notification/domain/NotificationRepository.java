@@ -1,6 +1,7 @@
 package com.niva.backend.notification.domain;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +24,12 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 	@Query("select n from Notification n where n.status = NotificationStatus.PENDING and n.nextAttemptAt <= :now "
 			+ "order by n.nextAttemptAt")
 	List<Notification> findDueForUpdate(@Param("now") Instant now, Limit limit);
+
+	List<Notification> findByReferenceIdInOrderByCreatedAt(Collection<UUID> referenceIds);
+
+	@Modifying
+	@Query("delete from Notification n where n.referenceId in :referenceIds")
+	void deleteAbout(@Param("referenceIds") Collection<UUID> referenceIds);
 
 	List<Notification> findByReferenceIdOrderByCreatedAt(UUID referenceId);
 

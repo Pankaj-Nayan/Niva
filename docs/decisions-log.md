@@ -247,3 +247,15 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | What the AI reads | Stays in `ai_audit_log` | It is there already, per tool call. Its changes are in both. |
 | Retention | 365 days, `NIVA_AUDIT_RETENTION` | Long enough to look into complaints. Check it against the rules that apply to the hospital. |
 | Protection against administrators of the database | None | Would need a separate, write-only store. |
+
+## Patient data: copies and deletion (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Who does it | Hospital admins, for a patient who asks | Somebody has to check who is asking. A phone number alone isn't enough for all data. |
+| Deleting | Anonymizes: the row stays without personal data | Appointments count in the hospital's history, and doctors' past schedules stay right. |
+| Upcoming appointments | Must be cancelled first | The patient would come, and nobody could tell who they are. |
+| Other modules' data | They implement `PatientDataSource` | The patient module can't know them. New kinds of data are added in the module that stores them. |
+| Conversations that staff ran | Not included | They aren't linked to a patient. They disappear with the retention period. |
+| Conversations with a former phone number | Not included | Only the current number is known. They disappear with the retention period, too. |
+| Backups | Still contain the data until they expire | After restoring one, deletions since then must be repeated: see `ANONYMIZED` in the access log of the newer database. |

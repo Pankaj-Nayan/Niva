@@ -1085,6 +1085,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{id}/anonymize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a patient's personal data
+         * @description Can't be undone. Past appointments stay, without a name or reason. 409 while there are upcoming appointments. Hospital admins only.
+         */
+        post: operations["anonymize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get everything stored about a patient
+         * @description For a patient who asks for their data: the record, appointments, messages and conversations with the AI receptionist. Hospital admins only.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/hospitals": {
         parameters: {
             query?: never;
@@ -1599,7 +1639,7 @@ export interface components {
         };
         AccessEntryResponse: {
             /** @enum {string} */
-            action: "VIEWED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED";
+            action: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED";
             /**
              * Format: uuid
              * @description Account of staff; conversation of a patient or the AI receptionist
@@ -2193,6 +2233,13 @@ export interface components {
              */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
         };
+        PatientExport: {
+            patient: components["schemas"]["PatientResponse"];
+            /** @description Lists by kind: appointments, messages, conversations */
+            records: {
+                [key: string]: unknown[];
+            };
+        };
         PatientMessageRequest: {
             message: string;
         };
@@ -2454,7 +2501,7 @@ export interface operations {
                 patientId?: string;
                 /** @description Account of a staff member, or a conversation */
                 actorId?: string;
-                action?: "VIEWED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED";
+                action?: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED";
                 from?: string;
                 /** @description Exclusive */
                 to?: string;
@@ -4079,6 +4126,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PatientResponse"];
+                };
+            };
+        };
+    };
+    anonymize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientExport"];
                 };
             };
         };

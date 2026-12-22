@@ -1,0 +1,98 @@
+package com.niva.backend.receptionist.application;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import com.niva.backend.patient.PatientDataSource;
+import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.receptionist.domain.CallbackRepository;
+import com.niva.backend.receptionist.domain.MessageAuthor;
+import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
+import com.niva.backend.receptionist.domain.ReceptionistSession;
+import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
+import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.shared.privacy.PersonalData;
+
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+/**
+ * Conversations of the patient's verified phone number. Those that staff ran aren't linked to a
+ * patient; they disappear with the retention period of transcripts.
+ */
+@Component
+@Order(3)
+class PatientConversationData implements PatientDataSource {
+
+	private final ReceptionistSessionRepository sessions;
+
+	private final ReceptionistMessageRepository messages;
+
+	private final CallbackRepository callbacks;
+
+	private final Clock clock;
+
+	PatientConversationData(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
+			CallbackRepository callbacks, Clock clock) {
+		this.sessions = sessions;
+		this.messages = messages;
+		this.callbacks = callbacks;
+		this.clock = clock;
+	}
+
+	@Override
+	public String name() {
+		return "conversations";
+	}
+
+	@Override
+	public List<ExportedConversation> export(PatientInfo patient) {
+		return this.sessions.findByVerifiedPhoneOrderByStartedAt(patient.phone()).stream().map(this::export).toList();
+	}
+
+	private ExportedConversation export(ReceptionistSession session) {
+		return new ExportedConversation(session.getStartedAt(), session.getLanguage(), session.getHandoffReason(),
+				this.messages.findBySessionIdOrderByPosition(session.getId())
+					.stream()
+					.map(message -> new ExportedMessage(message.getCreatedAt(), message.getAuthor(), message.getContent()))
+					.toList(),
+				this.callbacks.findBySessionIdOrderByCreatedAt(session.getId())
+					.stream()
+					.map(callback -> callback.getQuestion())
+					.toList());
+	}
+
+	@Override
+	public void erase(PatientInfo patient) {
+		List<ReceptionistSession> found = this.sessions.findByVerifiedPhoneOrderByStartedAt(patient.phone());
+		if (found.isEmpty()) {
+			return;
+		}
+		List<UUID> ids = found.stream().map(ReceptionistSession::getId).toList();
+		this.messages.deleteOf(ids);
+		this.callbacks.deleteOf(ids);
+		found.forEach(session -> session.forgetCaller(this.clock.instant()));
+	}
+
+	record ExportedConversation(Instant startedAt, Language language, @PersonalData String handoffReason,
+			List<ExportedMessage> messages, @PersonalData List<String> questionsForStaff) {
+
+		@Override
+		public String toString() {
+			return "ExportedConversation[***]";
+		}
+
+	}
+
+	record ExportedMessage(Instant at, MessageAuthor author, @PersonalData String text) {
+
+		@Override
+		public String toString() {
+			return "ExportedMessage[***]";
+		}
+
+	}
+
+}

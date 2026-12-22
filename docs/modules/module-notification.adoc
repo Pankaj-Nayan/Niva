@@ -10,6 +10,7 @@
 |* `c.n.b.h.HospitalDirectory` (in Hospital Management)
 * `c.n.b.d.DoctorDirectory` (in Doctor Management)
 * `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.a.Appointments` (in Appointment Management)
 * `c.n.b.i.InviteTokens` (in Identity and Access Management)
 * `c.n.b.i.PasswordResetTokens` (in Identity and Access Management)
 |Events listened to

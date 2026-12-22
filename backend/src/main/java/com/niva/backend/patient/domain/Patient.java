@@ -40,9 +40,9 @@ public class Patient {
 	@Column(name = "full_name", nullable = false, length = 100)
 	private String fullName;
 
-	/** E.164, unique within the hospital. */
+	/** E.164, unique within the hospital. Null once anonymized. */
 	@PersonalData
-	@Column(nullable = false, length = 16)
+	@Column(length = 16)
 	private String phone;
 
 	@PersonalData
@@ -78,6 +78,9 @@ public class Patient {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
+	@Column(name = "anonymized_at")
+	private Instant anonymizedAt;
+
 	@Version
 	private Long version;
 
@@ -98,6 +101,21 @@ public class Patient {
 		this.gender = gender;
 		this.notes = notes;
 		this.language = language;
+	}
+
+	public boolean isAnonymized() {
+		return this.anonymizedAt != null;
+	}
+
+	public void anonymize(Instant now) {
+		this.fullName = "Deleted patient";
+		this.phone = null;
+		this.email = null;
+		this.dateOfBirth = null;
+		this.gender = null;
+		this.notes = null;
+		this.language = null;
+		this.anonymizedAt = now;
 	}
 
 	@PreUpdate

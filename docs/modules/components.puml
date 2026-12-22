@@ -62,6 +62,7 @@ Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendAppl
 Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendApplication.NivaBackendApplication.DoctorManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.Notifications, NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.Notifications, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")

@@ -22,6 +22,8 @@ const ACTIONS: Record<AccessEntry["action"], string> = {
   COMPLETED: "Completed",
   NO_SHOW: "Marked as missed",
   CALLED: "Called from the waiting room",
+  EXPORTED: "Data downloaded",
+  ANONYMIZED: "Personal data deleted",
 };
 const RECORDS: Record<AccessEntry["recordType"], string> = { PATIENT: "Patient record", APPOINTMENT: "Appointment", CONVERSATION: "AI conversation" };
 const OTHERS: Record<Exclude<AccessEntry["actorType"], "STAFF">, string> = { PATIENT: "The patient, online", AI_RECEPTIONIST: "AI receptionist", SYSTEM: "Niva" };

@@ -182,6 +182,9 @@ hour. Hospital admins search it at `/api/v1/access-log`. Entries hold ids, no na
 **Encrypted columns.** Contact details, notes, reasons for visits, transcripts and message contents are encrypted by the
 application. Names and phone numbers aren't, because staff search for them ([ADR-0019](adr/0019-encrypted-patient-details.md)).
 
+**Copies and deletion.** Hospital admins export or anonymize a patient. Each module contributes what it stores through
+`PatientDataSource`. An anonymized patient keeps an empty row for past appointments; the phone number can be used again.
+
 **Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
 migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).
 
