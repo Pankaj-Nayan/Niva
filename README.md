@@ -1,4 +1,4 @@
-# Niva
+# Niva[ai receptionist]
 
 Niva is a multi-tenant hospital management platform with an AI receptionist. Each hospital manages its departments,
 doctors, patients and appointments. Staff can also let the AI receptionist handle a conversation in English, Hindi or
