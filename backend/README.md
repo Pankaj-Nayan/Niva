@@ -28,7 +28,9 @@ com.niva.backend
 ├── identity/        accounts, invites, roles, JWT + refresh tokens  (implemented)
 ├── hospital/        tenant registry, platform administration        (implemented)
 ├── notification/    outbox, templates, senders                      (implemented)
-├── department/ doctor/ patient/ appointment/ receptionist/          (declared)
+├── department/      departments                                     (implemented)
+├── doctor/          profiles, working hours, slots                  (implemented)
+├── patient/ appointment/ receptionist/                              (declared)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -117,6 +119,12 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | POST, GET | `/api/v1/invites`, POST `/{id}/resend`, `/{id}/revoke` | HOSPITAL_ADMIN |
 | POST | `/api/v1/invites/accept` | Public, rate limited |
 | GET | `/api/v1/staff`, POST `/{id}/deactivate`, `/{id}/reactivate` | HOSPITAL_ADMIN |
+| GET, POST, PUT, DELETE | `/api/v1/departments`, `/{id}` | Read: hospital staff. Write: HOSPITAL_ADMIN |
+| GET, POST, PUT, DELETE | `/api/v1/doctors`, `/{id}` | Read: hospital staff. Write: HOSPITAL_ADMIN |
+| GET | `/api/v1/doctors/me` | DOCTOR |
+| GET, PUT | `/api/v1/doctors/{id}/availability` | Read: hospital staff. Write: HOSPITAL_ADMIN |
+| GET, POST, DELETE | `/api/v1/doctors/{id}/exceptions` | Read: hospital staff. Write: HOSPITAL_ADMIN |
+| GET | `/api/v1/doctors/{id}/slots?from=&to=` | Hospital staff |
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
 | * | `/internal/**` | Closed until service-to-service auth ([ADR-0009](../docs/adr/0009-service-to-service-authentication.md)) |

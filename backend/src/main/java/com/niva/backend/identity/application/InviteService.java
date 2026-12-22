@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.niva.backend.department.DepartmentDirectory;
+import com.niva.backend.department.DepartmentInfo;
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.hospital.HospitalOnboarded;
 import com.niva.backend.identity.InviteAccepted;
@@ -29,6 +31,7 @@ import com.niva.backend.shared.ratelimit.RateLimiter;
 import com.niva.backend.shared.security.Role;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
+import com.niva.backend.shared.web.InvalidRequestException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,6 +61,8 @@ public class InviteService implements InviteTokens {
 
 	private final HospitalDirectory hospitals;
 
+	private final DepartmentDirectory departments;
+
 	private final RateLimiter rateLimiter;
 
 	private final IdentityProperties.Invites settings;
@@ -69,11 +74,12 @@ public class InviteService implements InviteTokens {
 	private final Clock clock;
 
 	InviteService(InviteRepository invites, UserAccountService accounts, HospitalDirectory hospitals,
-			RateLimiter rateLimiter, IdentityProperties properties, ApplicationEventPublisher events,
+			DepartmentDirectory departments, RateLimiter rateLimiter, IdentityProperties properties, ApplicationEventPublisher events,
 			TransactionTemplate transactions, Clock clock) {
 		this.invites = invites;
 		this.accounts = accounts;
 		this.hospitals = hospitals;
+		this.departments = departments;
 		this.rateLimiter = rateLimiter;
 		this.settings = properties.invites();
 		this.events = events;
@@ -95,6 +101,7 @@ public class InviteService implements InviteTokens {
 			throw new RoleNotInvitableException();
 		}
 		requireActive(hospitalId);
+		requireValidDepartment(role, departmentId);
 		String normalizedEmail = UserAccountService.normalizeEmail(email);
 		if (this.accounts.existsByEmail(normalizedEmail)) {
 			throw new EmailAlreadyRegisteredException();
@@ -186,6 +193,18 @@ public class InviteService implements InviteTokens {
 			throw new InviteNotPendingException();
 		}
 		return invite;
+	}
+
+	private void requireValidDepartment(Role role, UUID departmentId) {
+		if (departmentId == null) {
+			return;
+		}
+		if (role != Role.DOCTOR) {
+			throw new InvalidRequestException("Only doctors are invited into a department");
+		}
+		if (this.departments.find(departmentId).filter(DepartmentInfo::active).isEmpty()) {
+			throw new InvalidRequestException("The department does not exist or is inactive");
+		}
 	}
 
 	private void requireActive(UUID hospitalId) {

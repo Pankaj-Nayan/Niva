@@ -50,7 +50,7 @@ class InviteController {
 	@PreAuthorize("hasRole('HOSPITAL_ADMIN')")
 	InviteResponse invite(@Valid @RequestBody InviteStaffRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return InviteResponse.from(this.invites.invite(Inviter.HOSPITAL, TenantContext.requireHospitalId(),
-				request.email(), request.role(), null, CurrentUser.from(jwt).id()), this.clock.instant());
+				request.email(), request.role(), request.departmentId(), CurrentUser.from(jwt).id()), this.clock.instant());
 	}
 
 	@Operation(summary = "List staff invites of the hospital")

@@ -18,7 +18,8 @@ final class InviteDtos {
 	}
 
 	record InviteStaffRequest(@NotBlank @Email @Size(max = 320) String email,
-			@Schema(description = "DOCTOR or RECEPTIONIST") @NotNull Role role) {
+			@Schema(description = "DOCTOR or RECEPTIONIST") @NotNull Role role,
+			@Schema(description = "Doctors only: creates a doctor profile in this department on acceptance") UUID departmentId) {
 	}
 
 	record InviteAdminRequest(@NotBlank @Email @Size(max = 320) String email) {

@@ -63,10 +63,10 @@ them on every build.
 | Module (package) | Responsibility | Owns (tables) | May depend on | Status |
 |---|---|---|---|---|
 | `shared` (open) | Cross-cutting infrastructure: security, tenancy, error handling, config | none | none | Implemented |
-| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites` | shared, hospital | Implemented |
+| `identity` | Identity and access management: accounts, credentials, roles, JWT/refresh lifecycle | `identity_users`, `identity_refresh_tokens`, `identity_invites` | shared, hospital, department | Implemented |
 | `hospital` | Hospital management: tenant registry, status, time zone | `hospitals` | shared | Implemented |
-| `department` | Clinical departments of a hospital | `departments` | shared | Declared |
-| `doctor` | Doctor profiles, department membership, weekly availability | `doctors`, `doctor_schedules` | shared, department | Declared |
+| `department` | Clinical departments of a hospital | `departments` | shared | Implemented |
+| `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
 | `patient` | Patient records (demographics, contacts, MRN) | `patients` | shared | Declared |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Declared |
 | `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
@@ -78,11 +78,11 @@ requirements. The planned schema is in §4.
 
 ```mermaid
 flowchart BT
-    identity --> hospital
+    identity --> hospital & department
     hospital --> shared
     department --> shared
     patient --> shared
-    doctor --> department
+    doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
     receptionist --> appointment & doctor & department & patient & hospital
     notification --> identity & hospital
@@ -121,7 +121,8 @@ erDiagram
     hospitals ||--o{ doctors : employs
     departments ||--o{ doctors : groups
     identity_users |o--o| doctors : "login for (optional)"
-    doctors ||--o{ doctor_schedules : "available in"
+    doctors ||--o{ doctor_availability_rules : "available in"
+    doctors ||--o{ doctor_schedule_exceptions : "deviates by"
     hospitals ||--o{ patients : registers
     patients ||--o{ appointments : books
     doctors ||--o{ appointments : attends
@@ -139,9 +140,10 @@ erDiagram
 | `identity_users` ✅ | `hospital_id` (FK, null only for PLATFORM_ADMIN), `email` (globally unique), `password_hash`, `role`, `status` | Not tenant-filtered (login precedes tenant). Invariant enforced in `User` |
 | `identity_refresh_tokens` ✅ | `user_id`, `family_id`, `token_hash` (unique), `expires_at`, `revoked_at` | Purged nightly after expiry |
 | `identity_invites` ✅ | `hospital_id`, `email`, `role`, `department_id`, `token_hash` (unique), `expires_at`, `accepted_at`, `revoked_at`, `invited_by` | Single use. The raw token is generated at delivery and never stored |
-| `departments` | `hospital_id`, `code` (unique per hospital), `name`, `active` | |
-| `doctors` | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `registration_number` (unique per hospital), `slot_minutes`, `active` | |
-| `doctor_schedules` | `hospital_id`, `doctor_id`, `day_of_week`, `start_time`, `end_time` | Weekly recurring availability in the hospital's time zone |
+| `departments` ✅ | `hospital_id`, `name` (unique per hospital), `description`, `active` | |
+| `doctors` ✅ | `hospital_id`, `department_id`, `user_id` (nullable, unique), `full_name`, `specialization`, `consultation_minutes`, `active` | |
+| `doctor_availability_rules` ✅ | `hospital_id`, `doctor_id`, `day_of_week`, `start_minute`, `end_minute` | Weekly hours in the hospital's time zone |
+| `doctor_schedule_exceptions` ✅ | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
 | `patients` | `hospital_id`, `mrn` (unique per hospital), `full_name`, `date_of_birth`, `phone`, `email` | Sensitive personal and health data |
 | `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status`, `source` (STAFF/AI_RECEPTIONIST), `idempotency_key` | Double-booking prevented in the service, under a lock on the doctor's slot |
 | `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
@@ -156,6 +158,10 @@ feature is specified.
 `appointments (hospital_id, doctor_id) → doctors (hospital_id, id)`, backed by a unique key on
 `(hospital_id, id)`. An appointment can then never point at another hospital's doctor, even
 through a bug.
+
+**Slots.** Bookable slots aren't stored. `DoctorAvailability` derives them from weekly rules and
+exceptions, in the hospital's time zone, and removes times reported by `BookedTimes`, an interface
+the appointment module implements. Slots sit on a fixed grid from the start of each working period.
 
 **Migrations.** Flyway, `V<n>__<module>_<description>.sql`, one global sequence. Merged
 migrations are never edited ([ADR-0004](adr/0004-flyway-schema-migrations.md)).

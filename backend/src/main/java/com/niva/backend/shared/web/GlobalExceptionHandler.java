@@ -53,7 +53,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	ResponseEntity<ProblemDetail> handleDataIntegrity(DataIntegrityViolationException ex) {
-		log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+		// The database message quotes the offending values, which can be personal data.
+		log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getClass().getSimpleName());
 		return problem(HttpStatus.CONFLICT, "The request conflicts with existing data");
 	}
 

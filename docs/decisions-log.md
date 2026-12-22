@@ -27,3 +27,15 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Invite link | `/accept-invite#token=...` | A URL fragment is never sent to servers, so tokens stay out of access logs and `Referer` headers. |
 | Message language | English only | Localised templates need a language preference per recipient, which isn't specified. |
 | Mail health | Excluded from `/actuator/health` | A mail outage delays messages. It shouldn't take instances out of rotation. |
+
+## Step 3: departments and doctors (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Deleting | Allowed only while nothing refers to the row, otherwise 409 and "deactivate instead" | Keeps history intact. |
+| Working hours | Stored as minutes after midnight in the hospital's time zone | Not affected by JDBC time zone conversion. |
+| Time off versus existing appointments | Changing hours never touches booked appointments | Staff should decide whom to move. |
+| Slot grid | Fixed from the start of each working period; time off drops touched slots | Slot times stay predictable. |
+| `department_id` on an invite | Doctors only. On acceptance a profile is created in that department, 30-minute slots, department name as specialization | Gives the field a purpose and saves the admin a step. Without hours the doctor can't be booked. |
+| Platform admins | No access to tenant endpoints | They run without a tenant filter and would see every hospital's rows. |
+| Doctors' own schedule | Read-only for doctors; hospital admins edit | As specified ("HOSPITAL_ADMIN manages"). |
