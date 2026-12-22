@@ -3,19 +3,19 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { LANGUAGES } from "@/components/languages";
+import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { Button, TextField } from "@/components/ui";
 import { Bubble, Composer, type Line } from "@/features/chat";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { call, patientApi, publicApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
 import type { ChatSession, Language, PatientChatReply, PublicHospital } from "@/lib/api/types";
 
 type Texts = (typeof TEXTS)[Language];
 
-/** Nothing is stored in the browser: closing or reloading the page ends access to the conversation. */
+/** Only the language is stored in the browser: closing or reloading the page ends access to the conversation. */
 export function PatientChat({ slug }: { slug: string }) {
-  const [chosen, setChosen] = useState<Language>();
   const [token, setToken] = useState<string>();
   const [expired, setExpired] = useState(false);
   const hospital = useQuery({
@@ -23,7 +23,7 @@ export function PatientChat({ slug }: { slug: string }) {
     queryFn: () => call<PublicHospital>(publicApi.GET("/api/v1/public/hospitals/{slug}", { params: { path: { slug } } })),
     staleTime: Infinity,
   });
-  const language = chosen ?? hospital.data?.language ?? "ENGLISH";
+  const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
   const texts = TEXTS[language];
 
   function restart(because?: "expired") {
@@ -53,22 +53,10 @@ export function PatientChat({ slug }: { slug: string }) {
         ) : (
           <div className="grid gap-5 overflow-y-auto p-4">
             {expired && <Problem>{texts.expired}</Problem>}
-            <Verification slug={slug} language={language} onLanguage={setChosen} texts={texts} onVerified={setToken} />
+            <Verification slug={slug} language={language} onLanguage={rememberLanguage} texts={texts} onVerified={setToken} />
           </div>
         ))}
     </main>
-  );
-}
-
-function LanguageChoice({ label, value, onChange }: { label: string; value: Language; onChange: (language: Language) => void }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {Object.entries(LANGUAGES).map(([key, language]) => (
-        <button key={key} type="button" lang={language.tag} aria-pressed={key === value} onClick={() => onChange(key as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 px-3 aria-pressed:border-gentian aria-pressed:bg-gentian-tint aria-pressed:font-medium">
-          {language.label}
-        </button>
-      ))}
-    </div>
   );
 }
 

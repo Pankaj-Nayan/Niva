@@ -66,6 +66,10 @@ you set none, find the generated one with
    the link is printed in the backend's log.
 5. **`platform@demo.test`**: Add a second hospital. Its admin sees nothing of the first one.
 
+**As a patient:** open <http://localhost:3000/patient/demo>, choose a language and enter an Indian mobile number. The code
+is printed in the backend's log instead of being sent by SMS. Other hospitals switch this on in the settings of the AI
+receptionist.
+
 To use a real model, set `NIVA_AI_LLM_PROVIDER` and the API key in `infrastructure/.env`
 ([details](ai-services/ai-receptionist/README.md)). To remove everything, including the data:
 `docker compose -f infrastructure/docker-compose.yml --profile app down -v`.

@@ -1,23 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import Link from "next/link";
 
-import { Loading } from "@/components/ui";
-import { homeOf } from "@/lib/auth/roles";
-import { useSession } from "@/lib/auth/use-session";
+import { StartPage } from "@/features/start-page";
 
-export default function Start() {
-  const session = useSession();
-  const router = useRouter();
-  useEffect(() => {
-    if (session.status !== "loading") {
-      router.replace(session.user ? homeOf(session.user.role) : "/login");
-    }
-  }, [session, router]);
+const CHOICE = "block rounded-md px-6 py-5";
+
+export default function Landing() {
   return (
-    <main className="p-6">
-      <Loading what="your workspace" />
-    </main>
+    <StartPage>
+      {(texts) => (
+        <div className="grid gap-4">
+          <h1 className="sr-only">Niva</h1>
+          <Link href="/patient" className={`${CHOICE} bg-gentian text-white hover:bg-gentian-deep`}>
+            <span className="block text-2xl font-semibold">{texts.patient}</span>
+            {texts.patientHint}
+          </Link>
+          <Link href="/login" className={`${CHOICE} border border-ink-soft/50 bg-sheet hover:border-gentian hover:text-gentian`}>
+            <span className="block text-2xl font-semibold">{texts.staff}</span>
+            {texts.staffHint}
+          </Link>
+        </div>
+      )}
+    </StartPage>
   );
 }

@@ -23,8 +23,8 @@ test("a patient confirms a number and chats in their language", async ({ page, c
   await page.getByRole("button", { name: "ಹೌದು" }).click();
   await expect(page.getByText("ಬುಕ್ ಆಗಿದೆ")).toBeVisible();
   expect(backend.verifying).toEqual([{ phone: "9123456789", language: "KANNADA" }]);
-  // Nothing that outlives the tab holds the token.
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+  // Only the language outlives the tab, not the token.
+  expect(await page.evaluate(() => [{ ...localStorage }, sessionStorage.length, document.cookie])).toEqual([{ "niva-language": "KANNADA" }, 0, ""]);
 
   await page.getByLabel("ನಿಮ್ಮ ಸಂದೇಶ").fill("ಸಿಬ್ಬಂದಿ");
   await page.getByRole("button", { name: "ಕಳುಹಿಸಿ" }).click();

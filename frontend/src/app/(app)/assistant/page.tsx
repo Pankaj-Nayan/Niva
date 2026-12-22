@@ -128,13 +128,19 @@ function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings;
           <option value="true">On</option>
           <option value="false">Off</option>
         </SelectField>
-        <SelectField label="Chat for patients on your website" name="widgetEnabled" defaultValue={String(settings.widgetEnabled)} hint="Patients verify their phone number with a code and can then book, move or cancel their own appointments.">
+        <SelectField label="Online access for patients" name="widgetEnabled" defaultValue={String(settings.widgetEnabled)} hint="Patients verify their phone number with a code and can then book, move or cancel their own appointments.">
           <option value="true">On</option>
           <option value="false">Off</option>
         </SelectField>
         {settings.widgetEnabled && hospital && (
           <label className="grid gap-1">
-            <span className="font-medium">Add this line to your website</span>
+            <span className="font-medium">Give patients this link</span>
+            <input readOnly onFocus={(event) => event.currentTarget.select()} value={`${window.location.origin}/patient/${hospital.slug}`} className="min-h-10 rounded-sm border border-ink-soft/50 bg-paper px-2 text-sm" />
+          </label>
+        )}
+        {settings.widgetEnabled && hospital && (
+          <label className="grid gap-1">
+            <span className="font-medium">Or add this line to your website</span>
             <textarea readOnly rows={3} onFocus={(event) => event.currentTarget.select()} value={`<script src="${window.location.origin}/widget.js" data-hospital="${hospital.slug}" async></script>`} className="rounded-sm border border-ink-soft/50 bg-paper p-2 text-sm break-all" />
           </label>
         )}

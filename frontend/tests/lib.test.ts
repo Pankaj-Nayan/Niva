@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { toApiError } from "@/lib/api/errors";
 import { homeOf, mayOpen, PAGES } from "@/lib/auth/roles";
+import { hospitalCode } from "@/lib/hospital-code";
 import { addDays, dayOf, formatMoment, minuteOf } from "@/lib/time";
 
 describe("problem details", () => {
@@ -45,4 +46,14 @@ describe("time in the hospital's zone", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
   });
+});
+
+describe("hospital code", () => {
+  test.each([
+    ["city-general", "city-general"],
+    [" City-General ", "city-general"],
+    ["https://niva.example/patient/city-general", "city-general"],
+    ["niva.example/chat/city-general/?a=b#c", "city-general"],
+  ])("%s is understood", (input, code) => expect(hospitalCode(input)).toBe(code));
+  test.each(["", "City General", "https://other.example/", "../login", "/patient/%2e%2e", "a--b"])("%j is not a code", (input) => expect(hospitalCode(input)).toBeUndefined());
 });

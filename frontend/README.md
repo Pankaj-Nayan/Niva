@@ -1,9 +1,14 @@
 # Frontend
 
-The web application for hospital staff and platform admins: Next.js (App Router), TypeScript and Tailwind CSS.
+The web application for patients, hospital staff and platform admins: Next.js (App Router), TypeScript and Tailwind CSS.
+
+The start page asks "I'm a patient" or "I'm hospital staff". `/patient` asks for the hospital's code or link, and
+`/patient/<code>` is the address a hospital gives to its patients. These pages have no staff login, are in English, Hindi and
+Kannada, and keep only the chosen language on the device.
 
 | Role | Pages |
 |---|---|
+| Patient (phone number confirmed by SMS) | `/patient/<code>`, and the same chat on the hospital's own website through `public/widget.js` |
 | Platform admin | Hospitals: add, suspend, invite admins |
 | Hospital admin | Everything a receptionist has, plus doctors (hours, time off), departments, staff and invitations, AI receptionist settings |
 | Receptionist | Appointments (day board or list: book, move, cancel, close), patients, AI receptionist |
