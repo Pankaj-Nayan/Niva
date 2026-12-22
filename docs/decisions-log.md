@@ -16,7 +16,7 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Emails are unique platform-wide | An invite for an address that already has an account returns 409 | Follows the existing unique key. It does reveal to an admin that the address is in use. |
 | Who invites whom | Platform admin: `HOSPITAL_ADMIN`. Hospital admin: `DOCTOR`, `RECEPTIONIST`. Nobody: `PLATFORM_ADMIN` | As specified. Hospital admins also can't deactivate each other. |
 | Suspended hospital at login | 403 naming the suspension, but only after a correct password. Refresh returns 401 and ends the session | Useful message without disclosing anything to strangers. |
-| Access tokens after deactivation or suspension | Stay valid until they expire (at most 15 minutes) | Accepted in [ADR-0003](adr/0003-self-issued-jwt-authentication.md). |
+| Access tokens after deactivation or suspension | Stay valid until they expire (at most 15 minutes) | Accepted in [ADR-0003](adr/0003-self-issued-jwt-authentication.md). Changed later by [ADR-0015](adr/0015-immediate-access-revocation.md). |
 | Bootstrap admin | Created only while no `PLATFORM_ADMIN` exists at all | As specified. Before, it checked only the configured email. |
 
 ## Step 2: notifications (2026-12-22)
@@ -134,3 +134,11 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | After a reset | All sessions and all other links of the account end; the login throttle is cleared | Whoever knew the old password is out, and the owner gets in at once. |
 | Deactivated accounts, suspended hospitals | No mail, same answer | They could not log in anyway. |
 | If Redis is down | Requests are let through, like the login throttle | Consistent with the existing limits. |
+
+## Closing the gaps, 2: immediate revocation (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Mechanism | See [ADR-0015](adr/0015-immediate-access-revocation.md): token version checked in MySQL on every request | |
+| Status code | 401, not 403 | Clients already handle an expired token this way and end at the login page. |
+| Password reset | Also raises the version | A stolen session ends together with the old password. |

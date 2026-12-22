@@ -54,6 +54,10 @@ public class User {
 	@Column(nullable = false, length = 20)
 	private UserStatus status;
 
+	/** Access tokens carry this value and stop working as soon as it changes. */
+	@Column(name = "token_version", nullable = false)
+	private int tokenVersion;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -90,9 +94,11 @@ public class User {
 
 	public void changePassword(String passwordHash) {
 		this.passwordHash = passwordHash;
+		this.tokenVersion++;
 	}
 
 	public void disable() {
+		this.tokenVersion++;
 		this.status = UserStatus.DISABLED;
 	}
 

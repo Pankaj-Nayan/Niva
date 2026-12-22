@@ -32,6 +32,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * <ul>
  * <li>URL rules below cover only coarse access (public vs authenticated). Role checks belong on
  * application services or controllers with {@code @PreAuthorize}.</li>
+ * <li>Revocation: {@link RevocationFilter} checks on every request that the account and its hospital
+ * are still active.</li>
  * <li>Tenant isolation: {@link TenantContextFilter} binds the caller's hospital for the request.
  * Hibernate then filters all tenant-owned data by it.</li>
  * <li>AI services call {@code /api/v1/ai-tools/**}, which has its own filter chain.
@@ -75,7 +77,8 @@ class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, NivaSecurityProperties properties,
-			JwtAuthenticationConverter jwtAuthenticationConverter, ProblemResponses problems) throws Exception {
+			JwtAuthenticationConverter jwtAuthenticationConverter, ProblemResponses problems,
+			AccessRevocation revocation) throws Exception {
 		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
 		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
 		http.csrf(csrf -> csrf.disable()) // stateless bearer tokens; refresh cookie is SameSite=Strict
@@ -105,7 +108,8 @@ class SecurityConfig {
 				.accessDeniedHandler(accessDeniedHandler))
 			.exceptionHandling(
 					exceptions -> exceptions.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
-			.addFilterAfter(new TenantContextFilter(problems), BearerTokenAuthenticationFilter.class);
+			.addFilterAfter(new RevocationFilter(revocation, entryPoint), BearerTokenAuthenticationFilter.class)
+			.addFilterAfter(new TenantContextFilter(problems), RevocationFilter.class);
 		return http.build();
 	}
 

@@ -159,10 +159,11 @@ class TenantIsolationIntegrationTests {
 		JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
 			.issuer(this.jwtProperties.issuer())
 			.audience(List.of(this.jwtProperties.audience()))
-			.subject(UUID.randomUUID().toString())
+			.subject(this.fixtures.user(Role.RECEPTIONIST, this.fixtures.hospital().getId()).getId().toString())
 			.issuedAt(now)
 			.expiresAt(now.plusSeconds(60))
-			.claim(JwtClaims.ROLES, roles);
+			.claim(JwtClaims.ROLES, roles)
+			.claim(JwtClaims.VERSION, 0);
 		if (hospitalId != null) {
 			claims.claim(JwtClaims.HOSPITAL_ID, hospitalId);
 		}

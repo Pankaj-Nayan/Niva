@@ -36,7 +36,7 @@ class StaffController {
 	}
 
 	@Operation(summary = "Deactivate a doctor or receptionist",
-			description = "Blocks login and ends all sessions. Access tokens already issued expire within 15 minutes.")
+			description = "Blocks login, ends all sessions and invalidates issued access tokens at once.")
 	@PostMapping("/{id}/deactivate")
 	StaffResponse deactivate(@PathVariable UUID id) {
 		return StaffResponse.from(this.staff.deactivate(id));

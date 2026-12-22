@@ -232,7 +232,7 @@ Decisions: [ADR-0003](adr/0003-self-issued-jwt-authentication.md),
 | Lifetime | 15 min | 14 days, rotated on every use |
 | Client storage | Memory; `Authorization: Bearer` | `HttpOnly; Secure; SameSite=Strict` cookie, path `/api/v1/auth` |
 | Server storage | None | SHA-256 hash, `identity_refresh_tokens` |
-| Claims | `iss`, `aud`, `sub` (user id), `iat`, `exp`, `jti`, `roles`, `hospital_id` (tenant users) | n/a |
+| Claims | `iss`, `aud`, `sub` (user id), `iat`, `exp`, `jti`, `roles`, `ver` (token version), `hospital_id` (tenant users) | n/a |
 
 ```mermaid
 sequenceDiagram
@@ -261,8 +261,9 @@ sequenceDiagram
   `NIVA_BOOTSTRAP_ADMIN_PASSWORD`, only while none exists. Everyone else accepts a single-use
   invite (72 h by default): platform admins onboard a hospital and invite its administrators;
   hospital admins invite doctors and receptionists into their own hospital.
-- **Suspension.** Staff of a suspended hospital can neither log in nor refresh. Deactivating a
-  staff account also ends its sessions.
+- **Revocation.** Deactivating a staff account or suspending a hospital takes effect with the next request: every token
+  is checked against the account's version and the hospital's status
+  ([ADR-0015](adr/0015-immediate-access-revocation.md)). Refresh and login fail as well.
 - **Keys.** Production loads a PEM key pair (`NIVA_JWT_*_KEY_LOCATION`) and refuses to start
   without one. Dev and test use a throwaway key. `kid` is the key's RFC 7638 thumbprint.
 
@@ -416,7 +417,6 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
   verify callers, and protection against abuse.
 - **SMS.** The outbox records SMS as `SKIPPED` until a provider is connected. Message templates are in English only.
 - **Families.** A phone number belongs to one patient per hospital, so relatives can't share one.
-- **Revocation.** After deactivating a user or suspending a hospital, access tokens already issued work for up to 15 minutes.
 - **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native
   speakers and clinicians before real use.
 - **Operations.** Hosting, metrics, tracing, alerting and backups are not decided.

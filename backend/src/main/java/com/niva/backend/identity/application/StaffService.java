@@ -35,7 +35,7 @@ public class StaffService {
 		return this.users.findByHospitalIdOrderByDisplayName(TenantContext.requireHospitalId());
 	}
 
-	/** Blocks login at once and ends all sessions. An access token already issued runs out (15 min). */
+	/** Blocks login, ends all sessions and invalidates issued access tokens, all at once. */
 	@Transactional
 	public User deactivate(UUID userId) {
 		User user = manageable(userId);

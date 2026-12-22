@@ -101,10 +101,14 @@ class HospitalOnboardingIntegrationTests {
 		Hospital hospital = this.fixtures.hospital();
 		User doctor = this.fixtures.user(Role.DOCTOR, hospital.getId());
 		Session session = this.fixtures.login(doctor);
+		Session elsewhere = this.fixtures.sessionOf(Role.DOCTOR, this.fixtures.hospital().getId());
 
 		changeStatus(platform, hospital.getId(), "SUSPENDED").andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("SUSPENDED"));
 
+		// The access token had almost 15 minutes left.
+		this.fixtures.get("/api/v1/users/me", session).andExpect(status().isUnauthorized());
+		this.fixtures.get("/api/v1/users/me", elsewhere).andExpect(status().isOk());
 		login(doctor, TestFixtures.PASSWORD).andExpect(status().isForbidden());
 		login(doctor, "wrong-password").andExpect(status().isUnauthorized()); // suspension is not disclosed
 		this.mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -200,6 +201,10 @@ class InviteIntegrationTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("DISABLED"));
 
+		// The access token had almost 15 minutes left.
+		this.fixtures.get("/api/v1/users/me", session)
+			.andExpect(status().isUnauthorized())
+			.andExpect(header().exists("WWW-Authenticate"));
 		this.mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
 			.andExpect(status().isUnauthorized());
 		this.fixtures.post("/api/v1/auth/login", null,
@@ -208,7 +213,9 @@ class InviteIntegrationTests {
 
 		this.fixtures.post("/api/v1/staff/" + doctor.getId() + "/reactivate", this.admin, null)
 			.andExpect(status().isOk());
-		this.fixtures.login(doctor);
+		this.fixtures.get("/api/v1/users/me", session).andExpect(status().isUnauthorized()); // stays revoked
+		this.fixtures.get("/api/v1/users/me", this.fixtures.login(doctor)).andExpect(status().isOk());
+		this.fixtures.get("/api/v1/invites", this.admin).andExpect(status().isOk()); // nobody else is affected
 	}
 
 	@Test

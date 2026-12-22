@@ -7,7 +7,7 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 |---|---|---|
 | [0001](0001-monorepo.md) | Single monorepo for backend, AI services, frontend and infrastructure | Accepted |
 | [0002](0002-modular-monolith-spring-modulith.md) | Backend as a modular monolith, enforced with Spring Modulith | Accepted |
-| [0003](0003-self-issued-jwt-authentication.md) | Self-issued RS256 JWTs with rotating refresh tokens | Accepted (amended by 0008) |
+| [0003](0003-self-issued-jwt-authentication.md) | Self-issued RS256 JWTs with rotating refresh tokens | Accepted (amended by 0008, 0015) |
 | [0004](0004-flyway-schema-migrations.md) | Flyway owns the database schema; Hibernate only validates | Accepted |
 | [0005](0005-testcontainers-integration-tests.md) | Integration tests against real MySQL/Redis via Testcontainers | Accepted |
 | [0006](0006-python-fastapi-ai-services.md) | AI functionality in independent Python FastAPI services | Accepted |
@@ -19,5 +19,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0012](0012-backend-issued-service-tokens.md) | Backend-issued, conversation-scoped service tokens | Accepted |
 | [0013](0013-ai-receptionist-conversation-design.md) | AI receptionist conversation design | Accepted |
 | [0014](0014-frontend-session.md) | Session handling in the frontend | Accepted |
+| [0015](0015-immediate-access-revocation.md) | Access tokens are checked against the account on every request | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

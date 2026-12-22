@@ -990,7 +990,7 @@ export interface paths {
         put?: never;
         /**
          * Deactivate a doctor or receptionist
-         * @description Blocks login and ends all sessions. Access tokens already issued expire within 15 minutes.
+         * @description Blocks login, ends all sessions and invalidates issued access tokens at once.
          */
         post: operations["deactivate"];
         delete?: never;

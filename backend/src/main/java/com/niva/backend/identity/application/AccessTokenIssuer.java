@@ -45,7 +45,8 @@ class AccessTokenIssuer {
 			.issuedAt(now)
 			.expiresAt(expiresAt)
 			.id(UUID.randomUUID().toString())
-			.claim(JwtClaims.ROLES, List.of(user.getRole().name()));
+			.claim(JwtClaims.ROLES, List.of(user.getRole().name()))
+			.claim(JwtClaims.VERSION, user.getTokenVersion());
 		if (user.getHospitalId() != null) {
 			claims.claim(JwtClaims.HOSPITAL_ID, user.getHospitalId().toString());
 		}

@@ -9,6 +9,9 @@ public final class JwtClaims {
 	/** UUID of the hospital (tenant) the user belongs to. Absent for platform admins. */
 	public static final String HOSPITAL_ID = "hospital_id";
 
+	/** Token version of the account. The token is valid only while the account still has it. */
+	public static final String VERSION = "ver";
+
 	private JwtClaims() {
 	}
 

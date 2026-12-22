@@ -1,6 +1,6 @@
 # 0003. Self-issued JWT authentication
 
-**Status:** Accepted, amended by [0008](0008-account-provisioning-no-self-registration.md) (no public registration) · **Date:** 2026-12-21
+**Status:** Accepted, amended by [0008](0008-account-provisioning-no-self-registration.md) (no public registration) and [0015](0015-immediate-access-revocation.md) (immediate revocation) · **Date:** 2026-12-21
 
 ## Context
 Users authenticate with email and password. The backend, the Next.js frontend and the Python AI

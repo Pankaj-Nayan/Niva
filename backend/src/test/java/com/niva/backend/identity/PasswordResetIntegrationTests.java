@@ -84,6 +84,7 @@ class PasswordResetIntegrationTests {
 
 		confirm(token, NEW_PASSWORD).andExpect(status().isNoContent());
 
+		this.fixtures.get("/api/v1/users/me", session).andExpect(status().isUnauthorized());
 		login(TestFixtures.PASSWORD).andExpect(status().isUnauthorized());
 		login(NEW_PASSWORD).andExpect(status().isOk());
 		this.mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
