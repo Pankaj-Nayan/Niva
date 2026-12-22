@@ -34,6 +34,11 @@ public record ReceptionistProperties(
 	 * @param codeTtl how long a code is valid
 	 * @param maxAttempts wrong codes before a new one is needed
 	 * @param tokenTtl the longest possible conversation
+	 * @param codeCooldown between two codes for a number
+	 * @param codesPerHospitalAndDay bounds what the messages of one hospital can cost
+	 * @param rememberFor how long a patient stays signed in on a device after the last visit
+	 * @param secureCookie false only for development without HTTPS
+	 * @param appUrl address of the web app; phones offer a code only on this site
 	 * @param codesPerPhoneAndDay across all hospitals, so that nobody can be flooded with messages
 	 * @param publicRequestsPerIpAndMinute without a token: looking up a hospital, trying codes
 	 * @param messagesPerPhoneAndHour across a number's conversations, so that one person can't use up
@@ -50,6 +55,11 @@ public record ReceptionistProperties(
 			@DefaultValue("10") int codesPerIp,
 			@DefaultValue("15m") Duration codeWindow,
 			@DefaultValue("100") int codesPerHospitalAndHour,
+			@DefaultValue("500") int codesPerHospitalAndDay,
+			@DefaultValue("60s") Duration codeCooldown,
+			@DefaultValue("30d") Duration rememberFor,
+			@DefaultValue("true") boolean secureCookie,
+			@DefaultValue("http://localhost:3000") URI appUrl,
 			@DefaultValue("120") int publicRequestsPerIpAndMinute,
 			@DefaultValue("60m") Duration tokenTtl,
 			@DefaultValue("10") int messagesPerMinute,

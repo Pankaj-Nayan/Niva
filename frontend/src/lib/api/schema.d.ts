@@ -953,6 +953,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my-care/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List devices on which I am signed in */
+        get: operations["list_11"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out one of my devices
+         * @description Takes effect at once.
+         */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-care/doctors": {
         parameters: {
             query?: never;
@@ -1030,6 +1067,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-chat/conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my conversation again
+         * @description After coming back to the page. Without messages if the hospital doesn't keep transcripts.
+         */
+        get: operations["conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-chat/end": {
         parameters: {
             query?: never;
@@ -1040,7 +1097,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** End the conversation */
-        post: operations["end_1"];
+        post: operations["end_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1312,6 +1369,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/hospitals/{slug}/session/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out this device
+         * @description Works whether or not it is signed in.
+         */
+        post: operations["end_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/hospitals/{slug}/session/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue without a code
+         * @description Uses and replaces the cookie of a remembered device. Using a cookie whose successor was already used signs the device out.
+         */
+        post: operations["resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/hospitals/{slug}/verifications": {
         parameters: {
             query?: never;
@@ -1343,7 +1440,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange the code for a chat token
-         * @description Works once. After 5 wrong codes a new one is needed.
+         * @description Works once. After 5 wrong codes a new one is needed. With remember, the answer also sets a cookie that keeps the patient signed in, see /session/resume.
          */
         post: operations["confirm"];
         delete?: never;
@@ -1876,6 +1973,8 @@ export interface components {
         };
         ConfirmCodeRequest: {
             code: string;
+            /** @description Stay signed in on this device */
+            remember?: boolean;
         };
         ConsentRequest: {
             /**
@@ -1893,6 +1992,21 @@ export interface components {
              * @description Staff who asked the caller; null if the patient agreed on the website
              */
             recordedBy: string;
+        };
+        ConversationMessage: {
+            /** @enum {string} */
+            author: "CALLER" | "ASSISTANT";
+            content: string;
+            source: components["schemas"]["MessageSource"];
+        };
+        ConversationResponse: {
+            /** @description To the assistant */
+            agreed: boolean;
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            messages: components["schemas"]["ConversationMessage"][];
+            /** @enum {string} */
+            status: "ACTIVE" | "HANDOFF" | "ENDED";
         };
         CreateDepartmentRequest: {
             description?: string;
@@ -2200,6 +2314,16 @@ export interface components {
             timeZone: string;
             upcoming: components["schemas"]["MyAppointmentResponse"][];
         };
+        MyDevice: {
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUsedAt: string;
+            name: string;
+            /** Format: date-time */
+            signedInAt: string;
+        };
         MyMessageResponse: {
             /** Format: date-time */
             at: string;
@@ -2372,6 +2496,11 @@ export interface components {
         };
         PatientTokenResponse: {
             /**
+             * Format: uuid
+             * @description The same as before if the conversation goes on
+             */
+            conversationId: string;
+            /**
              * Format: int64
              * @description Seconds
              */
@@ -2385,6 +2514,8 @@ export interface components {
             id: string;
         };
         PublicHospitalResponse: {
+            /** @description Where codes can be sent, such as +91 */
+            countryCodes: string[];
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
@@ -2418,6 +2549,15 @@ export interface components {
         ResetMfaRequest: {
             /** Format: email */
             email: string;
+        };
+        ResumeRequest: {
+            /**
+             * @description For a new conversation
+             * @enum {string}
+             */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            /** @description Don't go on with the latest one */
+            newConversation?: boolean;
         };
         SendCodeRequest: {
             /**
@@ -2540,6 +2680,11 @@ export interface components {
         VerificationResponse: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: int64
+             * @description Seconds until another code can be requested
+             */
+            resendAfter: number;
         };
         WorkingHoursDto: {
             /** @enum {string} */
@@ -4032,6 +4177,46 @@ export interface operations {
             };
         };
     };
+    list_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyDevice"][];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     doctors: {
         parameters: {
             query?: never;
@@ -4119,7 +4304,27 @@ export interface operations {
             };
         };
     };
-    end_1: {
+    conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationResponse"];
+                };
+            };
+        };
+    };
+    end_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4528,6 +4733,61 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicHospitalResponse"];
+                };
+            };
+        };
+    };
+    end_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientTokenResponse"];
+                };
+            };
+            /** @description This device isn't signed in: verify the phone number */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientTokenResponse"];
                 };
             };
         };

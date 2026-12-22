@@ -14,6 +14,8 @@ import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.ConsentRepository;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
+import com.niva.backend.receptionist.domain.PatientDevice;
+import com.niva.backend.receptionist.domain.PatientDeviceRepository;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -47,6 +49,8 @@ public class ReceptionistChat {
 
 	private final ConsentRepository consents;
 
+	private final PatientDeviceRepository devices;
+
 	private final ReceptionistSettingsRepository settings;
 
 	private final HospitalDirectory hospitals;
@@ -62,11 +66,12 @@ public class ReceptionistChat {
 	private final Clock clock;
 
 	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
-			ConsentRepository consents, ReceptionistSettingsRepository settings, HospitalDirectory hospitals,
+			ConsentRepository consents, PatientDeviceRepository devices, ReceptionistSettingsRepository settings, HospitalDirectory hospitals,
 			AiReceptionistClient ai, RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.consents = consents;
+		this.devices = devices;
 		this.settings = settings;
 		this.hospitals = hospitals;
 		this.ai = ai;
@@ -113,8 +118,40 @@ public class ReceptionistChat {
 	/** @param verifiedPhone the caller has proven that this number is theirs */
 	@Transactional
 	public ReceptionistSession startForPatient(String verifiedPhone, Language language) {
+		return startForPatient(verifiedPhone, language, null);
+	}
+
+	@Transactional
+	ReceptionistSession startForPatient(String verifiedPhone, Language language, UUID deviceId) {
 		return this.sessions
-			.save(ReceptionistSession.startForPatient(verifiedPhone, language, this.clock.instant()));
+			.save(ReceptionistSession.startForPatient(verifiedPhone, language, deviceId, this.clock.instant()));
+	}
+
+	/** The latest conversation on the device if it can go on, or else a new one. */
+	@Transactional
+	ReceptionistSession continueForPatient(PatientDevice device, Language language, boolean newConversation) {
+		Instant now = this.clock.instant();
+		ReceptionistSession latest = (device.getSessionId() != null)
+				? this.sessions.findOne(device.getSessionId()).orElse(null) : null;
+		if (latest != null && latest.getStatus() != SessionStatus.ENDED) {
+			boolean otherLanguage = latest.getMessageCount() == 0 && latest.getLanguage() != language;
+			if (!newConversation && !otherLanguage && latest.getVerifiedPhone() != null
+					&& !latest.isIdle(this.properties.sessionIdle(), now)) {
+				return latest;
+			}
+			if (latest.getStatus() == SessionStatus.ACTIVE) { // staff still have to see a handoff
+				latest.end(now);
+			}
+		}
+		return startForPatient(device.getPhone(), language, device.getId());
+	}
+
+	/** What a patient sees again after coming back to the page. */
+	@Transactional(readOnly = true)
+	public PatientConversation conversationOfPatient(UUID sessionId) {
+		ReceptionistSession session = requirePatientAccess(sessionId);
+		return new PatientConversation(session.getLanguage(), session.getStatus(), consent(sessionId).isPresent(),
+				transcript(sessionId));
 	}
 
 	/**
@@ -147,6 +184,7 @@ public class ReceptionistChat {
 			throw new TooManyRequestsException();
 		}
 		ReceptionistSession session = getOfPatient(sessionId);
+		requireSignedInDevice(session);
 		if (consent(sessionId).isEmpty()) {
 			throw new ConflictException("Agree to the automatic assistant first");
 		}
@@ -174,10 +212,20 @@ public class ReceptionistChat {
 			throw new ConflictException("Online access is not available right now");
 		}
 		ReceptionistSession session = getOfPatient(sessionId);
-		if (session.getStatus() == SessionStatus.ENDED || session.getVerifiedPhone() == null) {
+		// A patient who stays signed in doesn't lose their appointments because a conversation is over.
+		boolean over = session.getStatus() == SessionStatus.ENDED && session.getDeviceId() == null;
+		if (over || session.getVerifiedPhone() == null) {
 			throw new ConflictException("This session has ended. Verify the phone number again.");
 		}
+		requireSignedInDevice(session);
 		return session;
+	}
+
+	/** On every request, so that signing out a device works at once and not when its token expires. */
+	private void requireSignedInDevice(ReceptionistSession session) {
+		if (session.getDeviceId() != null && !this.devices.isSignedIn(session.getDeviceId(), this.clock.instant())) {
+			throw new ConflictException("This device was signed out. Verify the phone number again.");
+		}
 	}
 
 	private ReceptionistSession getOfPatient(UUID sessionId) {
@@ -271,6 +319,16 @@ public class ReceptionistChat {
 			throw new ConflictException("The AI receptionist is switched off for this hospital");
 		}
 		return current;
+	}
+
+	public record PatientConversation(Language language, SessionStatus status, boolean agreed,
+			List<ReceptionistMessage> messages) {
+
+		@Override
+		public String toString() {
+			return "PatientConversation[***]";
+		}
+
 	}
 
 	/**

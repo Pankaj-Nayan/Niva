@@ -103,7 +103,8 @@ class PatientChatIntegrationTests {
 		this.fixtures.get(publicPath(this.clinic), null)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.name").value(this.clinic.hospital().getName()))
-			.andExpect(jsonPath("$.length()").value(2));
+			.andExpect(jsonPath("$.countryCodes").value("+91"))
+			.andExpect(jsonPath("$.length()").value(3));
 
 		Session patient = verify(this.clinic, this.phone, "HINDI");
 		assertThat(this.sms.sentTo(this.phone)).contains("आपका कोड", this.clinic.hospital().getName());
@@ -353,6 +354,35 @@ class PatientChatIntegrationTests {
 	}
 
 	@Test
+	void theNextCodeForANumberHasToWaitUnlessTheFirstCouldNotBeSent() throws Exception {
+		sendCodeRightAway(this.clinic, this.phone, "ENGLISH").andExpect(status().isAccepted())
+			.andExpect(jsonPath("$.resendAfter").value(60));
+		sendCodeRightAway(this.clinic, this.phone, "ENGLISH").andExpect(status().isTooManyRequests());
+		assertThat(this.redis.opsForValue().get("rate-limit:patient-code:phone:" + sha256(this.phone))).isEqualTo("1");
+
+		String other = "+9192%08d".formatted(ThreadLocalRandom.current().nextInt(100_000_000));
+		this.sms.failFor(other);
+		sendCodeRightAway(this.clinic, other, "ENGLISH").andExpect(status().isServiceUnavailable());
+		sendCodeRightAway(this.clinic, other, "ENGLISH").andExpect(status().isServiceUnavailable());
+	}
+
+	@Test
+	void aHospitalsCodesPerDayAreLimitedForItAlone() throws Exception {
+		this.redis.opsForValue()
+			.set("rate-limit:patient-code:hospital-day:" + this.clinic.hospital().getId(), "500", Duration.ofHours(1));
+		sendCode(this.clinic, this.phone).andExpect(status().isTooManyRequests());
+		Clinic other = this.fixtures.clinic();
+		offerChat(other, true);
+		sendCode(other, this.phone).andExpect(status().isAccepted());
+	}
+
+	@Test
+	void phonesCanOfferTheCodeOnOurPageOnly() throws Exception {
+		requestCode(this.clinic, this.phone);
+		assertThat(this.sms.sentTo(this.phone)).endsWith("\n\n@localhost #" + this.sms.codeSentTo(this.phone));
+	}
+
+	@Test
 	void answersDoNotRevealWhoIsAPatient() throws Exception {
 		String known = "+91" + OTHER_PATIENT;
 		this.redis.delete(this.redis.keys("*patient-code:phone:*")); // other tests may have used this number
@@ -503,7 +533,13 @@ class PatientChatIntegrationTests {
 		return sendCode(at, number, "ENGLISH");
 	}
 
+	/** As if the last code for the number was sent a while ago. */
 	private ResultActions sendCode(Clinic at, String number, String language) throws Exception {
+		this.fixtures.forgetCooldown(number);
+		return sendCodeRightAway(at, number, language);
+	}
+
+	private ResultActions sendCodeRightAway(Clinic at, String number, String language) throws Exception {
 		return this.mvc.perform(post(publicPath(at) + "/verifications").with(from(this.ip))
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"phone\":\"%s\",\"language\":\"%s\"}".formatted(number, language)));

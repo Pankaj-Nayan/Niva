@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import com.niva.backend.hospital.HospitalInfo;
 import com.niva.backend.notification.SmsSender;
 import com.niva.backend.notification.SmsSender.NumberRefusedException;
 import com.niva.backend.patient.PatientDirectory;
+import com.niva.backend.receptionist.application.PatientDevices.SignedIn;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.shared.i18n.Language;
@@ -60,11 +62,13 @@ public class PatientVerification {
 
 	private final RateLimiter rateLimiter;
 
+	private final PatientDevices devices;
+
 	private final PatientChat settings;
 
 	PatientVerification(StringRedisTemplate redis, HospitalDirectory hospitals, PatientDirectory patients,
 			ReceptionistChat chat, ServiceTokenIssuer tokens, Optional<SmsSender> smsSender, RateLimiter rateLimiter,
-			ReceptionistProperties properties) {
+			PatientDevices devices, ReceptionistProperties properties) {
 		this.redis = redis;
 		this.hospitals = hospitals;
 		this.patients = patients;
@@ -72,6 +76,7 @@ public class PatientVerification {
 		this.tokens = tokens;
 		this.smsSender = smsSender;
 		this.rateLimiter = rateLimiter;
+		this.devices = devices;
 		this.settings = properties.patientChat();
 	}
 
@@ -90,6 +95,16 @@ public class PatientVerification {
 		return hospital;
 	}
 
+	/** Where codes can be sent, such as +91. */
+	public List<String> countryCodes() {
+		return this.settings.smsPrefixes();
+	}
+
+	/** How long to wait before the next code. */
+	public Duration codeCooldown() {
+		return this.settings.codeCooldown();
+	}
+
 	/** Sends a code. @return the id needed to confirm it */
 	public UUID start(String slug, String phone, Language language, String clientIp) {
 		HospitalInfo hospital = hospital(slug);
@@ -104,13 +119,16 @@ public class PatientVerification {
 		try {
 			this.redis.opsForValue().set(key, String.join("|", Sha256.hex(id + code), language.name(), number),
 					this.settings.codeTtl());
-			this.smsSender.orElseThrow().send(number, text(language, hospital.name(), code), this.settings.codeTtl());
+			this.smsSender.orElseThrow()
+				.send(number, text(language, hospital.name(), code, this.settings.appUrl().getHost()),
+						this.settings.codeTtl());
 		}
 		catch (NumberRefusedException ex) {
 			this.redis.delete(key);
 			throw new InvalidRequestException("This number can't receive text messages");
 		}
 		catch (RuntimeException ex) {
+			this.rateLimiter.release(cooldownKey(number)); // so that they can try again right away
 			// Without the message: a provider might quote the number.
 			log.warn("Verification code could not be sent: {}", ex.getClass().getSimpleName());
 			throw new ServiceUnavailableException("The code could not be sent. Try again.");
@@ -118,16 +136,24 @@ public class PatientVerification {
 		return id;
 	}
 
-	/** Exchanges the right code, once, for a conversation. */
-	public PatientAccess confirm(String slug, UUID id, String code, String clientIp) {
+	/**
+	 * Exchanges the right code, once, for a conversation.
+	 * @param deviceName to stay signed in on this device, or null
+	 */
+	public SignedIn confirm(String slug, UUID id, String code, String deviceName, String clientIp) {
 		requireFewRequests(clientIp);
 		HospitalInfo hospital = hospital(slug);
 		String key = key(hospital.id(), id);
 		String[] pending = take(key, Sha256.hex(id + code));
 		return TenantContext.callAs(TenantScope.hospital(hospital.id()), () -> {
-			ReceptionistSession session = this.chat.startForPatient(pending[2], Language.valueOf(pending[1]));
+			Language language = Language.valueOf(pending[1]);
+			if (deviceName != null) {
+				return this.devices.remember(pending[2], deviceName, language);
+			}
+			ReceptionistSession session = this.chat.startForPatient(pending[2], language);
 			log.info("Patient conversation {} started", session.getId());
-			return new PatientAccess(this.tokens.patientToken(hospital.id(), session.getId()), this.settings.tokenTtl());
+			return new SignedIn(new PatientAccess(this.tokens.patientToken(hospital.id(), session.getId()),
+					this.settings.tokenTtl(), session.getId()), null, null);
 		});
 	}
 
@@ -166,6 +192,10 @@ public class PatientVerification {
 	}
 
 	private void requireWithinLimits(UUID hospitalId, String number, String clientIp) {
+		// First, so that impatience doesn't use up the other limits.
+		if (!this.rateLimiter.tryAcquire(cooldownKey(number), 1, this.settings.codeCooldown())) {
+			throw new TooManyRequestsException();
+		}
 		if (!this.rateLimiter.tryAcquire("patient-code:ip:" + clientIp, this.settings.codesPerIp(),
 				this.settings.codeWindow())
 				|| !this.rateLimiter.tryAcquire("patient-code:phone:" + Sha256.hex(number), this.settings.codesPerPhone(),
@@ -176,15 +206,29 @@ public class PatientVerification {
 						this.settings.codesPerHospitalAndHour(), Duration.ofHours(1))) {
 			throw new TooManyRequestsException();
 		}
+		if (!this.rateLimiter.tryAcquire("patient-code:hospital-day:" + hospitalId,
+				this.settings.codesPerHospitalAndDay(), Duration.ofDays(1))) {
+			log.warn("Hospital {} has used up its verification codes for today", hospitalId);
+			throw new TooManyRequestsException();
+		}
+	}
+
+	private static String cooldownKey(String number) {
+		return "patient-code:cooldown:" + Sha256.hex(number);
+	}
+
+	/** The last line lets phones offer the code on our own page, and on no other. */
+	private static String text(Language language, String hospital, String code, String host) {
+		return text(language, hospital, code) + "\n\n@" + host + " #" + code;
 	}
 
 	private static String text(Language language, String hospital, String code) {
 		return switch (language) {
-			case ENGLISH -> code + " is your code for the chat with " + hospital
+			case ENGLISH -> code + " is your code for " + hospital
 					+ ". It is valid for 5 minutes. Don't share it with anyone.";
-			case HINDI -> hospital + " के साथ चैट के लिए आपका कोड " + code
+			case HINDI -> hospital + " के लिए आपका कोड " + code
 					+ " है। यह 5 मिनट तक मान्य है। इसे किसी को न बताएँ।";
-			case KANNADA -> hospital + " ಜೊತೆ ಚಾಟ್ ಮಾಡಲು ನಿಮ್ಮ ಕೋಡ್ " + code
+			case KANNADA -> hospital + " ಗಾಗಿ ನಿಮ್ಮ ಕೋಡ್ " + code
 					+ ". ಇದು 5 ನಿಮಿಷ ಮಾನ್ಯ. ಇದನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.";
 		};
 	}
@@ -197,7 +241,7 @@ public class PatientVerification {
 		return PREFIX + hospitalId + ":" + id;
 	}
 
-	public record PatientAccess(String token, Duration validFor) {
+	public record PatientAccess(String token, Duration validFor, UUID conversationId) {
 
 		@Override
 		public String toString() {

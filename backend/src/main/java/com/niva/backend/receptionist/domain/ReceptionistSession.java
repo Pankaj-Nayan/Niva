@@ -51,6 +51,10 @@ public class ReceptionistSession {
 	@Column(name = "verified_phone", length = 16)
 	private String verifiedPhone;
 
+	/** For patients who stay signed in. Their access ends when the device is signed out. */
+	@Column(name = "device_id", updatable = false)
+	private UUID deviceId;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, updatable = false, length = 20)
@@ -89,9 +93,12 @@ public class ReceptionistSession {
 		return session;
 	}
 
-	public static ReceptionistSession startForPatient(String verifiedPhone, Language language, Instant now) {
+	/** @param deviceId null if the patient doesn't stay signed in */
+	public static ReceptionistSession startForPatient(String verifiedPhone, Language language, UUID deviceId,
+			Instant now) {
 		ReceptionistSession session = start(SessionChannel.PATIENT, language, now);
 		session.verifiedPhone = verifiedPhone;
+		session.deviceId = deviceId;
 		return session;
 	}
 

@@ -1977,10 +1977,95 @@
                 }
               ]
             },
-            "description": "Works once. After 5 wrong codes a new one is needed.",
+            "description": "Works once. After 5 wrong codes a new one is needed. With remember, the answer also sets a cookie that keeps the patient signed in, see /session/resume.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"<code>\"\n}",
+              "raw": "{\n  \"code\": \"<code>\",\n  \"remember\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient devices",
+      "item": [
+        {
+          "name": "Sign out this device",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/session/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "session",
+                "end"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Works whether or not it is signed in.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Continue without a code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/session/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "session",
+                "resume"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Uses and replaces the cookie of a remembered device. Using a cookie whose successor was already used signs the device out.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"ENGLISH\",\n  \"newConversation\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"

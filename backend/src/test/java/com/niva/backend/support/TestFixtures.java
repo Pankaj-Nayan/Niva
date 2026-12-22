@@ -1,6 +1,8 @@
 package com.niva.backend.support;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -8,6 +10,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -20,6 +23,7 @@ import com.niva.backend.shared.security.Role;
 import jakarta.servlet.http.Cookie;
 
 import org.springframework.boot.test.context.TestComponent;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -43,10 +47,19 @@ public class TestFixtures {
 
 	private final MockMvc mvc;
 
-	TestFixtures(HospitalRepository hospitals, UserAccountService accounts, MockMvc mvc) {
+	private final StringRedisTemplate redis;
+
+	TestFixtures(HospitalRepository hospitals, UserAccountService accounts, MockMvc mvc, StringRedisTemplate redis) {
 		this.hospitals = hospitals;
 		this.accounts = accounts;
 		this.mvc = mvc;
+		this.redis = redis;
+	}
+
+	/** As if the last verification code for the number was sent a while ago. */
+	public void forgetCooldown(String phone) throws Exception {
+		byte[] hash = MessageDigest.getInstance("SHA-256").digest(phone.getBytes(StandardCharsets.UTF_8));
+		this.redis.delete("rate-limit:patient-code:cooldown:" + HexFormat.of().formatHex(hash));
 	}
 
 	public Hospital hospital() {
