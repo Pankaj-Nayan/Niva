@@ -33,11 +33,26 @@ spring:
       host: ${NIVA_REDIS_HOST:localhost}
       port: ${NIVA_REDIS_PORT:6379}
       timeout: 2s
+  mail: # used only when niva.notification.sender=smtp
+    host: ${NIVA_SMTP_HOST:localhost}
+    port: ${NIVA_SMTP_PORT:587}
+    username: ${NIVA_SMTP_USERNAME:}
+    password: ${NIVA_SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${NIVA_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${NIVA_SMTP_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${NIVA_SMTP_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
   mvc:
     problemdetails:
       enabled: true
 
 management:
+  health:
+    mail:
+      enabled: false # an unreachable mail server delays messages, it doesn't make the app unhealthy
   endpoints:
     web:
       exposure:
@@ -62,6 +77,14 @@ springdoc:
     enabled: false
 
 niva:
+  notification:
+    sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
+    from: ${NIVA_NOTIFICATION_FROM:no-reply@niva.local}
+    frontend-base-url: ${NIVA_FRONTEND_BASE_URL:http://localhost:3000}
+    log-content: false
+    max-attempts: 5
+    retry-delay: 1m
+    retention: 90d
   security:
     public-api-docs: false
     cors:

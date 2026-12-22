@@ -70,7 +70,7 @@ them on every build.
 | `patient` | Patient records (demographics, contacts, MRN) | `patients` | shared | Declared |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Declared |
 | `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `receptionist_actions` | shared, hospital, department, doctor, patient, appointment | Declared |
-| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, appointment, patient | Declared |
+| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital | Implemented |
 
 "Declared" means the module, its responsibility and its dependency rules are in place. Its
 entities, endpoints and migrations are built together with its feature, from the specified
@@ -85,7 +85,7 @@ flowchart BT
     doctor --> department
     appointment --> hospital & department & doctor & patient
     receptionist --> appointment & doctor & department & patient & hospital
-    notification --> appointment & patient
+    notification --> identity & hospital
 ```
 
 ### 3.1 Inside a module
@@ -146,7 +146,7 @@ erDiagram
 | `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status`, `source` (STAFF/AI_RECEPTIONIST), `idempotency_key` | Double-booking prevented in the service, under a lock on the doctor's slot |
 | `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
 | `receptionist_actions` | `hospital_id`, `conversation_id`, `tool`, `request_summary`, `outcome`, `appointment_id` (nullable) | Audit trail of everything the AI did |
-| `notifications` | `hospital_id`, `recipient_ref`, `channel`, `template`, `status`, `attempts`, `sent_at`, `last_error` | Outbox and delivery log |
+| `notifications` ✅ | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
 ✅ = implemented in Phase 1. The others are the planned design. Columns are finalised when each
 feature is specified.
@@ -359,13 +359,14 @@ AI may take without staff confirmation.
 
 ## 9. Notifications
 
-- Reacts to domain events (`AppointmentBooked`, `AppointmentCancelled`, reminders from a
-  scheduled job) with `@ApplicationModuleListener`. Delivery is asynchronous, after the booking
-  transaction commits.
-- Planned: Spring Modulith's JPA **event publication registry** (`spring-modulith-starter-jpa`),
-  so events survive crashes and are re-delivered. It will be added with the first event.
-- Each notification is persisted (outbox plus log), sent through a provider adapter, and retried
-  with backoff. Provider credentials come only from the environment.
+Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
+
+- Domain events are handled synchronously by writing an outbox row (`notifications`) in the
+  publisher's transaction. A scheduled dispatcher delivers it with retries and backoff.
+- `NotificationSender` is the provider interface: `log` for development, `smtp` for e-mail. A
+  channel without a provider (SMS today) is recorded as `SKIPPED`.
+- Templates are text files in `resources/notification-templates`. Rows hold no invite tokens, and
+  template values are cleared after delivery. Provider credentials come only from the environment.
 
 ## 10. API conventions
 

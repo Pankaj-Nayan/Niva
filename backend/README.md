@@ -27,7 +27,8 @@ com.niva.backend
 ├── shared/          open module: config, security, tenancy, web (errors)
 ├── identity/        accounts, invites, roles, JWT + refresh tokens  (implemented)
 ├── hospital/        tenant registry, platform administration        (implemented)
-├── department/ doctor/ patient/ appointment/ receptionist/ notification/   (declared)
+├── notification/    outbox, templates, senders                      (implemented)
+├── department/ doctor/ patient/ appointment/ receptionist/          (declared)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -67,6 +68,11 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated frontend origins |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
+| `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
+| `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
+| `NIVA_FRONTEND_BASE_URL` | `http://localhost:3000` | Base of links in messages |
+| `NIVA_SMTP_HOST` / `NIVA_SMTP_PORT` / `NIVA_SMTP_USERNAME` / `NIVA_SMTP_PASSWORD` | `localhost` / `587` / — / — | Mail server for the `smtp` sender |
+| `NIVA_SMTP_AUTH` / `NIVA_SMTP_STARTTLS` | `true` / `true` | Disable only for a local test mail server |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `none` (prod) | `framework` only behind a trusted proxy that overwrites `X-Forwarded-For` |
 
 Generate a production key pair:

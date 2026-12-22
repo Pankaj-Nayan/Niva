@@ -1,0 +1,9 @@
+Reminder: appointment on {{when}}
+Hello {{patient}},
+
+this is a reminder of your appointment at {{hospital}}.
+
+Doctor: {{doctor}}
+Time: {{when}}
+
+If you cannot come, please tell {{hospital}} as early as possible.

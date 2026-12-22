@@ -1,0 +1,9 @@
+You are invited to {{hospital}} on Niva
+Hello,
+
+{{hospital}} has invited you to join Niva as {{role}}.
+
+Set your password and activate your account here:
+{{link}}
+
+The link works once and expires after a limited time. If you did not expect this invitation, ignore this message.

@@ -1,0 +1,6 @@
+Appointment cancelled: {{when}}
+Hello {{patient}},
+
+your appointment with {{doctor}} at {{hospital}} on {{when}} has been cancelled.
+
+To book a new one, contact {{hospital}}.

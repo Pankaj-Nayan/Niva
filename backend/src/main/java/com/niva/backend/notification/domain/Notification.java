@@ -1,0 +1,136 @@
+package com.niva.backend.notification.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+import com.niva.backend.notification.NotificationChannel;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.type.SqlTypes;
+
+/** An outbox entry that turns into the delivery-log entry once it is finished. */
+@Entity
+@Table(name = "notifications")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Notification {
+
+	@Id
+	private UUID id;
+
+	@TenantId
+	@Column(name = "hospital_id", nullable = false, updatable = false)
+	private UUID hospitalId;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, updatable = false, length = 20)
+	private NotificationChannel channel;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, updatable = false, length = 40)
+	private NotificationTemplate template;
+
+	@Column(nullable = false, updatable = false, length = 320)
+	private String recipient;
+
+	/** The invite or appointment the message is about. */
+	@Column(name = "reference_id", nullable = false, updatable = false)
+	private UUID referenceId;
+
+	@JdbcTypeCode(SqlTypes.LONGVARCHAR)
+	@Column
+	private String variables;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, length = 20)
+	private NotificationStatus status;
+
+	@Column(nullable = false)
+	private int attempts;
+
+	@Column(name = "next_attempt_at", nullable = false)
+	private Instant nextAttemptAt;
+
+	@Column(name = "sent_at")
+	private Instant sentAt;
+
+	@Column(name = "last_error", length = 200)
+	private String lastError;
+
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private Instant createdAt;
+
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
+	@Version
+	private Long version;
+
+	public static Notification create(UUID hospitalId, NotificationChannel channel, NotificationTemplate template,
+			String recipient, UUID referenceId, String variables, Instant now) {
+		Notification notification = new Notification();
+		notification.id = UUID.randomUUID();
+		notification.hospitalId = hospitalId;
+		notification.channel = channel;
+		notification.template = template;
+		notification.recipient = recipient;
+		notification.referenceId = referenceId;
+		notification.variables = variables;
+		notification.status = NotificationStatus.PENDING;
+		notification.nextAttemptAt = now;
+		notification.createdAt = now;
+		notification.updatedAt = now;
+		return notification;
+	}
+
+	/** Counts the attempt and hides the row from other dispatchers until the lease runs out. */
+	public void claim(Instant leaseUntil) {
+		this.attempts++;
+		this.nextAttemptAt = leaseUntil;
+	}
+
+	public void markSent(Instant now) {
+		this.status = NotificationStatus.SENT;
+		this.sentAt = now;
+		this.lastError = null;
+		this.variables = null;
+	}
+
+	public void skip(String reason) {
+		this.status = NotificationStatus.SKIPPED;
+		this.lastError = reason;
+		this.variables = null;
+	}
+
+	/** Schedules the next attempt with exponential backoff, or gives up. */
+	public void markFailed(String error, int maxAttempts, Duration retryDelay, Instant now) {
+		this.lastError = error;
+		if (this.attempts >= maxAttempts) {
+			this.status = NotificationStatus.FAILED;
+			this.variables = null;
+			return;
+		}
+		this.nextAttemptAt = now.plus(retryDelay.multipliedBy(1L << (this.attempts - 1)));
+	}
+
+	@PreUpdate
+	void touch() {
+		this.updatedAt = Instant.now();
+	}
+
+}

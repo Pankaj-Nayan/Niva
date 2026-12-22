@@ -18,3 +18,12 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Suspended hospital at login | 403 naming the suspension, but only after a correct password. Refresh returns 401 and ends the session | Useful message without disclosing anything to strangers. |
 | Access tokens after deactivation or suspension | Stay valid until they expire (at most 15 minutes) | Accepted in [ADR-0003](adr/0003-self-issued-jwt-authentication.md). |
 | Bootstrap admin | Created only while no `PLATFORM_ADMIN` exists at all | As specified. Before, it checked only the configured email. |
+
+## Step 2: notifications (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Outbox | Own table and dispatcher instead of the Modulith event registry | [ADR-0011](adr/0011-transactional-notification-outbox.md) |
+| Invite link | `/accept-invite#token=...` | A URL fragment is never sent to servers, so tokens stay out of access logs and `Referer` headers. |
+| Message language | English only | Localised templates need a language preference per recipient, which isn't specified. |
+| Mail health | Excluded from `/actuator/health` | A mail outage delays messages. It shouldn't take instances out of rotation. |

@@ -14,6 +14,8 @@ springdoc:
     enabled: true
 
 niva:
+  notification:
+    log-content: true # the log sender prints whole messages, including invite links
   security:
     public-api-docs: true
     jwt:

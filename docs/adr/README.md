@@ -15,5 +15,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0008](0008-account-provisioning-no-self-registration.md) | Accounts are provisioned; no public self-registration | Accepted |
 | [0009](0009-service-to-service-authentication.md) | Service-to-service auth with asymmetric service JWTs | Accepted (design) |
 | [0010](0010-ai-receptionist-tool-based-integration.md) | AI receptionist acts only through backend tools | Accepted (design) |
+| [0011](0011-transactional-notification-outbox.md) | Transactional outbox for notifications | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

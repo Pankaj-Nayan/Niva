@@ -1,0 +1,9 @@
+Appointment moved to {{when}}
+Hello {{patient}},
+
+your appointment at {{hospital}} has a new time.
+
+Doctor: {{doctor}}
+New time: {{when}}
+
+To change or cancel it, contact {{hospital}}.
