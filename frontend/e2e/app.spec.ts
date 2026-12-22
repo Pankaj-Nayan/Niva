@@ -52,6 +52,15 @@ test("an admin logs in with a code, and replaces a lost device with a recovery c
   await expect(page).toHaveURL("/appointments");
 });
 
+test("scripts run only with the nonce of the response", async ({ page }) => {
+  const policies = await Promise.all(["/login", "/login", "/chat/x"].map(async (path) => (await page.request.get(path)).headers()["content-security-policy"] ?? ""));
+  for (const policy of policies) {
+    expect(policy).toMatch(/script-src 'self' 'nonce-[\w+/=]{20,}' 'strict-dynamic'(;| )/);
+    expect(policy.split("style-src")[0]).not.toContain("unsafe-inline");
+  }
+  expect(new Set(policies.map((policy) => /nonce-([^']+)/.exec(policy)?.[1])).size).toBe(3);
+});
+
 test("a forgotten password is replaced through the e-mailed link", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   await page.goto("/login");
