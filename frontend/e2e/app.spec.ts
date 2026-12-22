@@ -86,6 +86,16 @@ test("book a free time on the board, then cancel it", async ({ page, context }) 
   await expect(page.getByRole("cell", { name: "Cancelled" })).toBeVisible();
 });
 
+test("an admin chooses the language of messages", async ({ page, context }) => {
+  const backend = new FakeBackend("HOSPITAL_ADMIN");
+  await backend.attach(context);
+  await page.goto("/settings");
+  await page.getByLabel("Language of messages").selectOption({ label: "ಕನ್ನಡ" });
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  expect(backend.language).toBe("KANNADA");
+});
+
 test("chat asks for confirmation in the chosen language", async ({ page, context }) => {
   const backend = new FakeBackend("RECEPTIONIST");
   await backend.attach(context);

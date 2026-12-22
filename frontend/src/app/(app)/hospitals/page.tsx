@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { LANGUAGE_OPTIONS } from "@/components/languages";
 import { Pager } from "@/components/pager";
-import { Button, Cell, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, Row, Table, Tag, text, TextField } from "@/components/ui";
+import { Button, Cell, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, Row, SelectField, Table, Tag, text, TextField } from "@/components/ui";
 import { InviteTable } from "@/features/invites";
 import { api, call } from "@/lib/api/client";
-import type { Hospital, Invite } from "@/lib/api/types";
+import type { Hospital, Invite, Language } from "@/lib/api/types";
 
 export default function HospitalsPage() {
   const [page, setPage] = useState(0);
@@ -80,6 +81,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
             contactEmail: text(values, "contactEmail") ?? "",
             adminEmail: text(values, "adminEmail") ?? "",
             timeZone: text(values, "timeZone"),
+            language: values.get("language") as Language,
           },
         }),
       ),
@@ -97,6 +99,9 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         <TextField label="Contact email" name="contactEmail" type="email" required error={error} />
         <TextField label="First admin's email" name="adminEmail" type="email" required error={error} hint="Receives an invitation" />
         <TextField label="Time zone" name="timeZone" defaultValue="Asia/Kolkata" required error={error} />
+        <SelectField label="Language of messages" name="language" defaultValue="ENGLISH" error={error}>
+          {LANGUAGE_OPTIONS}
+        </SelectField>
       </Form>
     </Dialog>
   );

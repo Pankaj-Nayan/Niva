@@ -10,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import com.niva.backend.shared.i18n.Language;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -39,7 +40,7 @@ public class ReceptionistSettings {
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
-	private ChatLanguage language;
+	private Language language;
 
 	/** Zero means transcripts are not stored at all. */
 	@Column(name = "transcript_retention_days", nullable = false)
@@ -51,16 +52,16 @@ public class ReceptionistSettings {
 	@Version
 	private Long version;
 
-	public static ReceptionistSettings defaults() {
+	public static ReceptionistSettings defaults(Language language) {
 		ReceptionistSettings settings = new ReceptionistSettings();
 		settings.id = UUID.randomUUID();
 		settings.enabled = true;
-		settings.language = ChatLanguage.ENGLISH;
+		settings.language = language;
 		settings.transcriptRetentionDays = DEFAULT_RETENTION_DAYS;
 		return settings;
 	}
 
-	public void update(boolean enabled, ChatLanguage language, int transcriptRetentionDays, Instant now) {
+	public void update(boolean enabled, Language language, int transcriptRetentionDays, Instant now) {
 		this.enabled = enabled;
 		this.language = language;
 		this.transcriptRetentionDays = transcriptRetentionDays;

@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import com.niva.backend.shared.i18n.Language;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -52,6 +53,12 @@ public class Hospital {
 	@Column(name = "time_zone", nullable = false, length = 64)
 	private String timeZone;
 
+	/** Of messages to staff, and to patients without a choice of their own. */
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, length = 20)
+	private Language language;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -68,6 +75,7 @@ public class Hospital {
 		hospital.name = name.strip();
 		hospital.status = HospitalStatus.ACTIVE;
 		hospital.timeZone = timeZone.getId();
+		hospital.language = Language.ENGLISH;
 		hospital.createdAt = now;
 		hospital.updatedAt = now;
 		return hospital;
@@ -81,6 +89,10 @@ public class Hospital {
 
 	public void changeStatus(HospitalStatus status) {
 		this.status = status;
+	}
+
+	public void changeLanguage(Language language) {
+		this.language = language;
 	}
 
 	public boolean isActive() {

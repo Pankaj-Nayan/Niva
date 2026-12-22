@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.niva.backend.notification.NotificationChannel;
+import com.niva.backend.shared.i18n.Language;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,6 +45,11 @@ public class Notification {
 	@Column(nullable = false, updatable = false, length = 40)
 	private NotificationTemplate template;
 
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, updatable = false, length = 20)
+	private Language language;
+
 	@Column(nullable = false, updatable = false, length = 320)
 	private String recipient;
 
@@ -82,12 +88,13 @@ public class Notification {
 	private Long version;
 
 	public static Notification create(UUID hospitalId, NotificationChannel channel, NotificationTemplate template,
-			String recipient, UUID referenceId, String variables, Instant now) {
+			Language language, String recipient, UUID referenceId, String variables, Instant now) {
 		Notification notification = new Notification();
 		notification.id = UUID.randomUUID();
 		notification.hospitalId = hospitalId;
 		notification.channel = channel;
 		notification.template = template;
+		notification.language = language;
 		notification.recipient = recipient;
 		notification.referenceId = referenceId;
 		notification.variables = variables;

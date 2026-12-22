@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.niva.backend.hospital.application.HospitalAdministrationService;
 import com.niva.backend.hospital.domain.Hospital;
 import com.niva.backend.hospital.domain.HospitalStatus;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.security.CurrentUser;
 import com.niva.backend.shared.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,7 +55,7 @@ class HospitalAdminController {
 	@ResponseStatus(HttpStatus.CREATED)
 	HospitalResponse create(@Valid @RequestBody CreateHospitalRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return HospitalResponse.from(this.service.onboard(request.name(), request.slug(), request.contactEmail(),
-				request.zoneId(), request.adminEmail(), CurrentUser.from(jwt).id()));
+				request.zoneId(), (request.language() != null) ? request.language() : Language.ENGLISH, request.adminEmail(), CurrentUser.from(jwt).id()));
 	}
 
 	@Operation(summary = "List hospitals")
@@ -85,6 +86,7 @@ class HospitalAdminController {
 			@NotBlank @Email @Size(max = 320) String contactEmail,
 			@Schema(description = "IANA time zone, default Asia/Kolkata", example = "Asia/Kolkata") @Size(
 					max = 64) String timeZone,
+			@Schema(description = "Of messages to staff and patients, default ENGLISH") Language language,
 			@Schema(description = "Receives the first HOSPITAL_ADMIN invite") @NotBlank @Email @Size(
 					max = 320) String adminEmail) {
 
@@ -110,11 +112,12 @@ class HospitalAdminController {
 	}
 
 	record HospitalResponse(UUID id, String name, String slug, String contactEmail, HospitalStatus status,
-			String timeZone, Instant createdAt) {
+			String timeZone, Language language, Instant createdAt) {
 
 		static HospitalResponse from(Hospital hospital) {
 			return new HospitalResponse(hospital.getId(), hospital.getName(), hospital.getCode(),
-					hospital.getContactEmail(), hospital.getStatus(), hospital.getTimeZone(), hospital.getCreatedAt());
+					hospital.getContactEmail(), hospital.getStatus(), hospital.getTimeZone(), hospital.getLanguage(),
+					hospital.getCreatedAt());
 		}
 
 	}

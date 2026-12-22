@@ -96,7 +96,7 @@ def main():
     path = f"/receptionist/sessions/{chat['id']}"
     say = lambda message: api("POST", f"{path}/messages", {"message": message}, reception)  # noqa: E731
     offer = say("I want to book an appointment with Dr. Meera Rao")
-    check("the assistant offers real free times", re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d", offer["reply"]), offer)
+    check("the assistant offers real free times", re.search(r"1\) \w+ \d+ \w+ \d{4}, \d\d:\d\d", offer["reply"]), offer)
     chat_phone = f"+9197{uuid.uuid4().int % 10**8:08d}"
     question = say(f"1 please, my name is Ravi Kumar and my phone is {chat_phone}")
     check("the assistant asks before booking", question["awaitingConfirmation"], question)

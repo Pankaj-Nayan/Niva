@@ -25,7 +25,7 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 |---|---|---|
 | Outbox | Own table and dispatcher instead of the Modulith event registry | [ADR-0011](adr/0011-transactional-notification-outbox.md) |
 | Invite link | `/accept-invite#token=...` | A URL fragment is never sent to servers, so tokens stay out of access logs and `Referer` headers. |
-| Message language | English only | Localised templates need a language preference per recipient, which isn't specified. |
+| Message language | English only | Localised templates need a language preference per recipient, which isn't specified. Changed later, see "Closing the gaps, 3". |
 | Mail health | Excluded from `/actuator/health` | A mail outage delays messages. It shouldn't take instances out of rotation. |
 
 ## Step 3: departments and doctors (2026-12-22)
@@ -142,3 +142,16 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Mechanism | See [ADR-0015](adr/0015-immediate-access-revocation.md): token version checked in MySQL on every request | |
 | Status code | 401, not 403 | Clients already handle an expired token this way and end at the login page. |
 | Password reset | Also raises the version | A stolen session ends together with the old password. |
+
+## Closing the gaps, 3: languages (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Whose language | Patient's own, otherwise the hospital's; staff get the hospital's; platform administrators English | One optional field covers patients who differ, without asking everybody. |
+| Existing hospitals | Take over the language chosen for the AI receptionist, otherwise English | The best guess available. |
+| When it is fixed | When the message is queued | Date and texts of one message then always match. |
+| New patients from a chat | Keep the language of the conversation | It is the language they understand. Existing records are not changed. |
+| Romanised Hindi and Kannada | Added to the keyword lists ("raddu maadi", "seene mein dard") | Many people type that way. |
+| Mock provider | Speaks all three languages | The demo works in each without an API key. |
+| Staff interface | Stays in English | Only messages and the receptionist were asked for. |
+| Quality of the texts | Written without a native speaker | They need a review before real use. |

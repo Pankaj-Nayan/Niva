@@ -11,7 +11,7 @@ DETAILS = "1 please, my name is Ravi Kumar and my phone is 9123456789"
 
 async def reach_confirmation(caller: Caller) -> dict:
     offer = await caller.say("I want to book an appointment")
-    assert "2027-01-05 09:00" in offer["reply"]
+    assert "1) Tuesday 5 January 2027, 09:00" in offer["reply"]
     assert offer["intent"] == "BOOK"
     question = await caller.say(DETAILS)
     assert question["awaitingConfirmation"]
@@ -82,22 +82,46 @@ async def test_reschedule_flow(caller: Caller, backend: FakeBackend) -> None:
 
 
 @pytest.mark.parametrize(
-    ("language", "yes", "expected"),
-    [("hi", "हाँ जी", "बुक हो गया है"), ("kn", "ಹೌದು", "ಬುಕ್ ಆಗಿದೆ")],
+    ("language", "turns", "cancel"),
+    [
+        (
+            "hi",
+            [
+                ("मुझे अपॉइंटमेंट चाहिए", "1) मंगलवार 5 जनवरी 2027, 09:00"),
+                ("1, मेरा नाम रवि कुमार है, 9123456789", "रवि कुमार (फ़ोन 9123456789)"),
+                ("हाँ जी", "बुक हो गया है"),
+            ],
+            [
+                ("अपॉइंटमेंट रद्द करें", "किस फ़ोन नंबर"),
+                ("9123456789", "रद्द करूँ?"),
+                ("haan radd karo", "रद्द हो गया है"),
+            ],
+        ),
+        (
+            "kn",
+            [
+                ("ನನಗೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬೇಕು", "1) ಮಂಗಳವಾರ 5 ಜನವರಿ 2027, 09:00"),
+                ("1, ನನ್ನ ಹೆಸರು ರವಿ ಕುಮಾರ್, 9123456789", "ರವಿ ಕುಮಾರ್ (ಫೋನ್ 9123456789)"),
+                ("ಹೌದು", "ಬುಕ್ ಆಗಿದೆ"),
+            ],
+            [("ರದ್ದು ಮಾಡಿ", "ಯಾವ ಫೋನ್ ಸಂಖ್ಯೆ"), ("9123456789", "ರದ್ದು ಮಾಡಲೇ?"), ("haudu raddu maadi", "ರದ್ದಾಗಿದೆ")],
+        ),
+    ],
 )
-async def test_confirmation_in_other_languages(
-    new_caller: Callable[..., Caller], backend: FakeBackend, language: str, yes: str, expected: str
+async def test_whole_conversation_in_other_languages(
+    new_caller: Callable[..., Caller],
+    backend: FakeBackend,
+    language: str,
+    turns: list[tuple[str, str]],
+    cancel: list[tuple[str, str]],
 ) -> None:
     caller = new_caller(language)
-    question = await reach_confirmation_in(caller)
-    assert "05-01-2027, 09:00" in question["reply"]
-    assert expected in (await caller.say(yes))["reply"]
-    assert len(backend.appointments) == 1
-
-
-async def reach_confirmation_in(caller: Caller) -> dict:
-    await caller.say("I want to book")
-    return await caller.say(DETAILS)
+    for said, expected in turns:
+        assert expected in (await caller.say(said))["reply"]
+    assert [a["status"] for a in backend.appointments.values()] == ["BOOKED"]
+    for said, expected in cancel:
+        assert expected in (await caller.say(said))["reply"]
+    assert [a["status"] for a in backend.appointments.values()] == ["CANCELLED"]
 
 
 @pytest.mark.parametrize("message", ["I have severe chest pain", "मुझे सीने में दर्द है", "ನನಗೆ ಎದೆ ನೋವು ಇದೆ"])

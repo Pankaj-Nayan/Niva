@@ -1,15 +1,16 @@
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from itertools import count
 from typing import Any
 
-from app.language import Intent, detect_intent
+from app.language import LANGUAGE_NAMES, Intent, Language, detect_intent, format_time, say
 from app.llm.base import PROPOSED, Message, Tool, ToolCall
 
 _PHONE = re.compile(r"\+?\d[\d\s-]{7,16}\d")
 _NAME = re.compile(r"(?:my name is|i am|i'm|name:|मेरा नाम|ನನ್ನ ಹೆಸರು)\s+([^\d,.;]+)", re.IGNORECASE)
 _CHOICE = re.compile(r"(?<!\d)([1-3])(?!\d)")
+_LANGUAGE = re.compile(r"Reply in (\w+)")
 _TODAY = re.compile(r"Today is \w+, (\d{4}-\d{2}-\d{2})")
 
 
@@ -17,21 +18,21 @@ class MockProvider:
     """A deterministic stand-in for tests and demos.
 
     It has no state: every answer is derived from the messages since the caller last said what they
-    want, so it exercises the same loop and tools as a real model. It speaks English only.
+    want, so it exercises the same loop and tools as a real model. It answers in the language the
+    system prompt names.
     """
 
     def __init__(self) -> None:
         self._ids = count(1)
 
     async def complete(self, system: str, messages: list[Message], tools: list[Tool]) -> Message:
+        speak = _Speaker(system)
         start, intent = _current_request(messages)
         recent = messages[start:]
         said = [m.text for m in recent if m.role == "user"]
         failed = [r for r in recent[-1].tool_results if r.is_error]
         if failed:
-            return _say(
-                f"Sorry, that did not work: {failed[0].content}. Would you like to try something else?"
-            )
+            return speak("mock_failed", problem=failed[0].content)
         found = {
             r.name: json.loads(r.content)
             for m in recent
@@ -42,29 +43,29 @@ class MockProvider:
         first_day = (date.fromisoformat(today[1]) if today else date.today()) + timedelta(days=1)
         match intent:
             case Intent.BOOK:
-                return self._book(said, found, first_day)
+                return self._book(speak, said, found, first_day)
             case Intent.CANCEL | Intent.RESCHEDULE:
-                return self._change(intent, said, found, first_day)
+                return self._change(speak, intent, said, found, first_day)
             case _:
-                return _say("Hello! I can book, move or cancel an appointment. What would you like to do?")
+                return speak("mock_hello")
 
-    def _book(self, said: list[str], found: dict[str, Any], first_day: date) -> Message:
+    def _book(self, speak: "_Speaker", said: list[str], found: dict[str, Any], first_day: date) -> Message:
         if "find_doctors" not in found:
             return self._call("find_doctors")
         doctor = _pick_doctor(found["find_doctors"], said)
         if doctor is None:
             if not found["find_doctors"]:
-                return _say("I could not find any doctor.")
+                return speak("mock_no_doctor")
             names = ", ".join(_describe(d) for d in found["find_doctors"])
-            return _say(f"Which doctor would you like to see? We have {names}.")
+            return speak("mock_which_doctor", names=names)
         if "get_slots" not in found:
             return self._slots(doctor["id"], first_day)
         slot = _pick_slot(found["get_slots"], said)
         if slot is None:
-            return _offer(doctor["name"], found["get_slots"])
+            return speak.offer(doctor["name"], found["get_slots"])
         name, phone = _name(said), _phone(said)
         if name is None or phone is None:
-            return _say("May I have the patient's full name and phone number?")
+            return speak("mock_who")
         return self._call(
             "book_appointment",
             doctor_id=doctor["id"],
@@ -73,14 +74,16 @@ class MockProvider:
             phone=phone,
         )
 
-    def _change(self, intent: Intent, said: list[str], found: dict[str, Any], first_day: date) -> Message:
+    def _change(
+        self, speak: "_Speaker", intent: Intent, said: list[str], found: dict[str, Any], first_day: date
+    ) -> Message:
         phone = _phone(said)
         if phone is None:
-            return _say("Which phone number was the appointment booked with?")
+            return speak("mock_which_phone")
         if "find_appointments" not in found:
             return self._call("find_appointments", phone=phone)
         if not found["find_appointments"]:
-            return _say("I could not find an upcoming appointment for this phone number.")
+            return speak("mock_none_found")
         appointment = found["find_appointments"][0]
         target = {"appointment_id": appointment["id"], "phone": phone}
         if intent is Intent.CANCEL:
@@ -89,7 +92,7 @@ class MockProvider:
             return self._slots(appointment["doctorId"], first_day)
         slot = _pick_slot(found["get_slots"], said)
         if slot is None:
-            return _offer(appointment["doctorName"], found["get_slots"])
+            return speak.offer(appointment["doctorName"], found["get_slots"])
         return self._call("reschedule_appointment", new_start_at=slot["startAt"], **target)
 
     def _slots(self, doctor_id: str, first_day: date) -> Message:
@@ -157,12 +160,17 @@ def _describe(doctor: dict[str, Any]) -> str:
     return f"{doctor['name']} ({specialization})" if specialization else str(doctor["name"])
 
 
-def _offer(doctor: str, slots: list[dict[str, Any]]) -> Message:
-    if not slots:
-        return _say(f"{doctor} has no free time in the next week.")
-    times = "; ".join(f"{i}) {s['localStart'][:16].replace('T', ' ')}" for i, s in enumerate(slots[:3], 1))
-    return _say(f"{doctor} is free at: {times}. Which one suits you (1, 2 or 3)?")
+class _Speaker:
+    def __init__(self, system: str) -> None:
+        named = _LANGUAGE.search(system)
+        by_name = {name: language for language, name in LANGUAGE_NAMES.items()}
+        self._language = by_name[named[1]] if named else Language.ENGLISH
 
+    def __call__(self, key: str, **values: str) -> Message:
+        return Message(role="assistant", text=say(key, self._language, **values))
 
-def _say(text: str) -> Message:
-    return Message(role="assistant", text=text)
+    def offer(self, doctor: str, slots: list[dict[str, Any]]) -> Message:
+        if not slots:
+            return self("mock_no_time", doctor=doctor)
+        times = (format_time(datetime.fromisoformat(s["localStart"]), self._language) for s in slots[:3])
+        return self("mock_offer", doctor=doctor, times="; ".join(f"{i}) {t}" for i, t in enumerate(times, 1)))

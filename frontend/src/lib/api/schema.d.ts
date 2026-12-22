@@ -597,6 +597,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospital/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the language of messages
+         * @description Applies to staff, and to patients without a language of their own. Hospital admins only.
+         */
+        put: operations["changeLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -1134,6 +1154,10 @@ export interface components {
             phone: string;
             reason?: string;
         };
+        ChangeLanguageRequest: {
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+        };
         ChangeStatusRequest: {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
@@ -1195,6 +1219,11 @@ export interface components {
             adminEmail: string;
             /** Format: email */
             contactEmail: string;
+            /**
+             * @description Of messages to staff and patients, default ENGLISH
+             * @enum {string}
+             */
+            language?: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
             /**
              * @description Unique, URL-safe identifier
@@ -1210,6 +1239,11 @@ export interface components {
         CurrentHospitalResponse: {
             /** Format: uuid */
             id: string;
+            /**
+             * @description Of messages to staff and patients
+             * @enum {string}
+             */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
             /** @description Appointment times are shown in this IANA time zone */
             timeZone: string;
@@ -1275,6 +1309,8 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
             slug: string;
             /** @enum {string} */
@@ -1396,6 +1432,11 @@ export interface components {
             fullName: string;
             /** @enum {string} */
             gender?: "FEMALE" | "MALE" | "OTHER";
+            /**
+             * @description Of messages; without it, the hospital's language
+             * @enum {string}
+             */
+            language?: "ENGLISH" | "HINDI" | "KANNADA";
             /** @description Administrative notes, not medical information */
             notes?: string;
             /**
@@ -1413,6 +1454,8 @@ export interface components {
             gender: "FEMALE" | "MALE" | "OTHER";
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
             notes: string;
             phone: string;
         };
@@ -2471,6 +2514,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CurrentHospitalResponse"];
+                };
+            };
+        };
+    };
+    changeLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeLanguageRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

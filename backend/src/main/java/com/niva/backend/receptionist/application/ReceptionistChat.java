@@ -6,8 +6,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.receptionist.application.AiReceptionistClient.AiReply;
-import com.niva.backend.receptionist.domain.ChatLanguage;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
@@ -16,6 +16,7 @@ import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.ReceptionistSettingsRepository;
 import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.ratelimit.RateLimiter;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
@@ -38,6 +39,8 @@ public class ReceptionistChat {
 
 	private final ReceptionistSettingsRepository settings;
 
+	private final HospitalDirectory hospitals;
+
 	private final AiReceptionistClient ai;
 
 	private final RateLimiter rateLimiter;
@@ -49,11 +52,12 @@ public class ReceptionistChat {
 	private final Clock clock;
 
 	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
-			ReceptionistSettingsRepository settings, AiReceptionistClient ai, RateLimiter rateLimiter,
-			ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
+			ReceptionistSettingsRepository settings, HospitalDirectory hospitals, AiReceptionistClient ai,
+			RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.settings = settings;
+		this.hospitals = hospitals;
 		this.ai = ai;
 		this.rateLimiter = rateLimiter;
 		this.properties = properties;
@@ -63,7 +67,7 @@ public class ReceptionistChat {
 
 	/** @param language null for the hospital's default */
 	@Transactional
-	public ReceptionistSession start(UUID userId, ChatLanguage language) {
+	public ReceptionistSession start(UUID userId, Language language) {
 		ReceptionistSettings current = requireEnabled();
 		return this.sessions.save(ReceptionistSession.start(userId,
 				(language != null) ? language : current.getLanguage(), this.clock.instant()));
@@ -116,11 +120,12 @@ public class ReceptionistChat {
 
 	@Transactional(readOnly = true)
 	public ReceptionistSettings settings() {
-		return this.settings.findCurrent().orElseGet(ReceptionistSettings::defaults);
+		return this.settings.findCurrent()
+			.orElseGet(() -> ReceptionistSettings.defaults(this.hospitals.current().language()));
 	}
 
 	@Transactional
-	public ReceptionistSettings updateSettings(boolean enabled, ChatLanguage language, int retentionDays) {
+	public ReceptionistSettings updateSettings(boolean enabled, Language language, int retentionDays) {
 		ReceptionistSettings current = settings();
 		current.update(enabled, language, retentionDays, this.clock.instant());
 		return this.settings.save(current);

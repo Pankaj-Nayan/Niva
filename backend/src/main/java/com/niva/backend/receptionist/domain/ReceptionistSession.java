@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import com.niva.backend.shared.i18n.Language;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,7 +41,7 @@ public class ReceptionistSession {
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, updatable = false, length = 20)
-	private ChatLanguage language;
+	private Language language;
 
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
@@ -68,7 +69,7 @@ public class ReceptionistSession {
 	@Version
 	private Long version;
 
-	public static ReceptionistSession start(UUID startedBy, ChatLanguage language, Instant now) {
+	public static ReceptionistSession start(UUID startedBy, Language language, Instant now) {
 		ReceptionistSession session = new ReceptionistSession();
 		session.id = UUID.randomUUID();
 		session.startedBy = startedBy;

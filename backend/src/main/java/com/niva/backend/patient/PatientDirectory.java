@@ -11,6 +11,7 @@ import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.patient.domain.PatientRepository;
+import com.niva.backend.shared.i18n.Language;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,19 +45,23 @@ public class PatientDirectory {
 		return this.service.findByPhone(phone).map(PatientDirectory::toInfo);
 	}
 
-	/** The phone number decides. An existing record is returned unchanged, whatever its name. */
+	/**
+	 * The phone number decides. An existing record is returned unchanged, whatever its name.
+	 * @param language for a new record; null for the hospital's
+	 */
 	@Transactional
-	public FindOrCreateResult findOrCreate(String fullName, String phone) {
+	public FindOrCreateResult findOrCreate(String fullName, String phone, Language language) {
 		Optional<Patient> existing = this.service.findByPhone(phone);
 		if (existing.isPresent()) {
 			return new FindOrCreateResult(toInfo(existing.get()), false);
 		}
 		return new FindOrCreateResult(
-				toInfo(this.service.create(new PatientDetails(fullName, phone, null, null, null, null))), true);
+				toInfo(this.service.create(new PatientDetails(fullName, phone, null, null, null, null, language))), true);
 	}
 
 	private static PatientInfo toInfo(Patient patient) {
-		return new PatientInfo(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail());
+		return new PatientInfo(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
+				patient.getLanguage());
 	}
 
 	public record FindOrCreateResult(PatientInfo patient, boolean created) {

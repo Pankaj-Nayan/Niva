@@ -366,6 +366,9 @@ Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
   publisher's transaction. A scheduled dispatcher delivers it with retries and backoff.
 - `NotificationSender` is the provider interface: `log` for development, `smtp` for e-mail. A
   channel without a provider (SMS today) is recorded as `SKIPPED`.
+- **Languages.** Each template exists in English, Hindi and Kannada (`notification-templates/<language>/`). Patients get
+  the language in their record, otherwise the hospital's, which also applies to staff. Hospital admins set it under
+  Settings. A patient registered by the AI receptionist keeps the language of that conversation.
 - Templates are text files in `resources/notification-templates`. Rows hold no invite tokens, and
   template values are cleared after delivery. Provider credentials come only from the environment.
 
@@ -415,8 +418,8 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
 
 - **Channels for patients.** The AI receptionist is used by staff. Telephony, WhatsApp or a public widget need a way to
   verify callers, and protection against abuse.
-- **SMS.** The outbox records SMS as `SKIPPED` until a provider is connected. Message templates are in English only.
+- **SMS.** The outbox records SMS as `SKIPPED` until a provider is connected.
 - **Families.** A phone number belongs to one patient per hospital, so relatives can't share one.
 - **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native
-  speakers and clinicians before real use.
+  speakers and clinicians before real use. So do the Hindi and Kannada message templates.
 - **Operations.** Hosting, metrics, tracing, alerting and backups are not decided.

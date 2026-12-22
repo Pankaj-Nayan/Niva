@@ -3,16 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { LANGUAGES } from "@/components/languages";
 import { Button, ErrorNote, Loading, Tag } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import type { ChatMessage, ChatReply, ChatSession } from "@/lib/api/types";
 import { useRefreshAppointments } from "@/lib/queries";
-
-export const LANGUAGES = {
-  ENGLISH: { label: "English", tag: "en", yes: "Yes", no: "No" },
-  HINDI: { label: "हिन्दी", tag: "hi", yes: "हाँ", no: "नहीं" },
-  KANNADA: { label: "ಕನ್ನಡ", tag: "kn", yes: "ಹೌದು", no: "ಇಲ್ಲ" },
-} as const;
 
 type Details = { session: ChatSession; messages: ChatMessage[] };
 

@@ -243,6 +243,16 @@
         "required" : [ "phone" ],
         "type" : "object"
       },
+      "ChangeLanguageRequest" : {
+        "properties" : {
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "language" ],
+        "type" : "object"
+      },
       "ChangeStatusRequest" : {
         "properties" : {
           "status" : {
@@ -383,6 +393,11 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "language" : {
+            "description" : "Of messages to staff and patients, default ENGLISH",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
           "name" : {
             "maxLength" : 200,
             "minLength" : 0,
@@ -413,6 +428,11 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "language" : {
+            "description" : "Of messages to staff and patients",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
           },
@@ -421,7 +441,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "name", "timeZone" ],
+        "required" : [ "id", "language", "name", "timeZone" ],
         "type" : "object"
       },
       "DepartmentResponse" : {
@@ -584,6 +604,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
           },
@@ -598,7 +622,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "contactEmail", "createdAt", "id", "name", "slug", "status", "timeZone" ],
+        "required" : [ "contactEmail", "createdAt", "id", "language", "name", "slug", "status", "timeZone" ],
         "type" : "object"
       },
       "HospitalTool" : {
@@ -881,6 +905,11 @@
             "enum" : [ "FEMALE", "MALE", "OTHER" ],
             "type" : "string"
           },
+          "language" : {
+            "description" : "Of messages; without it, the hospital's language",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
           "notes" : {
             "description" : "Administrative notes, not medical information",
             "maxLength" : 500,
@@ -918,6 +947,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
           "notes" : {
             "type" : "string"
           },
@@ -925,7 +958,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "dateOfBirth", "email", "fullName", "gender", "id", "notes", "phone" ],
+        "required" : [ "dateOfBirth", "email", "fullName", "gender", "id", "language", "notes", "phone" ],
         "type" : "object"
       },
       "PatientSearchRequest" : {
@@ -2526,6 +2559,36 @@
           }
         },
         "summary" : "Get the caller's own hospital",
+        "tags" : [ "Hospital" ]
+      }
+    },
+    "/api/v1/hospital/language" : {
+      "put" : {
+        "description" : "Applies to staff, and to patients without a language of their own. Hospital admins only.",
+        "operationId" : "changeLanguage",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeLanguageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentHospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the language of messages",
         "tags" : [ "Hospital" ]
       }
     },

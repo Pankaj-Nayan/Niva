@@ -113,7 +113,7 @@ public class NotificationDispatcher {
 				}
 				variables.put("link", link);
 			}
-			Rendered text = this.renderer.render(claimed.getTemplate(), variables);
+			Rendered text = this.renderer.render(claimed.getTemplate(), claimed.getLanguage(), variables);
 			this.sender.send(new OutboundMessage(claimed.getId(), claimed.getChannel(), claimed.getRecipient(),
 					text.subject(), text.body()));
 		}

@@ -104,7 +104,8 @@ class PasswordResetIntegrationTests {
 		for (String email : List.of(unknown, disabled.getEmail(), locked.getEmail(), this.user.getEmail())) {
 			request(email).andExpect(status().isAccepted()).andExpect(content().string(""));
 		}
-		deliveredToken(this.user); // requested last
+		deliveredToken(this.user);
+		Awaitility.await().during(Duration.ofMillis(300)).until(() -> resetRows(disabled).isEmpty());
 
 		for (String email : List.of(unknown, disabled.getEmail(), locked.getEmail())) {
 			assertThat(this.sender.sentTo(email)).isEmpty();
@@ -134,8 +135,7 @@ class PasswordResetIntegrationTests {
 		request(this.user.getEmail());
 		String first = deliveredToken(this.user);
 		request(this.user.getEmail());
-		Awaitility.await().until(() -> resetRows(this.user).size() == 2);
-		this.dispatcher.dispatchDue();
+		awaitMessages(this.user, 2);
 		String second = tokenIn(this.sender.sentTo(this.user.getEmail()).getLast());
 		assertThat(second).isNotEqualTo(first);
 
@@ -191,9 +191,16 @@ class PasswordResetIntegrationTests {
 	}
 
 	private String deliveredToken(User recipient) {
-		Awaitility.await().until(() -> !resetRows(recipient).isEmpty());
-		this.dispatcher.dispatchDue();
+		awaitMessages(recipient, 1);
 		return tokenIn(this.sender.sentTo(recipient.getEmail()).getLast());
+	}
+
+	/** Dispatches repeatedly: a row that was committed this moment can still be locked and is skipped. */
+	private void awaitMessages(User recipient, int count) {
+		Awaitility.await().until(() -> {
+			this.dispatcher.dispatchDue();
+			return this.sender.sentTo(recipient.getEmail()).size() == count;
+		});
 	}
 
 	private static String tokenIn(OutboundMessage message) {

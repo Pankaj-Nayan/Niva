@@ -6,12 +6,12 @@ import java.util.UUID;
 
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
-import com.niva.backend.receptionist.domain.ChatLanguage;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import com.niva.backend.shared.security.CurrentUser;
@@ -108,7 +108,7 @@ class ReceptionistController {
 				request.transcriptRetentionDays()));
 	}
 
-	record StartSessionRequest(@Schema(description = "Default: the hospital's language") ChatLanguage language) {
+	record StartSessionRequest(@Schema(description = "Default: the hospital's language") Language language) {
 	}
 
 	record ChatMessageRequest(@PersonalData @NotBlank @Size(max = 1000) String message) {
@@ -137,7 +137,7 @@ class ReceptionistController {
 
 	}
 
-	record SessionResponse(UUID id, ChatLanguage language, SessionStatus status, String lastIntent,
+	record SessionResponse(UUID id, Language language, SessionStatus status, String lastIntent,
 			String handoffReason, int messageCount, UUID startedBy, Instant startedAt, Instant lastActivityAt,
 			Instant endedAt) {
 
@@ -165,7 +165,7 @@ class ReceptionistController {
 
 	}
 
-	record SettingsDto(@NotNull Boolean enabled, @NotNull ChatLanguage language,
+	record SettingsDto(@NotNull Boolean enabled, @NotNull Language language,
 			@Schema(description = "0 stores no transcripts") @NotNull @Min(0) @Max(365) Integer transcriptRetentionDays) {
 
 		static SettingsDto from(ReceptionistSettings settings) {

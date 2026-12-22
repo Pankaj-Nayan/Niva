@@ -16,6 +16,7 @@ export class FakeBackend {
   reuseDetected = false;
   appointments: Appointment[] = [];
   chat: string[] = [];
+  language = "ENGLISH";
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
 
   constructor(readonly role: Role) {}
@@ -63,7 +64,11 @@ export class FakeBackend {
     if (!authorization?.startsWith("Bearer t")) {
       return [401, {}];
     }
-    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", timeZone: ZONE }];
+    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", timeZone: ZONE, language: this.language }];
+    if (call === "PUT /hospital/language") {
+      this.language = body.language ?? "";
+      return [200, { id: "h1", name: "City General", timeZone: ZONE, language: this.language }];
+    }
     if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
     if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from"))];
     if (call === "GET /doctors/d1/slots") {

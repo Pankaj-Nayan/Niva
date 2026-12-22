@@ -8,6 +8,7 @@ import com.niva.backend.hospital.HospitalOnboarded;
 import com.niva.backend.hospital.domain.Hospital;
 import com.niva.backend.hospital.domain.HospitalRepository;
 import com.niva.backend.hospital.domain.HospitalStatus;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.web.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,15 +42,16 @@ public class HospitalAdministrationService {
 
 	/** Creates the hospital and, through {@link HospitalOnboarded}, its first admin invite. */
 	@Transactional
-	public Hospital onboard(String name, String slug, String contactEmail, ZoneId timeZone, String adminEmail,
-			UUID createdBy) {
+	public Hospital onboard(String name, String slug, String contactEmail, ZoneId timeZone, Language language,
+			String adminEmail, UUID createdBy) {
 		if (this.hospitals.existsByCode(slug)) {
 			throw new SlugTakenException();
 		}
 		Hospital hospital;
 		try {
-			hospital = this.hospitals
-				.saveAndFlush(Hospital.create(slug, name, contactEmail, timeZone, this.clock.instant()));
+			Hospital created = Hospital.create(slug, name, contactEmail, timeZone, this.clock.instant());
+			created.changeLanguage(language);
+			hospital = this.hospitals.saveAndFlush(created);
 		}
 		catch (DataIntegrityViolationException ex) {
 			throw new SlugTakenException(); // concurrent creation with the same slug
@@ -75,6 +77,12 @@ public class HospitalAdministrationService {
 		hospital.changeStatus(status);
 		log.info("Hospital {} set to {} by {}", id, status, changedBy);
 		return hospital;
+	}
+
+	/** For the hospital's own administrators. */
+	@Transactional
+	public void changeLanguage(UUID id, Language language) {
+		get(id).changeLanguage(language);
 	}
 
 	public static class SlugTakenException extends ApiException {

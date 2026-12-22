@@ -8,6 +8,7 @@ import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationRepository;
 import com.niva.backend.notification.domain.NotificationTemplate;
+import com.niva.backend.shared.i18n.Language;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.stereotype.Component;
@@ -31,9 +32,9 @@ class NotificationOutbox {
 	}
 
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void enqueue(UUID hospitalId, NotificationChannel channel, NotificationTemplate template, String recipient,
-			UUID referenceId, Map<String, String> variables) {
-		this.notifications.save(Notification.create(hospitalId, channel, template, recipient, referenceId,
+	public void enqueue(UUID hospitalId, NotificationChannel channel, NotificationTemplate template, Language language,
+			String recipient, UUID referenceId, Map<String, String> variables) {
+		this.notifications.save(Notification.create(hospitalId, channel, template, language, recipient, referenceId,
 				this.jsonMapper.writeValueAsString(variables), this.clock.instant()));
 	}
 

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { LANGUAGE_OPTIONS } from "@/components/languages";
 import { Form, SelectField, text, TextField } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import type { Patient, PatientInput } from "@/lib/api/types";
@@ -18,6 +19,7 @@ export function PatientForm({ patient, onSaved }: { patient?: Patient; onSaved: 
         dateOfBirth: text(values, "dateOfBirth"),
         gender: text(values, "gender") as PatientInput["gender"],
         notes: text(values, "notes"),
+        language: text(values, "language") as PatientInput["language"],
       };
       return call<Patient>(
         patient
@@ -45,6 +47,10 @@ export function PatientForm({ patient, onSaved }: { patient?: Patient; onSaved: 
           <option value="OTHER">Other</option>
         </SelectField>
       </div>
+      <SelectField label="Language of messages" name="language" defaultValue={patient?.language ?? ""} error={error}>
+        <option value="">The hospital&apos;s usual language</option>
+        {LANGUAGE_OPTIONS}
+      </SelectField>
       <TextField label="Notes" name="notes" defaultValue={patient?.notes ?? ""} maxLength={500} error={error} hint="Administrative only, such as wheelchair access. No medical details." />
     </Form>
   );

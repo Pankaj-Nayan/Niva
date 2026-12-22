@@ -1379,6 +1379,42 @@
             },
             "description": ""
           }
+        },
+        {
+          "name": "Change the language of messages",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/language",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "language"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Applies to staff, and to patients without a language of their own. Hospital admins only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"ENGLISH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -1411,7 +1447,7 @@
             "description": "409 if the phone number is already registered.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dateOfBirth\": \"2027-01-05\",\n  \"email\": \"someone@example.com\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"notes\": \"<notes>\",\n  \"phone\": \"+919876543210\"\n}",
+              "raw": "{\n  \"dateOfBirth\": \"2027-01-05\",\n  \"email\": \"someone@example.com\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"language\": \"ENGLISH\",\n  \"notes\": \"<notes>\",\n  \"phone\": \"+919876543210\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1515,7 +1551,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dateOfBirth\": \"2027-01-05\",\n  \"email\": \"someone@example.com\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"notes\": \"<notes>\",\n  \"phone\": \"+919876543210\"\n}",
+              "raw": "{\n  \"dateOfBirth\": \"2027-01-05\",\n  \"email\": \"someone@example.com\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"language\": \"ENGLISH\",\n  \"notes\": \"<notes>\",\n  \"phone\": \"+919876543210\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1736,7 +1772,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"adminEmail\": \"someone@example.com\",\n  \"contactEmail\": \"someone@example.com\",\n  \"name\": \"<name>\",\n  \"slug\": \"city-general\",\n  \"timeZone\": \"Asia/Kolkata\"\n}",
+              "raw": "{\n  \"adminEmail\": \"someone@example.com\",\n  \"contactEmail\": \"someone@example.com\",\n  \"language\": \"ENGLISH\",\n  \"name\": \"<name>\",\n  \"slug\": \"city-general\",\n  \"timeZone\": \"Asia/Kolkata\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -1,5 +1,6 @@
 package com.niva.backend.notification.application;
 
+import java.lang.Character.UnicodeScript;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -11,6 +12,7 @@ import com.niva.backend.notification.application.TemplateRenderer.Rendered;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationStatus;
 import com.niva.backend.notification.domain.NotificationTemplate;
+import com.niva.backend.shared.i18n.Language;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -34,8 +36,24 @@ class NotificationUnitTests {
 
 	@ParameterizedTest
 	@EnumSource(NotificationTemplate.class)
-	void everyTemplateRendersCompletely(NotificationTemplate template) {
-		Rendered text = this.renderer.render(template, VARIABLES);
+	void everyTemplateSaysTheSameInEveryLanguage(NotificationTemplate template) {
+		for (Language language : Language.values()) {
+			assertRendersCompletely(template, language);
+		}
+	}
+
+	private void assertRendersCompletely(NotificationTemplate template, Language language) {
+		Rendered text = this.renderer.render(template, language, VARIABLES);
+		String all = text.subject() + text.body();
+		// Every value the English text contains, and written in the language's own script.
+		String english = this.renderer.render(template, Language.ENGLISH, VARIABLES).body();
+		assertThat(VARIABLES.values()).filteredOn(english::contains).isNotEmpty().allMatch(all::contains);
+		UnicodeScript script = switch (language) {
+			case ENGLISH -> UnicodeScript.LATIN;
+			case HINDI -> UnicodeScript.DEVANAGARI;
+			case KANNADA -> UnicodeScript.KANNADA;
+		};
+		assertThat(text.body().codePoints().filter(c -> UnicodeScript.of(c) == script).count()).isGreaterThan(40);
 		assertThat(text.subject()).isNotBlank().doesNotContain("{{", "\n");
 		assertThat(text.body()).containsAnyOf("City General", "Asha Rao").doesNotContain("{{");
 	}
@@ -43,18 +61,18 @@ class NotificationUnitTests {
 	@Test
 	void dataCannotInjectHeadersAndMissingValuesFail() {
 		Map<String, String> hostile = Map.of("hospital", "Evil\r\nBcc: all@example.com", "role", "$1", "link", "l");
-		Rendered text = this.renderer.render(NotificationTemplate.STAFF_INVITE, hostile);
+		Rendered text = this.renderer.render(NotificationTemplate.STAFF_INVITE, Language.ENGLISH, hostile);
 		assertThat(text.subject()).doesNotContain("\r", "\n");
 		assertThat(text.body()).contains("$1");
 		assertThatIllegalArgumentException()
-			.isThrownBy(() -> this.renderer.render(NotificationTemplate.STAFF_INVITE, Map.of()));
+			.isThrownBy(() -> this.renderer.render(NotificationTemplate.STAFF_INVITE, Language.HINDI, Map.of()));
 	}
 
 	@Test
 	void retriesBackOffExponentiallyThenGiveUp() {
 		Instant now = Instant.parse("2027-01-01T00:00:00Z");
 		Notification notification = Notification.create(UUID.randomUUID(), NotificationChannel.EMAIL,
-				NotificationTemplate.STAFF_INVITE, "a@example.com", UUID.randomUUID(), "{}", now);
+				NotificationTemplate.STAFF_INVITE, Language.ENGLISH, "a@example.com", UUID.randomUUID(), "{}", now);
 		Duration delay = Duration.ofMinutes(1);
 		for (int minutes : new int[] { 1, 2 }) {
 			notification.claim(now);

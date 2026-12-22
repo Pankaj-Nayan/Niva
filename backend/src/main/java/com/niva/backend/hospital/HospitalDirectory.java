@@ -44,7 +44,7 @@ public class HospitalDirectory {
 
 	private static HospitalInfo toInfo(Hospital hospital) {
 		return new HospitalInfo(hospital.getId(), hospital.getCode(), hospital.getName(), hospital.isActive(),
-				hospital.zoneId());
+				hospital.zoneId(), hospital.getLanguage());
 	}
 
 }

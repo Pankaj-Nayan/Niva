@@ -37,7 +37,9 @@ class Answer(StrEnum):
 # Order matters: the first match wins.
 _KEYWORDS: dict[Intent, tuple[str, ...]] = {
     Intent.EMERGENCY: (
-        "emergency", "ambulance", "chest pain", "heart attack", "stroke", "unconscious", "not breathing",
+        "emergency", "ambulance", "apatkal", "seene mein dard", "dil ka daura", "behosh", "saans nahi",
+        "ede novu", "turtu", "usiradalu",
+        "chest pain", "heart attack", "stroke", "unconscious", "not breathing",
         "can't breathe", "cannot breathe", "difficulty breathing", "severe bleeding", "bleeding heavily",
         "suicide", "kill myself", "overdose", "poison", "poisoned", "seizure",
         "आपातकाल", "इमरजेंसी", "एम्बुलेंस", "एंबुलेंस", "सीने में दर्द", "दिल का दौरा", "बेहोश",
@@ -47,16 +49,18 @@ _KEYWORDS: dict[Intent, tuple[str, ...]] = {
     Intent.HUMAN: (
         "human", "real person", "speak to someone", "talk to someone", "speak to a person",
         "talk to a person", "speak to staff", "talk to staff", "receptionist", "operator",
+        "insaan se", "staff se", "kisi se baat", "sibbandi",
         "किसी व्यक्ति से", "इंसान से", "स्टाफ से", "किसी से बात",
         "ವ್ಯಕ್ತಿಯೊಂದಿಗೆ", "ಸಿಬ್ಬಂದಿ", "ಯಾರೊಂದಿಗಾದರೂ",
     ),
     Intent.RESCHEDULE: (
         "reschedule", "change my appointment", "move my appointment", "postpone", "another time",
+        "samay badal", "time badal", "appointment badal", "samaya badal", "mundood",
         "समय बदल", "अपॉइंटमेंट बदल", "ಸಮಯ ಬದಲ", "ಮುಂದೂಡ",
     ),
-    Intent.CANCEL: ("cancel", "cancellation", "रद्द", "कैंसिल", "ರದ್ದು", "ಕ್ಯಾನ್ಸಲ್"),
+    Intent.CANCEL: ("cancel", "cancellation", "radd", "raddu", "रद्द", "कैंसिल", "ರದ್ದು", "ಕ್ಯಾನ್ಸಲ್"),
     Intent.BOOK: (
-        "book", "booking", "appointment", "see a doctor", "consult", "consultation",
+        "book", "booking", "appointment", "see a doctor", "consult", "consultation", "dikhana", "bheti",
         "अपॉइंटमेंट", "अपॉइन्टमेंट", "बुक", "दिखाना", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್", "ಬುಕ್", "ಭೇಟಿ",
     ),
 }  # fmt: skip
@@ -93,11 +97,12 @@ _NO = {
 _FILLER = {
     "please", "it", "that", "that's", "thats", "is", "this", "do", "go", "ahead", "the", "my", "i",
     "thanks", "thank", "you", "appointment", "fine", "good", "all", "hai", "है", "कृपया", "धन्यवाद",
+    "karo", "karein", "karen", "kar", "dijiye", "maadi", "madi",
     "करें", "करो", "कर", "दो", "दीजिए", "ಮಾಡಿ", "ದಯವಿಟ್ಟು", "ಧನ್ಯವಾದ", "ಧನ್ಯವಾದಗಳು",
 }  # fmt: skip
 _ACTION_WORDS = {
     Intent.BOOK: {"book", "बुक", "ಬುಕ್"},
-    Intent.CANCEL: {"cancel", "रद्द", "कैंसिल", "ರದ್ದು"},
+    Intent.CANCEL: {"cancel", "radd", "raddu", "रद्द", "कैंसिल", "ರದ್ದು"},
     Intent.RESCHEDULE: {"reschedule", "move", "change"},
 }
 
@@ -115,6 +120,52 @@ def classify_answer(text: str, action: Intent) -> Answer:
 
 
 _TEXTS: dict[str, dict[Language, str]] = {
+    # Only the mock provider says these; a real model finds its own words.
+    "mock_hello": {
+        Language.ENGLISH: "Hello! I can book, move or cancel an appointment. What would you like to do?",
+        Language.HINDI: "नमस्ते! मैं अपॉइंटमेंट बुक कर सकती हूँ, बदल सकती हूँ या रद्द कर सकती हूँ। आप क्या चाहेंगे?",
+        Language.KANNADA: "ನಮಸ್ಕಾರ! ನಾನು ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಬಹುದು, ಬದಲಾಯಿಸಬಹುದು ಅಥವಾ ರದ್ದು ಮಾಡಬಹುದು. ಏನು ಬೇಕು?",
+    },
+    "mock_failed": {
+        Language.ENGLISH: "Sorry, that did not work: {problem}. Would you like to try something else?",
+        Language.HINDI: "क्षमा करें, यह नहीं हो पाया: {problem}. क्या आप कुछ और आज़माना चाहेंगे?",
+        Language.KANNADA: "ಕ್ಷಮಿಸಿ, ಇದು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ: {problem}. ಬೇರೆ ಏನಾದರೂ ಪ್ರಯತ್ನಿಸುತ್ತೀರಾ?",
+    },
+    "mock_no_doctor": {
+        Language.ENGLISH: "I could not find any doctor.",
+        Language.HINDI: "मुझे कोई डॉक्टर नहीं मिला।",
+        Language.KANNADA: "ಯಾವ ವೈದ್ಯರೂ ಸಿಗಲಿಲ್ಲ.",
+    },
+    "mock_which_doctor": {
+        Language.ENGLISH: "Which doctor would you like to see? We have {names}.",
+        Language.HINDI: "आप किस डॉक्टर से मिलना चाहेंगे? हमारे यहाँ हैं: {names}।",
+        Language.KANNADA: "ಯಾವ ವೈದ್ಯರನ್ನು ನೋಡಲು ಬಯಸುತ್ತೀರಿ? ನಮ್ಮಲ್ಲಿ ಇರುವವರು: {names}.",
+    },
+    "mock_who": {
+        Language.ENGLISH: "May I have the patient's full name and phone number?",
+        Language.HINDI: "कृपया मरीज़ का पूरा नाम और फ़ोन नंबर बताएँ। (जैसे: मेरा नाम ..., 98...)",
+        Language.KANNADA: "ದಯವಿಟ್ಟು ರೋಗಿಯ ಪೂರ್ಣ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. (ಉದಾ: ನನ್ನ ಹೆಸರು ..., 98...)",
+    },
+    "mock_which_phone": {
+        Language.ENGLISH: "Which phone number was the appointment booked with?",
+        Language.HINDI: "अपॉइंटमेंट किस फ़ोन नंबर से बुक किया गया था?",
+        Language.KANNADA: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅನ್ನು ಯಾವ ಫೋನ್ ಸಂಖ್ಯೆಯಿಂದ ಬುಕ್ ಮಾಡಲಾಗಿತ್ತು?",
+    },
+    "mock_none_found": {
+        Language.ENGLISH: "I could not find an upcoming appointment for this phone number.",
+        Language.HINDI: "इस फ़ोन नंबर का कोई आगामी अपॉइंटमेंट नहीं मिला।",
+        Language.KANNADA: "ಈ ಫೋನ್ ಸಂಖ್ಯೆಗೆ ಮುಂಬರುವ ಯಾವುದೇ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲ.",
+    },
+    "mock_no_time": {
+        Language.ENGLISH: "{doctor} has no free time in the next week.",
+        Language.HINDI: "अगले सप्ताह {doctor} के पास कोई समय खाली नहीं है।",
+        Language.KANNADA: "ಮುಂದಿನ ವಾರ {doctor} ಅವರ ಬಳಿ ಬಿಡುವಿನ ಸಮಯವಿಲ್ಲ.",
+    },
+    "mock_offer": {
+        Language.ENGLISH: "{doctor} is free at: {times}. Which one suits you (1, 2 or 3)?",
+        Language.HINDI: "{doctor} इन समयों पर उपलब्ध हैं: {times}. आपको कौन सा ठीक रहेगा (1, 2 या 3)?",
+        Language.KANNADA: "{doctor} ಈ ಸಮಯಗಳಲ್ಲಿ ಲಭ್ಯ: {times}. ನಿಮಗೆ ಯಾವುದು ಸರಿ (1, 2 ಅಥವಾ 3)?",
+    },
     "emergency": {
         Language.ENGLISH: "This may be an emergency. Please call 112 or go to the nearest emergency "
         "department right now. I am also alerting our staff.",
@@ -179,7 +230,21 @@ def say(key: str, language: Language, **values: str) -> str:
     return _TEXTS[key][language].format(**values)
 
 
+_WEEKDAYS = {
+    Language.ENGLISH: ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+    Language.HINDI: ("सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"),
+    Language.KANNADA: ("ಸೋಮವಾರ", "ಮಂಗಳವಾರ", "ಬುಧವಾರ", "ಗುರುವಾರ", "ಶುಕ್ರವಾರ", "ಶನಿವಾರ", "ಭಾನುವಾರ"),
+}
+_MONTHS = {
+    Language.ENGLISH: ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+                       "October", "November", "December"),
+    Language.HINDI: ("जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर",
+                     "दिसंबर"),
+    Language.KANNADA: ("ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್",
+                       "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"),
+}  # fmt: skip
+
+
 def format_time(local: datetime, language: Language) -> str:
-    if language is Language.ENGLISH:
-        return f"{local:%A} {local.day} {local:%B %Y}, {local:%H:%M}"
-    return f"{local:%d-%m-%Y, %H:%M}"
+    weekday, month = _WEEKDAYS[language][local.weekday()], _MONTHS[language][local.month - 1]
+    return f"{weekday} {local.day} {month} {local.year}, {local:%H:%M}"

@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.niva.backend.patient.domain.Gender;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.patient.domain.PatientRepository;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
@@ -76,7 +77,7 @@ public class PatientService {
 			throw new PhoneTakenException();
 		}
 		patient.update(details.fullName(), phone, blankToNull(details.email()), details.dateOfBirth(),
-				details.gender(), blankToNull(details.notes()));
+				details.gender(), blankToNull(details.notes()), details.language());
 		try {
 			return this.patients.saveAndFlush(patient);
 		}
@@ -90,7 +91,8 @@ public class PatientService {
 	}
 
 	public record PatientDetails(@PersonalData String fullName, @PersonalData String phone, @PersonalData String email,
-			@PersonalData LocalDate dateOfBirth, @PersonalData Gender gender, @PersonalData String notes) {
+			@PersonalData LocalDate dateOfBirth, @PersonalData Gender gender, @PersonalData String notes,
+			Language language) {
 
 		@Override
 		public String toString() {

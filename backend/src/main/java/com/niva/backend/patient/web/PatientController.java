@@ -7,6 +7,7 @@ import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.domain.Gender;
 import com.niva.backend.patient.domain.Patient;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import com.niva.backend.shared.web.PageResponse;
@@ -78,10 +79,12 @@ class PatientController {
 					max = 320) String email,
 			@PersonalData @PastOrPresent LocalDate dateOfBirth, @PersonalData Gender gender,
 			@Schema(description = "Administrative notes, not medical information") @PersonalData @Size(
-					max = 500) String notes) {
+					max = 500) String notes,
+			@Schema(description = "Of messages; without it, the hospital's language") Language language) {
 
 		PatientDetails details() {
-			return new PatientDetails(this.fullName, this.phone, this.email, this.dateOfBirth, this.gender, this.notes);
+			return new PatientDetails(this.fullName, this.phone, this.email, this.dateOfBirth, this.gender, this.notes,
+					this.language);
 		}
 
 		@Override
@@ -105,11 +108,12 @@ class PatientController {
 
 	record PatientResponse(UUID id, @PersonalData String fullName, @PersonalData String phone,
 			@PersonalData String email, @PersonalData LocalDate dateOfBirth, @PersonalData Gender gender,
-			@PersonalData String notes) {
+			@PersonalData String notes, Language language) {
 
 		static PatientResponse from(Patient patient) {
 			return new PatientResponse(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
-					patient.getDateOfBirth(), patient.getGender(), patient.getNotes());
+					patient.getDateOfBirth(), patient.getGender(), patient.getNotes(),
+					patient.getLanguage());
 		}
 
 		@Override

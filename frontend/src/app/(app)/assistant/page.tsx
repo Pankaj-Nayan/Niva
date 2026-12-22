@@ -3,19 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
-import { Chat, LANGUAGES, SessionTag } from "@/features/chat";
+import { Chat, SessionTag } from "@/features/chat";
 import { api, call } from "@/lib/api/client";
-import type { ChatLanguage, ChatSession, ReceptionistSettings } from "@/lib/api/types";
+import type { ChatSession, Language, ReceptionistSettings } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/use-session";
 import { useHospital } from "@/lib/queries";
 import { formatMoment } from "@/lib/time";
-
-const LANGUAGE_OPTIONS = Object.entries(LANGUAGES).map(([value, { label, tag }]) => (
-  <option key={value} value={value} lang={tag}>
-    {label}
-  </option>
-));
 
 export default function AssistantPage() {
   const [selected, setSelected] = useState<string>();
@@ -44,7 +39,7 @@ export default function AssistantPage() {
   );
 }
 
-function Start({ defaultLanguage, onStarted }: { defaultLanguage: ChatLanguage; onStarted: (id: string) => void }) {
+function Start({ defaultLanguage, onStarted }: { defaultLanguage: Language; onStarted: (id: string) => void }) {
   const [language, setLanguage] = useState(defaultLanguage);
   const client = useQueryClient();
   const start = useMutation({
@@ -56,7 +51,7 @@ function Start({ defaultLanguage, onStarted }: { defaultLanguage: ChatLanguage; 
   });
   return (
     <>
-      <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as ChatLanguage)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
+      <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
         {LANGUAGE_OPTIONS}
       </select>
       <Button look="primary" busy={start.isPending} onClick={() => start.mutate()}>
@@ -111,7 +106,7 @@ function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings;
         api.PUT("/api/v1/receptionist/settings", {
           body: {
             enabled: values.get("enabled") === "true",
-            language: values.get("language") as ChatLanguage,
+            language: values.get("language") as Language,
             transcriptRetentionDays: Number(values.get("transcriptRetentionDays")),
           },
         }),

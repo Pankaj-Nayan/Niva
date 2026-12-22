@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -62,6 +63,12 @@ public class Patient {
 	@Column(length = 500)
 	private String notes;
 
+	/** Of messages. Null: the hospital's language. */
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(length = 20)
+	private Language language;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -80,13 +87,14 @@ public class Patient {
 	}
 
 	public void update(String fullName, String normalizedPhone, String email, LocalDate dateOfBirth, Gender gender,
-			String notes) {
+			String notes, Language language) {
 		this.fullName = fullName.strip();
 		this.phone = normalizedPhone;
 		this.email = email;
 		this.dateOfBirth = dateOfBirth;
 		this.gender = gender;
 		this.notes = notes;
+		this.language = language;
 	}
 
 	@PreUpdate

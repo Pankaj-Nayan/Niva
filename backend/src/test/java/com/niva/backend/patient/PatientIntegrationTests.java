@@ -105,8 +105,8 @@ class PatientIntegrationTests {
 	@Test
 	void findOrCreateReusesTheRecordWithTheSamePhone() {
 		TenantContext.runAs(TenantScope.hospital(this.hospital.getId()), () -> {
-			var first = this.directory.findOrCreate("Asha Verma", this.phone);
-			var second = this.directory.findOrCreate("Someone Else", "+91" + this.phone);
+			var first = this.directory.findOrCreate("Asha Verma", this.phone, null);
+			var second = this.directory.findOrCreate("Someone Else", "+91" + this.phone, null);
 			assertThat(first.created()).isTrue();
 			assertThat(second.created()).isFalse();
 			assertThat(second.patient()).isEqualTo(first.patient());

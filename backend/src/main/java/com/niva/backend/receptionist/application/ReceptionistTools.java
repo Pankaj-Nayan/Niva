@@ -26,6 +26,9 @@ import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
+import com.niva.backend.receptionist.domain.ReceptionistSession;
+import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -55,9 +58,11 @@ public class ReceptionistTools {
 
 	private final Appointments appointments;
 
+	private final ReceptionistSessionRepository sessions;
+
 	ReceptionistTools(AuditedTools tools, HospitalDirectory hospitals, DepartmentDirectory departments,
 			DoctorDirectory doctors, DoctorAvailability availability, PatientDirectory patients,
-			Appointments appointments) {
+			Appointments appointments, ReceptionistSessionRepository sessions) {
 		this.tools = tools;
 		this.hospitals = hospitals;
 		this.departments = departments;
@@ -65,6 +70,7 @@ public class ReceptionistTools {
 		this.availability = availability;
 		this.patients = patients;
 		this.appointments = appointments;
+		this.sessions = sessions;
 	}
 
 	public HospitalInfo hospital(ToolCaller caller) {
@@ -97,7 +103,7 @@ public class ReceptionistTools {
 
 	public FindOrCreateResult findOrCreatePatient(ToolCaller caller, String fullName, String phone) {
 		return this.tools.call(caller, "find_or_create_patient", arguments("fullName", "***", "phone", mask(phone)),
-				() -> this.patients.findOrCreate(fullName, phone),
+				() -> this.patients.findOrCreate(fullName, phone, languageOf(caller)),
 				result -> "patient " + result.patient().id() + (result.created() ? " created" : " found"));
 	}
 
@@ -138,6 +144,11 @@ public class ReceptionistTools {
 	/** Names for display next to the ids in an appointment. */
 	public Map<UUID, DoctorInfo> doctorsOf(List<AppointmentInfo> found) {
 		return this.doctors.findAll(found.stream().map(AppointmentInfo::doctorId).distinct().toList());
+	}
+
+	/** New patients get their messages in the language of the conversation. */
+	private Language languageOf(ToolCaller caller) {
+		return this.sessions.findOne(caller.sessionId()).map(ReceptionistSession::getLanguage).orElse(null);
 	}
 
 	private void requireBookedWith(UUID appointmentId, String phone) {

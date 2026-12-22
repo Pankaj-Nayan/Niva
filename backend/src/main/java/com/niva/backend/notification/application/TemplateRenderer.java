@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.niva.backend.notification.domain.NotificationTemplate;
+import com.niva.backend.shared.i18n.Language;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -19,23 +20,29 @@ class TemplateRenderer {
 
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\w+)}}");
 
-	private final Map<NotificationTemplate, String> templates = new EnumMap<>(NotificationTemplate.class);
+	private final Map<NotificationTemplate, Map<Language, String>> templates = new EnumMap<>(NotificationTemplate.class);
 
 	TemplateRenderer() {
 		for (NotificationTemplate template : NotificationTemplate.values()) {
-			try {
-				this.templates.put(template, new ClassPathResource(template.resourcePath())
-					.getContentAsString(StandardCharsets.UTF_8)
-					.replace("\r\n", "\n"));
+			Map<Language, String> texts = new EnumMap<>(Language.class);
+			for (Language language : Language.values()) {
+				texts.put(language, read(template.resourcePath(language)));
 			}
-			catch (IOException ex) {
-				throw new UncheckedIOException(ex);
-			}
+			this.templates.put(template, texts);
 		}
 	}
 
-	Rendered render(NotificationTemplate template, Map<String, String> variables) {
-		Matcher matcher = PLACEHOLDER.matcher(this.templates.get(template));
+	private static String read(String path) {
+		try {
+			return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
+	}
+
+	Rendered render(NotificationTemplate template, Language language, Map<String, String> variables) {
+		Matcher matcher = PLACEHOLDER.matcher(this.templates.get(template).get(language));
 		StringBuilder text = new StringBuilder();
 		while (matcher.find()) {
 			String value = variables.get(matcher.group(1));

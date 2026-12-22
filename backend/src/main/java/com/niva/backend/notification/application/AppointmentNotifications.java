@@ -1,8 +1,10 @@
 package com.niva.backend.notification.application;
 
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.niva.backend.appointment.AppointmentEvent;
 import com.niva.backend.doctor.DoctorDirectory;
@@ -12,6 +14,7 @@ import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.domain.NotificationTemplate;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.shared.i18n.Language;
 
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -20,8 +23,9 @@ import org.springframework.stereotype.Component;
 @Component
 class AppointmentNotifications {
 
-	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM yyyy, h:mm a",
-			Locale.ENGLISH);
+	private static final Map<Language, DateTimeFormatter> WHEN = Arrays.stream(Language.values())
+		.collect(Collectors.toMap(Function.identity(),
+				language -> DateTimeFormatter.ofPattern("EEE d MMM yyyy, h:mm a", language.locale())));
 
 	private final NotificationOutbox outbox;
 
@@ -44,11 +48,12 @@ class AppointmentNotifications {
 		HospitalInfo hospital = this.hospitals.find(event.hospitalId()).orElseThrow();
 		PatientInfo patient = this.patients.find(event.patientId()).orElseThrow();
 		String doctor = this.doctors.find(event.doctorId()).orElseThrow().fullName();
+		Language language = (patient.language() != null) ? patient.language() : hospital.language();
 		boolean byEmail = patient.email() != null;
 		this.outbox.enqueue(event.hospitalId(), byEmail ? NotificationChannel.EMAIL : NotificationChannel.SMS,
-				templateFor(event.type()), byEmail ? patient.email() : patient.phone(), event.appointmentId(),
+				templateFor(event.type()), language, byEmail ? patient.email() : patient.phone(), event.appointmentId(),
 				Map.of("hospital", hospital.name(), "patient", patient.fullName(), "doctor", doctor, "when",
-						WHEN.format(event.startAt().atZone(hospital.timeZone()))));
+						WHEN.get(language).format(event.startAt().atZone(hospital.timeZone()))));
 	}
 
 	private static NotificationTemplate templateFor(AppointmentEvent.Type type) {
