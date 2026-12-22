@@ -72,6 +72,9 @@ receptionist. Ask `What are the visiting hours?` to get an answer with its sourc
 promise of a call: the question is then listed under **AI receptionist** for staff. Admins change the approved texts under
 **Information**.
 
+Under **My appointments**, patients book, move and cancel without the assistant. On the day they see their token and how
+many patients are before them. Staff call patients with **Call next** on the day board.
+
 To use a real model, set `NIVA_AI_LLM_PROVIDER` and the API key in `infrastructure/.env`
 ([details](ai-services/ai-receptionist/README.md)). To remove everything, including the data:
 `docker compose -f infrastructure/docker-compose.yml --profile app down -v`.

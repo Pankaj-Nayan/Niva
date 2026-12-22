@@ -10,7 +10,7 @@ Kannada, and keep only the chosen language on the device.
 |---|---|
 | Patient (phone number confirmed by SMS) | `/patient/<code>`, and the same chat on the hospital's own website through `public/widget.js` |
 | Platform admin | Hospitals: add, suspend, invite admins |
-| Hospital admin | Everything a receptionist has, plus doctors (hours, time off), departments, approved information for patients, staff and invitations, AI receptionist settings |
+| Hospital admin | Everything a receptionist has, plus doctors (hours, time off), departments, approved information for patients, tokens of the day, staff and invitations, AI receptionist settings |
 | Receptionist | Appointments (day board or list: book, move, cancel, close), patients, AI receptionist |
 | Doctor | Own appointments, weekly hours and time off |
 

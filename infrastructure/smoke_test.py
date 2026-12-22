@@ -94,7 +94,29 @@ def patient_chat(reception):
     check("staff see the new patient", len(found["items"]) == 1, found)
     say("मेरा अपॉइंटमेंट रद्द करें")
     check("the patient can cancel", "रद्द हो गया है" in say("हाँ")["reply"])
+
+    answer = say("परामर्श शुल्क कितना है?")
+    check("a question is answered from an approved document", answer["source"] and answer["source"]["title"] == "Fees", answer)
+    question = f"Is there parking? {phone[-4:]}"
+    check("a question without a document gets no answer", say(question)["source"] is None)
+    tasks = api("GET", "/receptionist/callbacks?size=100", token=reception)["items"]
+    task = next((t for t in tasks if t["question"] == question), None)
+    check("it becomes a task for staff, with the number", task and task["phone"] == phone, tasks)
+    api("POST", f"/receptionist/callbacks/{task['id']}/close", token=reception)
+
+    doctor = next(d for d in api("GET", "/my-care/doctors", token=token) if d["name"] == "Dr. Meera Rao")
+    day = date.today() + timedelta(days=9)
+    times = api("GET", f"/my-care/doctors/{doctor['id']}/slots?from={day}&to={day}", token=token)
+    mine = api("POST", "/my-care/appointments", {"doctorId": doctor["id"], "startAt": times[0]["startAt"]}, token)
+    upcoming = api("GET", "/my-care/appointments", token=token)["upcoming"]
+    check("the patient books without the assistant", [a["id"] for a in upcoming] == [mine["id"]], upcoming)
+    api("POST", f"/my-care/appointments/{mine['id']}/cancel", token=token, expect=204)
+    api("GET", "/my-care/appointments", token=reception, expect=401)
     api("POST", "/patient-chat/end", token=token, expect=204)
+    api("GET", "/my-care/appointments", token=token, expect=409)
+    check("access ends with the session", True)
+    numbers = [t["number"] for t in api("GET", "/queue", token=reception)]
+    check("today's patients have tokens", len(numbers) > 0 and min(numbers) == 1, numbers)
 
 
 def main():

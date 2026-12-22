@@ -1,12 +1,15 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { Button, TextField } from "@/components/ui";
 import { Bubble, Composer, type Line } from "@/features/chat";
+import { MyCare } from "@/features/my-care";
+import { MY_CARE_TEXTS } from "@/features/my-care-texts";
 import { TEXTS } from "@/features/patient-chat-texts";
+import { explain, Problem } from "@/features/patient-problem";
 import { call, patientApi, publicApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
@@ -26,10 +29,10 @@ export function PatientChat({ slug }: { slug: string }) {
   const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
   const texts = TEXTS[language];
 
-  function restart(because?: "expired") {
+  const restart = useCallback((because?: "expired") => {
     setToken(undefined);
     setExpired(because === "expired");
-  }
+  }, []);
 
   return (
     <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
@@ -49,7 +52,7 @@ export function PatientChat({ slug }: { slug: string }) {
       )}
       {hospital.data &&
         (token ? (
-          <Conversation key={token} token={token} language={language} texts={texts} onRestart={restart} />
+          <PatientArea key={token} token={token} language={language} texts={texts} onRestart={restart} />
         ) : (
           <div className="grid gap-5 overflow-y-auto p-4">
             {expired && <Problem>{texts.expired}</Problem>}
@@ -139,8 +142,34 @@ function Step({ submit, busy, problem, onSubmit, children }: StepProps) {
   );
 }
 
-function Conversation({ token, language, texts, onRestart }: { token: string; language: Language; texts: Texts; onRestart: (because?: "expired") => void }) {
+type AreaProps = { token: string; language: Language; texts: Texts; onRestart: (because?: "expired") => void };
+
+/** What a verified patient can do: chat, or manage appointments directly. Both stay open side by side. */
+function PatientArea({ token, language, texts, onRestart }: AreaProps) {
   const [api] = useState(() => patientApi(token));
+  const [shown, setShown] = useState<"chat" | "care">("chat");
+  const labels = MY_CARE_TEXTS[language];
+  const expired = useCallback(() => onRestart("expired"), [onRestart]);
+  return (
+    <>
+      <nav className="flex border-b border-rule">
+        {(["chat", "care"] as const).map((page) => (
+          <button key={page} type="button" aria-current={shown === page ? "page" : undefined} onClick={() => setShown(page)} className="min-h-12 grow px-4 font-medium outline-offset-[-3px] aria-[current]:border-b-4 aria-[current]:border-gentian aria-[current]:text-gentian">
+            {page === "chat" ? labels.chat : labels.myCare}
+          </button>
+        ))}
+      </nav>
+      <div className={shown === "chat" ? "contents" : "hidden"}>
+        <Conversation api={api} language={language} texts={texts} onRestart={onRestart} />
+      </div>
+      <div className={shown === "care" ? "grow overflow-y-auto p-4" : "hidden"}>
+        <MyCare api={api} language={language} visible={shown === "care"} onExpired={expired} />
+      </div>
+    </>
+  );
+}
+
+function Conversation({ api, language, texts, onRestart }: Omit<AreaProps, "token"> & { api: ReturnType<typeof patientApi> }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<ChatSession["status"]>("ACTIVE");
@@ -239,18 +268,4 @@ function EmergencyNotice({ first }: { first: Language }) {
       </a>
     </div>
   );
-}
-
-function Problem({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="border-l-4 border-iodine bg-iodine-tint px-4 py-2">
-      {children}
-    </p>
-  );
-}
-
-/** The backend's messages are in English, so only the kind of problem is used. */
-function explain(error: Error, texts: Texts, invalid: string): string {
-  const status = error instanceof ApiError ? error.status : 0;
-  return status === 400 ? invalid : status === 429 ? texts.tooMany : status === 404 ? texts.unavailable : texts.failed;
 }

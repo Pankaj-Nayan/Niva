@@ -16,6 +16,8 @@ export class FakeBackend {
   reuseDetected = false;
   appointments: Appointment[] = [];
   private readonly called = new Set<string>();
+  slotTaken = false;
+  bookings: Record<string, string>[] = [];
   chat: string[] = [];
   callbacks: Record<string, string | null>[] = [];
   documents: Record<string, string>[] = [];
@@ -32,6 +34,36 @@ export class FakeBackend {
       this.cookie = this.current = 1;
     }
     await context.route("http://localhost:8080/**", (route) => this.handle(route));
+  }
+
+  private myCare(call: string, body: Record<string, string>, url: URL): [number, unknown] {
+    if (call === "GET /my-care/appointments") {
+      const mine = this.appointments.map((a) => ({ id: a.id, doctorId: "d1", doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, token: this.queue().find((t) => t.appointmentId === a.id) ?? null }));
+      const [upcoming, past] = [true, false].map((booked) => mine.filter((a) => (a.status === "BOOKED") === booked));
+      return [200, { patientName: mine.length > 0 ? "Asha Verma" : null, timeZone: ZONE, upcoming, past }];
+    }
+    if (call === "GET /my-care/doctors") return [200, [{ id: "d1", name: "Dr. Meera Rao", specialization: null, department: "Heart" }]];
+    if (call === "GET /my-care/doctors/d1/slots") return [200, HOURS.map((hour) => ({ startAt: slot(url.searchParams.get("to") ?? "", hour).startAt }))];
+    if (call === "POST /my-care/appointments") {
+      if (this.slotTaken) {
+        this.slotTaken = false;
+        return [409, {}];
+      }
+      this.bookings.push(body);
+      this.appointments.push({ id: `m${this.appointments.length}`, startAt: body.startAt ?? "", status: "BOOKED" });
+      return [200, { id: "m0" }];
+    }
+    const [, id, action] = /^POST \/my-care\/appointments\/(\w+)\/(reschedule|cancel)$/.exec(call) ?? [];
+    const found = this.appointments.find((a) => a.id === id);
+    if (!found) return [404, {}];
+    if (action === "cancel") found.status = "CANCELLED";
+    else found.startAt = body.startAt ?? "";
+    return [204, undefined];
+  }
+
+  /** For tests that play the staff. */
+  callToken(id: string) {
+    this.called.add(id);
   }
 
   private queue() {
@@ -103,6 +135,10 @@ export class FakeBackend {
       }
       const asks = this.chat.length === 1;
       return [200, { emergency: false, reply: asks ? "ಬುಕ್ ಮಾಡಲೇ?" : "ಬುಕ್ ಆಗಿದೆ", awaitingConfirmation: asks, status: this.chat.length === 3 ? "HANDOFF" : "ACTIVE" }];
+    }
+    if (call.includes(" /my-care/")) {
+      if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
+      return this.myCare(call, body, url);
     }
     if (!authorization?.startsWith("Bearer t")) {
       return [401, {}];
