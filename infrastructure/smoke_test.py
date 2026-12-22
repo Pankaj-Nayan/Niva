@@ -85,6 +85,9 @@ def patient_chat(reception):
     check("a code works once", True)
     api("GET", "/patients", token=token, expect=401)
     say = lambda message: api("POST", "/patient-chat/messages", {"message": message}, token)  # noqa: E731
+    api("POST", "/patient-chat/messages", {"message": "नमस्ते"}, token, expect=409)
+    api("POST", "/patient-chat/consent", {"noticeVersion": "2026-12"}, token, expect=204)
+    check("the assistant answers only after the patient agreed", True)
     say("मुझे Dr. Meera Rao से अपॉइंटमेंट चाहिए")
     say("1")
     question = say("मेरा नाम रवि कुमार")
@@ -167,7 +170,7 @@ def main():
     api("GET", "/access-log", token=reception, expect=403)
 
     # By chat: browser -> backend -> AI service -> tool API of the backend
-    chat = api("POST", "/receptionist/sessions", {"language": "ENGLISH"}, reception, 201)
+    chat = api("POST", "/receptionist/sessions", {"language": "ENGLISH", "callerAgreed": True}, reception, 201)
     path = f"/receptionist/sessions/{chat['id']}"
     say = lambda message: api("POST", f"{path}/messages", {"message": message}, reception)  # noqa: E731
     offer = say("I want to book an appointment with Dr. Meera Rao")

@@ -7,6 +7,7 @@ import com.niva.backend.receptionist.application.PatientVerification;
 import com.niva.backend.receptionist.application.PatientVerification.PatientAccess;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
+import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.shared.i18n.Language;
@@ -82,8 +83,16 @@ class PatientChatController {
 			.body(new PatientTokenResponse(access.token(), access.validFor().toSeconds()));
 	}
 
+	@Operation(summary = "Agree to the AI assistant", description = "Needed before the first message. Repeating it "
+			+ "changes nothing. 400 if the notice has changed since it was read.")
+	@PostMapping("/api/v1/patient-chat/consent")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void agree(@Valid @RequestBody ConsentRequest request, @AuthenticationPrincipal Jwt jwt) {
+		this.chat.agree(sessionId(jwt), request.noticeVersion());
+	}
+
 	@Operation(summary = "Send a message and get the answer", description = "Needs a patient token; user tokens are "
-			+ "rejected. 409 once the conversation has ended or was handed over to staff.")
+			+ "rejected. 409 before the patient agreed to the assistant, once the conversation has ended or was handed over to staff.")
 	@PostMapping("/api/v1/patient-chat/messages")
 	PatientChatResponse send(@Valid @RequestBody PatientMessageRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return PatientChatResponse.from(this.chat.sendFromPatient(sessionId(jwt), request.message()));
@@ -132,6 +141,11 @@ class PatientChatController {
 			return "PatientTokenResponse[***]";
 		}
 
+	}
+
+	record ConsentRequest(
+			@Schema(description = "Of the notice the patient has read", example = Consent.CURRENT_NOTICE) @NotBlank @Size(
+					max = 20) String noticeVersion) {
 	}
 
 	record PatientMessageRequest(@PersonalData @NotBlank @Size(max = 1000) String message) {

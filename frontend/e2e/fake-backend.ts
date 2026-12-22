@@ -17,6 +17,7 @@ export class FakeBackend {
   appointments: Appointment[] = [];
   private readonly called = new Set<string>();
   slotTaken = false;
+  private agreed = false;
   accessLog: Record<string, unknown>[] = [];
   bookings: Record<string, string>[] = [];
   chat: string[] = [];
@@ -127,8 +128,13 @@ export class FakeBackend {
     if (call === "POST /public/hospitals/city-general/verifications/v1/confirm") {
       return body.code === "123456" ? [200, { token: "patient", expiresIn: 3600 }] : [400, { detail: "The code is wrong or no longer valid" }];
     }
+    if (call === "POST /patient-chat/consent") {
+      this.agreed = body.noticeVersion === "2026-12";
+      return this.agreed ? [204, undefined] : [400, {}];
+    }
     if (call === "POST /patient-chat/messages") {
       if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
+      if (!this.agreed) return [409, {}];
       this.chat.push(body.message ?? "");
       if (body.message === "chest pain") return [200, { reply: "Please call 112", awaitingConfirmation: false, status: "HANDOFF", emergency: true }];
       if (body.message === "visiting hours") {

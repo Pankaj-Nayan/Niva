@@ -990,6 +990,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-chat/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree to the AI assistant
+         * @description Needed before the first message. Repeating it changes nothing. 400 if the notice has changed since it was read.
+         */
+        post: operations["agree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-chat/end": {
         parameters: {
             query?: never;
@@ -1018,7 +1038,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message and get the answer
-         * @description Needs a patient token; user tokens are rejected. 409 once the conversation has ended or was handed over to staff.
+         * @description Needs a patient token; user tokens are rejected. 409 before the patient agreed to the assistant, once the conversation has ended or was handed over to staff.
          */
         post: operations["send_1"];
         delete?: never;
@@ -1827,6 +1847,23 @@ export interface components {
         ConfirmCodeRequest: {
             code: string;
         };
+        ConsentRequest: {
+            /**
+             * @description Of the notice the patient has read
+             * @example 2026-12
+             */
+            noticeVersion: string;
+        };
+        ConsentResponse: {
+            /** Format: date-time */
+            agreedAt: string;
+            noticeVersion: string;
+            /**
+             * Format: uuid
+             * @description Staff who asked the caller; null if the patient agreed on the website
+             */
+            recordedBy: string;
+        };
         CreateDepartmentRequest: {
             description?: string;
             name: string;
@@ -2347,6 +2384,8 @@ export interface components {
             phone: string;
         };
         SessionDetailsResponse: {
+            /** @description Null if the caller hasn't agreed to the AI */
+            consent: components["schemas"]["ConsentResponse"];
             messages: components["schemas"]["MessageResponse"][];
             session: components["schemas"]["SessionResponse"];
         };
@@ -2417,6 +2456,8 @@ export interface components {
             status: "ACTIVE" | "DISABLED";
         };
         StartSessionRequest: {
+            /** @description The caller was told that an AI helps, and agrees. Must be true */
+            callerAgreed: boolean;
             /**
              * @description Default: the hospital's language
              * @enum {string}
@@ -3989,6 +4030,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FreeTimeResponse"][];
                 };
+            };
+        };
+    };
+    agree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

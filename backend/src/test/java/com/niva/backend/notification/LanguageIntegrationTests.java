@@ -91,7 +91,8 @@ class LanguageIntegrationTests {
 		this.fixtures.get("/api/v1/receptionist/settings", this.clinic.receptionist())
 			.andExpect(jsonPath("$.language").value("KANNADA"));
 		String session = TestFixtures.read(this.fixtures
-			.post("/api/v1/receptionist/sessions", this.clinic.receptionist(), "{\"language\":\"HINDI\"}"), "$.id");
+			.post("/api/v1/receptionist/sessions", this.clinic.receptionist(), "{\"language\":\"HINDI\",\"callerAgreed\":true}"),
+				"$.id");
 		Session service = new Session(
 				this.serviceTokens.toolToken(this.clinic.hospital().getId(), UUID.fromString(session)), null);
 

@@ -8,6 +8,7 @@ import com.niva.backend.audit.AccessTrail;
 import com.niva.backend.audit.AccessedRecord;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
+import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
@@ -24,6 +25,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -98,7 +100,8 @@ class ReceptionistController {
 		ReceptionistSession session = this.chat.get(id);
 		this.trail.viewed(AccessedRecord.conversation(id));
 		return new SessionDetailsResponse(SessionResponse.from(session),
-				this.chat.transcript(id).stream().map(MessageResponse::from).toList());
+				this.chat.transcript(id).stream().map(MessageResponse::from).toList(),
+				this.chat.consent(id).map(ConsentResponse::from).orElse(null));
 	}
 
 	@Operation(summary = "End a conversation", description = "Also marks a handed-over conversation as dealt with.")
@@ -124,7 +127,9 @@ class ReceptionistController {
 				request.transcriptRetentionDays()));
 	}
 
-	record StartSessionRequest(@Schema(description = "Default: the hospital's language") Language language) {
+	record StartSessionRequest(@Schema(description = "Default: the hospital's language") Language language,
+			@Schema(description = "The caller was told that an AI helps, and agrees. Must be true") @NotNull @AssertTrue(
+					message = "ask the caller first") Boolean callerAgreed) {
 	}
 
 	record ChatMessageRequest(@PersonalData @NotBlank @Size(max = 1000) String message) {
@@ -173,7 +178,17 @@ class ReceptionistController {
 
 	}
 
-	record SessionDetailsResponse(SessionResponse session, List<MessageResponse> messages) {
+	record SessionDetailsResponse(SessionResponse session, List<MessageResponse> messages,
+			@Schema(description = "Null if the caller hasn't agreed to the AI") ConsentResponse consent) {
+	}
+
+	record ConsentResponse(Instant agreedAt, String noticeVersion,
+			@Schema(description = "Staff who asked the caller; null if the patient agreed on the website") UUID recordedBy) {
+
+		static ConsentResponse from(Consent consent) {
+			return new ConsentResponse(consent.getAgreedAt(), consent.getNoticeVersion(), consent.getRecordedBy());
+		}
+
 	}
 
 	record MessageResponse(MessageAuthor author, @PersonalData String content,

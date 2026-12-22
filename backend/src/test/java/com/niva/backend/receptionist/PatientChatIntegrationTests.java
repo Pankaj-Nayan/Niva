@@ -411,7 +411,18 @@ class PatientChatIntegrationTests {
 		assertThat(phoneOf(waiting)).isEqualTo(this.phone);
 	}
 
+	/** Verified, and agreed to the assistant. */
 	private Session verify(Clinic at, String number, String language) throws Exception {
+		Session patient = verifyWithoutConsent(at, number, language);
+		agree(patient, "2026-12").andExpect(status().isNoContent());
+		return patient;
+	}
+
+	private ResultActions agree(Session patient, String noticeVersion) throws Exception {
+		return this.fixtures.post("/api/v1/patient-chat/consent", patient, "{\"noticeVersion\":\"" + noticeVersion + "\"}");
+	}
+
+	private Session verifyWithoutConsent(Clinic at, String number, String language) throws Exception {
 		String id = TestFixtures.read(sendCode(at, number, language).andExpect(status().isAccepted()), "$.id");
 		return new Session(TestFixtures.read(
 				confirm(at, id, this.sms.codeSentTo(number)).andExpect(status().isOk()), "$.token"), null);
@@ -451,6 +462,26 @@ class PatientChatIntegrationTests {
 		confirm(this.clinic, unknown, "123456").andExpect(status().isTooManyRequests());
 		this.mvc.perform(get(publicPath(this.clinic)).with(from(this.ip))).andExpect(status().isTooManyRequests());
 		this.mvc.perform(get(publicPath(this.clinic)).with(from(randomIp()))).andExpect(status().isOk());
+	}
+
+	@Test
+	void nothingReachesTheAssistantBeforeThePatientAgrees() throws Exception {
+		Session patient = verifyWithoutConsent(this.clinic, this.phone, "HINDI");
+		send(patient, "hello").andExpect(status().isConflict());
+		this.fixtures.get("/api/v1/my-care/appointments", patient).andExpect(status().isOk());
+		agree(patient, "2020-01").andExpect(status().isBadRequest());
+		send(patient, "hello").andExpect(status().isConflict());
+
+		agree(patient, "2026-12").andExpect(status().isNoContent());
+		agree(patient, "2026-12").andExpect(status().isNoContent());
+		send(patient, "hello").andExpect(status().isOk());
+		this.fixtures.get("/api/v1/receptionist/sessions/" + sessionOf(patient), this.clinic.admin())
+			.andExpect(jsonPath("$.consent.agreedAt").isNotEmpty())
+			.andExpect(jsonPath("$.consent.recordedBy").isEmpty())
+			.andExpect(jsonPath("$.messages.length()").value(2));
+
+		this.fixtures.post("/api/v1/patient-chat/consent", this.clinic.receptionist(), "{\"noticeVersion\":\"2026-12\"}")
+			.andExpect(status().isUnauthorized());
 	}
 
 	private static String sha256(String value) throws Exception {
