@@ -77,7 +77,8 @@ export class FakeBackend {
   private async handle(route: Route) {
     const request = route.request();
     const headers = {
-      "Access-Control-Allow-Origin": "http://localhost:3100",
+      // One of the two servers in playwright.config.ts
+      "Access-Control-Allow-Origin": request.headers().origin?.endsWith(":3101") ? "http://localhost:3101" : "http://localhost:3100",
       "Access-Control-Allow-Credentials": "true",
       "Access-Control-Allow-Headers": "authorization,content-type,idempotency-key",
       "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE",

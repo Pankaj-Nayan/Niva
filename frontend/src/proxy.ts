@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { API_URL } from "@/lib/api/config";
+import { voiceEnabled } from "@/lib/voice-flag";
 
 const dev = process.env.NODE_ENV === "development";
 
 /**
- * Sets the content security policy. Scripts need the nonce of their response, so injected markup can't
- * run any. Next.js reads the nonce from the request header and adds it to its own scripts.
+ * Sets the content security policy, and which functions of the device the page may use. Scripts need
+ * the nonce of their response, so injected markup can't run any. Next.js reads the nonce from the
+ * request header and adds it to its own scripts.
  */
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64");
@@ -28,6 +30,8 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
+  const microphone = voiceEnabled() && /^\/(chat|patient)\//.test(request.nextUrl.pathname) ? "(self)" : "()";
+  response.headers.set("Permissions-Policy", `camera=(), microphone=${microphone}, geolocation=()`);
   return response;
 }
 
