@@ -89,6 +89,8 @@ services:
       args:
         NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_HOST_PORT:-8080}
     restart: unless-stopped
+    environment:
+      NIVA_VOICE_ENABLED: ${NIVA_VOICE_ENABLED:-false}
     depends_on:
       backend: { condition: service_healthy }
     ports:

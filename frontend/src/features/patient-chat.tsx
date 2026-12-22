@@ -10,6 +10,7 @@ import { MyCare } from "@/features/my-care";
 import { MY_CARE_TEXTS } from "@/features/my-care-texts";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { explain, Problem } from "@/features/patient-problem";
+import { useVoice, VoiceControls } from "@/features/voice";
 import { call, patientApi, publicApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
@@ -18,7 +19,7 @@ import type { ChatSession, Language, PatientChatReply, PublicHospital } from "@/
 type Texts = (typeof TEXTS)[Language];
 
 /** Only the language is stored in the browser: closing or reloading the page ends access to the conversation. */
-export function PatientChat({ slug }: { slug: string }) {
+export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
   const [token, setToken] = useState<string>();
   const [expired, setExpired] = useState(false);
   const hospital = useQuery({
@@ -52,7 +53,7 @@ export function PatientChat({ slug }: { slug: string }) {
       )}
       {hospital.data &&
         (token ? (
-          <PatientArea key={token} token={token} language={language} texts={texts} onRestart={restart} />
+          <PatientArea key={token} token={token} language={language} texts={texts} voice={voice} onRestart={restart} />
         ) : (
           <div className="grid gap-5 overflow-y-auto p-4">
             {expired && <Problem>{texts.expired}</Problem>}
@@ -142,10 +143,10 @@ function Step({ submit, busy, problem, onSubmit, children }: StepProps) {
   );
 }
 
-type AreaProps = { token: string; language: Language; texts: Texts; onRestart: (because?: "expired") => void };
+type AreaProps = { token: string; language: Language; texts: Texts; voice: boolean; onRestart: (because?: "expired") => void };
 
 /** What a verified patient can do: chat, or manage appointments directly. Both stay open side by side. */
-function PatientArea({ token, language, texts, onRestart }: AreaProps) {
+function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
   const [api] = useState(() => patientApi(token));
   const [shown, setShown] = useState<"chat" | "care">("chat");
   const labels = MY_CARE_TEXTS[language];
@@ -160,7 +161,7 @@ function PatientArea({ token, language, texts, onRestart }: AreaProps) {
         ))}
       </nav>
       <div className={shown === "chat" ? "contents" : "hidden"}>
-        <Conversation api={api} language={language} texts={texts} onRestart={onRestart} />
+        <Conversation api={api} language={language} texts={texts} voice={voice} visible={shown === "chat"} onRestart={onRestart} />
       </div>
       <div className={shown === "care" ? "grow overflow-y-auto p-4" : "hidden"}>
         <MyCare api={api} language={language} visible={shown === "care"} onExpired={expired} />
@@ -169,7 +170,11 @@ function PatientArea({ token, language, texts, onRestart }: AreaProps) {
   );
 }
 
-function Conversation({ api, language, texts, onRestart }: Omit<AreaProps, "token"> & { api: ReturnType<typeof patientApi> }) {
+type ConversationProps = Omit<AreaProps, "token"> & { api: ReturnType<typeof patientApi>; visible: boolean };
+
+function Conversation({ api, language, texts, voice: voiceEnabled, visible, onRestart }: ConversationProps) {
+  const voice = useVoice(language, voiceEnabled);
+  const { stop: stopVoice } = voice;
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<ChatSession["status"]>("ACTIVE");
@@ -186,6 +191,9 @@ function Conversation({ api, language, texts, onRestart }: Omit<AreaProps, "toke
       setConfirming(reply.awaitingConfirmation);
       setStatus(reply.status);
       setEmergency((old) => old || reply.emergency);
+      if (visible) {
+        voice.answer(reply.reply);
+      }
     },
     onError: (error, message) => {
       if (error instanceof ApiError && error.status === 401) {
@@ -206,8 +214,20 @@ function Conversation({ api, language, texts, onRestart }: Omit<AreaProps, "toke
     end.current?.scrollIntoView({ block: "nearest" });
   }, [lines, send.isPending]);
 
+  // Not when the status changes: the last answer, perhaps about an emergency, must be heard to its end.
+  useEffect(() => {
+    if (!visible) {
+      stopVoice();
+    }
+  }, [visible, stopVoice]);
+
+  function write(text: string) {
+    stopVoice(); // typing wins over what is still being heard
+    setDraft(text);
+  }
   function submit(message: string) {
     if (message.trim() && !send.isPending) {
+      stopVoice();
       setDraft("");
       send.mutate(message.trim());
     }
@@ -235,8 +255,18 @@ function Conversation({ api, language, texts, onRestart }: Omit<AreaProps, "toke
         {status === "ACTIVE" ? (
           <>
             {send.error && <Problem>{explain(send.error, texts, texts.failed)}</Problem>}
-            <Composer language={language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={setDraft} onSend={submit} input={input} label={texts.message} send={texts.send} />
-            <Button look="quiet" className="justify-self-start" busy={finish.isPending} disabled={send.isPending} onClick={() => finish.mutate()}>
+            <Composer language={language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={write} onSend={submit} input={input} label={texts.message} send={texts.send} />
+            <VoiceControls voice={voice} language={language} busy={send.isPending} onText={(text) => setDraft([draft.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
+            <Button
+              look="quiet"
+              className="justify-self-start"
+              busy={finish.isPending}
+              disabled={send.isPending}
+              onClick={() => {
+                stopVoice();
+                finish.mutate();
+              }}
+            >
               {texts.end}
             </Button>
           </>
