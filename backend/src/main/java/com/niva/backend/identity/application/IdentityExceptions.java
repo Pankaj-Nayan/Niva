@@ -73,6 +73,22 @@ public final class IdentityExceptions {
 
 	}
 
+	public static class InvalidPasswordResetException extends ApiException {
+
+		public InvalidPasswordResetException() {
+			super(HttpStatus.BAD_REQUEST, "This link is invalid, expired or already used. Request a new one.");
+		}
+
+	}
+
+	public static class TooManyPasswordResetsException extends ApiException {
+
+		public TooManyPasswordResetsException() {
+			super(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later.");
+		}
+
+	}
+
 	public static class InviteNotFoundException extends ApiException {
 
 		public InviteNotFoundException() {

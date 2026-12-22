@@ -16,6 +16,19 @@ final class AuthDtos {
 	record LoginRequest(@NotBlank @Email @Size(max = 320) String email, @NotBlank @Size(max = 72) String password) {
 	}
 
+	record PasswordResetRequest(@NotBlank @Email @Size(max = 320) String email) {
+	}
+
+	record NewPasswordRequest(@Schema(description = "The part after token= in the e-mailed link") @NotBlank @Size(max = 100) String token,
+			@NotBlank @Size(min = 8, max = 72) String password) {
+
+		@Override
+		public String toString() {
+			return "NewPasswordRequest[***]";
+		}
+
+	}
+
 	record AuthResponse(String accessToken, @Schema(example = "Bearer") String tokenType,
 			@Schema(description = "Access-token lifetime in seconds") long expiresIn, UserResponse user) {
 	}

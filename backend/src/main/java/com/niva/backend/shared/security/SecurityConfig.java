@@ -43,7 +43,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 class SecurityConfig {
 
 	private static final String[] PUBLIC_AUTH_ENDPOINTS = { "/api/v1/auth/login", "/api/v1/auth/refresh",
-			"/api/v1/auth/logout", "/api/v1/invites/accept" };
+			"/api/v1/auth/logout", "/api/v1/auth/password-reset", "/api/v1/auth/password-reset/confirm",
+			"/api/v1/invites/accept" };
 
 	/**
 	 * The AI tool API accepts service tokens only. Its decoder requires another audience than the

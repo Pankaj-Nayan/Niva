@@ -252,6 +252,9 @@ sequenceDiagram
 - **Rotation and reuse detection.** Each login creates a token family (one session). Presenting
   an already-rotated refresh token revokes the whole family.
 - **Throttling.** 5 failed logins per email or 20 per IP in 15 minutes returns 429 (Redis).
+- **Forgotten passwords.** `POST /auth/password-reset` always answers 202 and looks the account up afterwards, so neither
+  the content nor the duration of the answer tells whether it exists. The e-mailed link works once, for one hour. Only the
+  hash of its token is stored. Using it ends all sessions. Limits: 3 requests per address and 10 per IP in an hour.
 - **Passwords.** BCrypt via `DelegatingPasswordEncoder`; 8 characters to 72 bytes.
 - **Provisioning.** No public sign-up ([ADR-0008](adr/0008-account-provisioning-no-self-registration.md)).
   The first `PLATFORM_ADMIN` is created at startup from `NIVA_BOOTSTRAP_ADMIN_EMAIL` and
@@ -417,4 +420,3 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
 - **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native
   speakers and clinicians before real use.
 - **Operations.** Hosting, metrics, tracing, alerting and backups are not decided.
-- **Password reset.** There is none; an administrator has to help.

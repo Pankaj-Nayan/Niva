@@ -19,6 +19,27 @@ test("login shows errors, then opens the start page of the role", async ({ page,
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
 });
 
+test("a forgotten password is replaced through the e-mailed link", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email").fill("user@city.test");
+  await page.getByRole("button", { name: "Send link" }).click();
+  await expect(page.getByText("If user@city.test has an account")).toBeVisible();
+
+  await page.goto("/reset-password#token=used");
+  await page.getByLabel("New password").fill("a-new-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("already used")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
+
+  await page.goto("about:blank");
+  await page.goto("/reset-password#token=good");
+  await page.getByLabel("New password").fill("a-new-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your password is changed")).toBeVisible();
+});
+
 test("tabs opened together never use a refresh token twice", async ({ context }) => {
   const backend = new FakeBackend("RECEPTIONIST");
   await backend.attach(context);

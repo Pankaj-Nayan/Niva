@@ -6,8 +6,11 @@ import com.niva.backend.identity.application.AuthService;
 import com.niva.backend.identity.application.AuthService.AuthResult;
 import com.niva.backend.identity.application.IdentityExceptions.InvalidRefreshTokenException;
 import com.niva.backend.identity.application.IdentityProperties;
+import com.niva.backend.identity.application.PasswordResetService;
 import com.niva.backend.identity.web.AuthDtos.AuthResponse;
 import com.niva.backend.identity.web.AuthDtos.LoginRequest;
+import com.niva.backend.identity.web.AuthDtos.NewPasswordRequest;
+import com.niva.backend.identity.web.AuthDtos.PasswordResetRequest;
 import com.niva.backend.identity.web.AuthDtos.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -23,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.WebUtils;
 
@@ -38,12 +42,15 @@ class AuthController {
 
 	private final AuthService authService;
 
+	private final PasswordResetService passwordResets;
+
 	private final IdentityProperties properties;
 
 	private final IdentityProperties.RefreshCookie cookieSettings;
 
-	AuthController(AuthService authService, IdentityProperties properties) {
+	AuthController(AuthService authService, PasswordResetService passwordResets, IdentityProperties properties) {
 		this.authService = authService;
+		this.passwordResets = passwordResets;
 		this.properties = properties;
 		this.cookieSettings = properties.refreshCookie();
 	}
@@ -75,6 +82,20 @@ class AuthController {
 		return ResponseEntity.noContent()
 			.header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO).toString())
 			.build();
+	}
+
+	@Operation(summary = "Ask for a password-reset link", description = "Always 202, whether or not the address has an account. The link works once, for one hour. Rate limited per address and per client.")
+	@PostMapping("/password-reset")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	void requestPasswordReset(@Valid @RequestBody PasswordResetRequest request, HttpServletRequest http) {
+		this.passwordResets.request(request.email(), http.getRemoteAddr());
+	}
+
+	@Operation(summary = "Choose a new password", description = "Uses the token from the link once. Ends all sessions of the account.")
+	@PostMapping("/password-reset/confirm")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void confirmPasswordReset(@Valid @RequestBody NewPasswordRequest request, HttpServletRequest http) {
+		this.passwordResets.confirm(request.token(), request.password(), http.getRemoteAddr());
 	}
 
 	private ResponseEntity<AuthResponse> respond(HttpStatus status, AuthResult result) {

@@ -2,19 +2,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 
 import { Form, TextField } from "@/components/ui";
 import { call, publicApi } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
-
-const never = () => () => undefined;
-
-/** The token is in the part of the link after "#", which browsers don't send to any server. */
-const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("token");
+import { useLinkToken } from "@/lib/link-token";
 
 export default function AcceptInvitePage() {
-  const token = useSyncExternalStore(never, readToken, () => undefined);
+  const token = useLinkToken();
   const accept = useMutation({
     mutationFn: (values: FormData) =>
       call<User>(

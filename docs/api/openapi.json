@@ -718,6 +718,23 @@
         "required" : [ "author", "content", "createdAt" ],
         "type" : "object"
       },
+      "NewPasswordRequest" : {
+        "properties" : {
+          "password" : {
+            "maxLength" : 72,
+            "minLength" : 8,
+            "type" : "string"
+          },
+          "token" : {
+            "description" : "The part after token= in the e-mailed link",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password", "token" ],
+        "type" : "object"
+      },
       "PageResponseAuditResponse" : {
         "properties" : {
           "items" : {
@@ -828,6 +845,18 @@
           }
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PasswordResetRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
         "type" : "object"
       },
       "PatientRequest" : {
@@ -1877,6 +1906,54 @@
         },
         "security" : [ ],
         "summary" : "Log out",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/password-reset" : {
+      "post" : {
+        "description" : "Always 202, whether or not the address has an account. The link works once, for one hour. Rate limited per address and per client.",
+        "operationId" : "requestPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Ask for a password-reset link",
+        "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/auth/password-reset/confirm" : {
+      "post" : {
+        "description" : "Uses the token from the link once. Ends all sessions of the account.",
+        "operationId" : "confirmPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Choose a new password",
         "tags" : [ "Authentication" ]
       }
     },

@@ -53,6 +53,10 @@ export class FakeBackend {
       case "POST /auth/logout":
         this.cookie = undefined;
         return [200, {}];
+      case "POST /auth/password-reset":
+        return [202, undefined];
+      case "POST /auth/password-reset/confirm":
+        return body.token === "good" ? [204, undefined] : [400, { detail: "This link is invalid, expired or already used. Request a new one." }];
       case "POST /invites/accept":
         return body.token === "good" ? [201, { email: "new@city.test" }] : [400, { detail: "The invitation is invalid or has expired" }];
     }

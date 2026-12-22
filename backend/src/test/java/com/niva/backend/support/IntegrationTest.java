@@ -24,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import({ TestcontainersConfiguration.class, TestFixtures.class, RecordingNotificationSender.class,
+		FastPasswordEncoder.class,
 		StubAiService.Config.class })
 @EnabledIf(value = "com.niva.backend.support.DockerAvailability#isAvailable",
 		disabledReason = "Docker is not available")

@@ -12,7 +12,8 @@ public record IdentityProperties(
 		@DefaultValue RefreshCookie refreshCookie,
 		@DefaultValue LoginAttempts loginAttempts,
 		@DefaultValue BootstrapAdmin bootstrapAdmin,
-		@DefaultValue Invites invites) {
+		@DefaultValue Invites invites,
+		@DefaultValue PasswordResets passwordResets) {
 
 	/**
 	 * First platform administrator, created at startup if both email and password are set.
@@ -46,6 +47,18 @@ public record IdentityProperties(
 			@DefaultValue("72h") Duration ttl,
 			@DefaultValue("10") int maxAcceptAttemptsPerIp,
 			@DefaultValue("15m") Duration acceptWindow) {
+	}
+
+	/**
+	 * @param ttl how long a link works, counted from the request
+	 * @param window period of all three limits. Unknown addresses count like known ones
+	 */
+	public record PasswordResets(
+			@DefaultValue("1h") Duration ttl,
+			@DefaultValue("3") int maxRequestsPerEmail,
+			@DefaultValue("10") int maxRequestsPerIp,
+			@DefaultValue("10") int maxConfirmsPerIp,
+			@DefaultValue("1h") Duration window) {
 	}
 
 	/** Failed-login throttling window, counted separately per email and per client IP. */

@@ -122,6 +122,12 @@ niva:
       ttl: ${NIVA_INVITE_TTL:72h}
       max-accept-attempts-per-ip: 10
       accept-window: 15m
+    password-resets:
+      ttl: 1h
+      max-requests-per-email: 3
+      max-requests-per-ip: 10
+      max-confirms-per-ip: 10
+      window: 1h
     bootstrap-admin:
       email: ${NIVA_BOOTSTRAP_ADMIN_EMAIL:}
       password: ${NIVA_BOOTSTRAP_ADMIN_PASSWORD:}

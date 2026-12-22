@@ -10,7 +10,10 @@
 * `c.n.b.d.DoctorDirectory` (in Doctor Management)
 * `c.n.b.p.PatientDirectory` (in Patient Management)
 * `c.n.b.i.InviteTokens` (in Identity and Access Management)
+* `c.n.b.i.PasswordResetTokens` (in Identity and Access Management)
 |Events listened to
 |* `c.n.b.a.AppointmentEvent` 
 * `c.n.b.i.StaffInvited` 
+* `c.n.b.i.PasswordResetRequested` 
+* `c.n.b.i.PasswordResetRequested` 
 |===

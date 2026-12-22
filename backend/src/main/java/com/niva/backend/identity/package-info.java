@@ -6,7 +6,8 @@
  * are provisioned, never self-registered: the bootstrap platform admin at startup, everyone else by
  * accepting a single-use invite.
  * <p>
- * Owns: {@code identity_users}, {@code identity_refresh_tokens}, {@code identity_invites}
+ * Owns: {@code identity_users}, {@code identity_refresh_tokens},
+ * {@code identity_password_resets}, {@code identity_invites}
  * (tenant-owned).
  * <p>
  * Sub-packages are internal. Other modules identify the caller only through the verified JWT

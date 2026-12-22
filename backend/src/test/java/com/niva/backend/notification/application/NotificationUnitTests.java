@@ -27,7 +27,8 @@ import static org.mockito.Mockito.verify;
 class NotificationUnitTests {
 
 	private static final Map<String, String> VARIABLES = Map.of("hospital", "City General", "role", "doctor", "link",
-			"https://x/y", "patient", "Asha", "doctor", "Dr. Rao", "when", "Mon 5 Jan 2027, 10:00");
+			"https://x/y", "patient", "Asha", "doctor", "Dr. Rao", "when", "Mon 5 Jan 2027, 10:00",
+			"name", "Asha Rao");
 
 	private final TemplateRenderer renderer = new TemplateRenderer();
 
@@ -36,7 +37,7 @@ class NotificationUnitTests {
 	void everyTemplateRendersCompletely(NotificationTemplate template) {
 		Rendered text = this.renderer.render(template, VARIABLES);
 		assertThat(text.subject()).isNotBlank().doesNotContain("{{", "\n");
-		assertThat(text.body()).contains("City General").doesNotContain("{{");
+		assertThat(text.body()).containsAnyOf("City General", "Asha Rao").doesNotContain("{{");
 	}
 
 	@Test

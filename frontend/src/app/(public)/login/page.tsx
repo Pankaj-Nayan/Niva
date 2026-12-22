@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -30,7 +31,10 @@ export default function LoginPage() {
         <TextField label="Email" name="email" type="email" autoComplete="username" required error={attempt.error} />
         <TextField label="Password" name="password" type="password" autoComplete="current-password" required error={attempt.error} />
       </Form>
-      <p className="mt-6 text-sm text-ink-soft">Accounts are created by invitation. Ask your administrator for one.</p>
+      <Link href="/forgot-password" className="mt-6 inline-block text-sm font-medium text-gentian underline underline-offset-4">
+        Forgot your password?
+      </Link>
+      <p className="mt-3 text-sm text-ink-soft">Accounts are created by invitation. Ask your administrator for one.</p>
     </>
   );
 }

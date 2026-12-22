@@ -10,7 +10,14 @@ from pathlib import Path
 HERE = Path(__file__).parent
 TARGET = HERE / "niva.postman_collection.json"
 METHODS = ("get", "post", "put", "patch", "delete")
-PUBLIC = {"/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/invites/accept"}
+PUBLIC = {
+    "/api/v1/auth/login",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/logout",
+    "/api/v1/auth/password-reset",
+    "/api/v1/auth/password-reset/confirm",
+    "/api/v1/invites/accept",
+}
 # They accept only tokens that the backend issues to the AI service.
 NOT_FOR_USERS = "/api/v1/ai-tools/"
 

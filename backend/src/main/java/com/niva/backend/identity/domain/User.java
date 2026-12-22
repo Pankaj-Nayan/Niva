@@ -88,6 +88,10 @@ public class User {
 		return this.status == UserStatus.ACTIVE;
 	}
 
+	public void changePassword(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
 	public void disable() {
 		this.status = UserStatus.DISABLED;
 	}

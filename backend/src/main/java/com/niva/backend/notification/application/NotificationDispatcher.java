@@ -9,13 +9,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import com.niva.backend.identity.InviteTokens;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 import com.niva.backend.notification.application.TemplateRenderer.Rendered;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationRepository;
-import com.niva.backend.notification.domain.NotificationTemplate;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import org.slf4j.Logger;
@@ -48,7 +46,7 @@ public class NotificationDispatcher {
 
 	private final TemplateRenderer renderer;
 
-	private final InviteTokens inviteTokens;
+	private final SecretLinks links;
 
 	private final NotificationProperties properties;
 
@@ -59,12 +57,12 @@ public class NotificationDispatcher {
 	private final Clock clock;
 
 	NotificationDispatcher(NotificationRepository notifications, NotificationSender sender, TemplateRenderer renderer,
-			InviteTokens inviteTokens, NotificationProperties properties, JsonMapper jsonMapper,
+			SecretLinks links, NotificationProperties properties, JsonMapper jsonMapper,
 			TransactionTemplate transactions, Clock clock) {
 		this.notifications = notifications;
 		this.sender = sender;
 		this.renderer = renderer;
-		this.inviteTokens = inviteTokens;
+		this.links = links;
 		this.properties = properties;
 		this.jsonMapper = jsonMapper;
 		this.transactions = transactions;
@@ -107,14 +105,13 @@ public class NotificationDispatcher {
 			Map<String, String> variables = new HashMap<>(
 					this.jsonMapper.readValue(claimed.getVariables(), new TypeReference<Map<String, String>>() {
 					}));
-			if (claimed.getTemplate() == NotificationTemplate.STAFF_INVITE) {
-				String token = this.inviteTokens.issue(claimed.getReferenceId()).orElse(null);
-				if (token == null) {
-					finish(claimed.getId(), notification -> notification.skip("Invite is no longer pending"));
+			if (SecretLinks.isNeededBy(claimed.getTemplate())) {
+				String link = this.links.create(claimed.getTemplate(), claimed.getReferenceId()).orElse(null);
+				if (link == null) {
+					finish(claimed.getId(), notification -> notification.skip("The link is no longer valid"));
 					return;
 				}
-				// In the fragment, so browsers never send the token to a server or in a Referer.
-				variables.put("link", this.properties.frontendBaseUrl() + "/accept-invite#token=" + token);
+				variables.put("link", link);
 			}
 			Rendered text = this.renderer.render(claimed.getTemplate(), variables);
 			this.sender.send(new OutboundMessage(claimed.getId(), claimed.getChannel(), claimed.getRecipient(),

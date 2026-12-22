@@ -62,6 +62,11 @@ public class UserAccountService {
 		}
 	}
 
+	void changePassword(User user, String rawPassword) {
+		requireAcceptablePassword(rawPassword);
+		user.changePassword(this.passwordEncoder.encode(rawPassword));
+	}
+
 	@Transactional(readOnly = true)
 	public User getById(UUID id) {
 		return this.users.findById(id).orElseThrow(UserNotFoundException::new);
