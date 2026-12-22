@@ -17,6 +17,10 @@ include::module-department.adoc[]
 plantuml::module-hospital.puml[,,format=svg]
 include::module-hospital.adoc[]
 
+== Hospital Information
+plantuml::module-knowledge.puml[,,format=svg]
+include::module-knowledge.adoc[]
+
 == Patient Management
 plantuml::module-patient.puml[,,format=svg]
 include::module-patient.adoc[]

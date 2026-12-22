@@ -1,0 +1,30 @@
+@startuml
+title <size:24>Hospital Information</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+  Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+    Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.HospitalInformation, "Hospital Information", $techn="Module", $descr="", $tags="", $link="")
+  }
+
+}
+
+Rel(NivaBackendApplication.NivaBackendApplication.HospitalInformation, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

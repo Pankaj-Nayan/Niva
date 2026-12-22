@@ -17,6 +17,7 @@ top to bottom direction
 
 System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+    Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "Appointment Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.Notifications, "Notifications", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.AIReceptionist, "AI Receptionist", $techn="Module", $descr="", $tags="", $link="")
@@ -24,9 +25,9 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
     Component(NivaBackendApplication.NivaBackendApplication.DemoData, "Demo Data", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "Department Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.HospitalInformation, "Hospital Information", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
-    Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
@@ -34,6 +35,7 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
 Rel(NivaBackendApplication.NivaBackendApplication.DemoData, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.HospitalManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.HospitalInformation, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "listens to", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, NivaBackendApplication.NivaBackendApplication.Shared, "uses", $techn="", $tags="", $link="")

@@ -560,6 +560,74 @@
         "required" : [ "departmentId", "id", "name", "specialization" ],
         "type" : "object"
       },
+      "DocumentRequest" : {
+        "properties" : {
+          "content" : {
+            "description" : "Plain text. No personal data",
+            "maxLength" : 8000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "Patients see it as the source",
+            "example" : "Visiting hours",
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "topic" : {
+            "enum" : [ "TIMINGS", "VISITING", "FEES", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "content", "title", "topic" ],
+        "type" : "object"
+      },
+      "DocumentResponse" : {
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "topic" : {
+            "enum" : [ "TIMINGS", "VISITING", "FEES", "OTHER" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "content", "id", "title", "topic", "updatedAt" ],
+        "type" : "object"
+      },
+      "DocumentSummary" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "topic" : {
+            "enum" : [ "TIMINGS", "VISITING", "FEES", "OTHER" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "topic", "updatedAt" ],
+        "type" : "object"
+      },
       "ExceptionResponse" : {
         "properties" : {
           "allDay" : {
@@ -1854,7 +1922,7 @@
     "/api/v1/appointments" : {
       "get" : {
         "description" : "Dates are in the hospital's time zone, inclusive, at most 62 days. Doctors always get only their own.",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "in" : "query",
           "name" : "from",
@@ -1956,7 +2024,7 @@
     },
     "/api/v1/appointments/{id}" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2379,7 +2447,7 @@
     },
     "/api/v1/departments" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -2399,7 +2467,7 @@
         "tags" : [ "Departments" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2429,7 +2497,7 @@
     "/api/v1/departments/{id}" : {
       "delete" : {
         "description" : "409 while doctors or invites refer to it.",
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2448,7 +2516,7 @@
         "tags" : [ "Departments" ]
       },
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2474,7 +2542,7 @@
         "tags" : [ "Departments" ]
       },
       "put" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2512,7 +2580,7 @@
     },
     "/api/v1/doctors" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "departmentId",
@@ -2548,7 +2616,7 @@
         "tags" : [ "Doctors" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2596,7 +2664,7 @@
     },
     "/api/v1/doctors/{id}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2615,7 +2683,7 @@
         "tags" : [ "Doctors" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2641,7 +2709,7 @@
         "tags" : [ "Doctors" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2956,6 +3024,140 @@
         },
         "summary" : "Change the language of messages",
         "tags" : [ "Hospital" ]
+      }
+    },
+    "/api/v1/information" : {
+      "get" : {
+        "description" : "Without their text.",
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DocumentSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List documents",
+        "tags" : [ "Hospital information" ]
+      },
+      "post" : {
+        "description" : "It can be used in answers at once. At most 100 per hospital.",
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a document",
+        "tags" : [ "Hospital information" ]
+      }
+    },
+    "/api/v1/information/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete a document",
+        "tags" : [ "Hospital information" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a document",
+        "tags" : [ "Hospital information" ]
+      },
+      "put" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change a document",
+        "tags" : [ "Hospital information" ]
       }
     },
     "/api/v1/invites" : {
@@ -3470,7 +3672,7 @@
     },
     "/api/v1/platform/hospitals/{id}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3676,7 +3878,7 @@
     "/api/v1/receptionist/audit" : {
       "get" : {
         "description" : "Newest first. Hospital admins only.",
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "sessionId",
@@ -3804,7 +4006,7 @@
     "/api/v1/receptionist/sessions/{id}" : {
       "get" : {
         "description" : "The transcript is empty once the retention period is over.",
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3947,7 +4149,7 @@
     },
     "/api/v1/staff" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -4074,6 +4276,9 @@
     "url" : "http://localhost"
   } ],
   "tags" : [ {
+    "description" : "Approved texts, such as timings, visiting rules and fees. The AI receptionist answers questions about the hospital only from them and names its source. Front desk staff can read; hospital admins manage.",
+    "name" : "Hospital information"
+  }, {
     "description" : "All staff can read; hospital admins manage.",
     "name" : "Departments"
   }, {

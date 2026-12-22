@@ -16,6 +16,7 @@ export class FakeBackend {
   reuseDetected = false;
   appointments: Appointment[] = [];
   chat: string[] = [];
+  documents: Record<string, string>[] = [];
   language = "ENGLISH";
   secondStep: "VERIFY" | "SETUP" | undefined;
   verifying: Record<string, string>[] = [];
@@ -123,6 +124,19 @@ export class FakeBackend {
       const found = this.appointments.find((a) => a.id === change[1]);
       if (found) found.status = "CANCELLED";
       return [200, found];
+    }
+    if (call === "GET /information") return [200, this.documents];
+    if (call === "POST /information") {
+      if (this.documents.some((d) => d.title === body.title)) return [409, { detail: "A document with this title already exists" }];
+      this.documents.push({ id: `k${this.documents.length}`, updatedAt: new Date().toISOString(), ...body });
+      return [201, this.documents.at(-1)];
+    }
+    const document = /^(GET|PUT|DELETE) \/information\/(\w+)$/.exec(call);
+    if (document) {
+      const index = this.documents.findIndex((d) => d.id === document[2]);
+      if (document[1] === "DELETE") this.documents.splice(index, 1);
+      if (document[1] === "PUT") Object.assign(this.documents[index] ?? {}, body);
+      return document[1] === "DELETE" ? [204, undefined] : [200, this.documents[index]];
     }
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];

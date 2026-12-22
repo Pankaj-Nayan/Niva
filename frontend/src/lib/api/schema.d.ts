@@ -200,7 +200,7 @@ export interface paths {
          * List appointments
          * @description Dates are in the hospital's time zone, inclusive, at most 62 days. Doctors always get only their own.
          */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /**
          * Book an appointment
@@ -221,7 +221,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get an appointment */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -495,10 +495,10 @@ export interface paths {
             cookie?: never;
         };
         /** List departments */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         /** Create a department */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -513,15 +513,15 @@ export interface paths {
             cookie?: never;
         };
         /** Get a department */
-        get: operations["get_2"];
+        get: operations["get_3"];
         /** Update, activate or deactivate a department */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /**
          * Delete an unused department
          * @description 409 while doctors or invites refer to it.
          */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -535,10 +535,10 @@ export interface paths {
             cookie?: never;
         };
         /** List doctors */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         /** Create a doctor profile */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -570,12 +570,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get a doctor */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** Update, activate or deactivate a doctor */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /** Delete a doctor without appointments */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -692,6 +692,49 @@ export interface paths {
         put: operations["changeLanguage"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/information": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List documents
+         * @description Without their text.
+         */
+        get: operations["list_4"];
+        put?: never;
+        /**
+         * Add a document
+         * @description It can be used in answers at once. At most 100 per hospital.
+         */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/information/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a document */
+        get: operations["get_1"];
+        /** Change a document */
+        put: operations["update_1"];
+        post?: never;
+        /** Delete a document */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -945,7 +988,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get a hospital */
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1065,7 +1108,7 @@ export interface paths {
          * What the AI receptionist did
          * @description Newest first. Hospital admins only.
          */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1109,7 +1152,7 @@ export interface paths {
          * Get a conversation with its transcript
          * @description The transcript is empty once the retention period is over.
          */
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1187,7 +1230,7 @@ export interface paths {
             cookie?: never;
         };
         /** List staff accounts */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1507,6 +1550,36 @@ export interface components {
             id: string;
             name: string;
             specialization: string;
+        };
+        DocumentRequest: {
+            /** @description Plain text. No personal data */
+            content: string;
+            /**
+             * @description Patients see it as the source
+             * @example Visiting hours
+             */
+            title: string;
+            /** @enum {string} */
+            topic: "TIMINGS" | "VISITING" | "FEES" | "OTHER";
+        };
+        DocumentResponse: {
+            content: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            topic: "TIMINGS" | "VISITING" | "FEES" | "OTHER";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DocumentSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            topic: "TIMINGS" | "VISITING" | "FEES" | "OTHER";
+            /** Format: date-time */
+            updatedAt: string;
         };
         ExceptionResponse: {
             allDay: boolean;
@@ -2147,7 +2220,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query: {
                 from: string;
@@ -2199,7 +2272,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2537,7 +2610,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2557,7 +2630,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2581,7 +2654,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2603,7 +2676,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2629,7 +2702,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2649,7 +2722,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 departmentId?: string;
@@ -2672,7 +2745,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2716,7 +2789,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2738,7 +2811,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2764,7 +2837,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2970,6 +3043,118 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CurrentHospitalResponse"];
                 };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentSummary"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3364,7 +3549,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -3509,7 +3694,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 sessionId?: string;
@@ -3581,7 +3766,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3695,7 +3880,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: never;
             header?: never;
