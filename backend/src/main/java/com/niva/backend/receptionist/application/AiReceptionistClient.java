@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.shared.web.ConflictException;
+import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.web.CorrelationIdFilter;
 import com.niva.backend.shared.web.ServiceUnavailableException;
 import org.slf4j.Logger;
@@ -54,7 +55,7 @@ class AiReceptionistClient {
 					}
 				})
 				.body(new AiRequest(message, session.getLanguage().code(),
-						this.tokens.toolToken(hospitalId, session.getId())))
+						this.tokens.toolToken(hospitalId, session.getId()), session.getVerifiedPhone()))
 				.retrieve()
 				.body(AiReply.class);
 			if (reply == null || reply.reply() == null) {
@@ -72,7 +73,8 @@ class AiReceptionistClient {
 		}
 	}
 
-	private record AiRequest(String message, String language, String toolToken) {
+	/** @param verifiedPhone the only number this caller may use, or null if staff are typing */
+	private record AiRequest(String message, String language, String toolToken, @PersonalData String verifiedPhone) {
 
 		@Override
 		public String toString() {

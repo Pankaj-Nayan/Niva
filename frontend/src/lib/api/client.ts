@@ -33,6 +33,9 @@ export const api = createClient<paths>({ baseUrl: API_URL, fetch: authorizedFetc
 /** For the few endpoints that work without a login. */
 export const publicApi = createClient<paths>({ baseUrl: API_URL, fetch: (request) => send(request, undefined) });
 
+/** For the chat on a hospital's website. The token belongs to one conversation and is never renewed. */
+export const patientApi = (token: string) => createClient<paths>({ baseUrl: API_URL, fetch: (request) => send(request, token) });
+
 type Result = { data?: unknown; error?: unknown; response: Response };
 
 /** Returns the body, or throws an ApiError. T narrows it to the types in `types.ts`. */

@@ -1,6 +1,7 @@
 package com.niva.backend.receptionist.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -42,22 +43,31 @@ public class ServiceTokenIssuer {
 
 	/** For the AI service to act through the tool API. */
 	public String toolToken(UUID hospitalId, UUID sessionId) {
-		return issue(AI_RECEPTIONIST, ServiceTokens.AUDIENCE_TOOLS, ServiceTokens.SCOPE_TOOLS, hospitalId, sessionId);
+		return issue(AI_RECEPTIONIST, ServiceTokens.AUDIENCE_TOOLS, ServiceTokens.SCOPE_TOOLS, hospitalId, sessionId,
+				this.properties.serviceTokenTtl());
 	}
 
 	/** For the backend itself to call the AI service. */
 	public String chatToken(UUID hospitalId, UUID sessionId) {
-		return issue(BACKEND, ServiceTokens.AUDIENCE_AI, ServiceTokens.SCOPE_CHAT, hospitalId, sessionId);
+		return issue(BACKEND, ServiceTokens.AUDIENCE_AI, ServiceTokens.SCOPE_CHAT, hospitalId, sessionId,
+				this.properties.serviceTokenTtl());
 	}
 
-	private String issue(String subject, String audience, String scope, UUID hospitalId, UUID sessionId) {
+	/** For a patient's browser. The phone number stays on the server, with the conversation. */
+	public String patientToken(UUID hospitalId, UUID sessionId) {
+		return issue(sessionId.toString(), ServiceTokens.AUDIENCE_PATIENT, ServiceTokens.SCOPE_PATIENT_CHAT, hospitalId,
+				sessionId, this.properties.patientChat().tokenTtl());
+	}
+
+	private String issue(String subject, String audience, String scope, UUID hospitalId, UUID sessionId,
+			Duration ttl) {
 		Instant now = this.clock.instant();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.issuer(this.jwtProperties.issuer())
 			.audience(List.of(audience))
 			.subject(subject)
 			.issuedAt(now)
-			.expiresAt(now.plus(this.properties.serviceTokenTtl()))
+			.expiresAt(now.plus(ttl))
 			.id(UUID.randomUUID().toString())
 			.claim(ServiceTokens.SCOPE_CLAIM, scope)
 			.claim(JwtClaims.HOSPITAL_ID, hospitalId.toString())

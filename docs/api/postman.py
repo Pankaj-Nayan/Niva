@@ -18,8 +18,10 @@ PUBLIC = {
     "/api/v1/auth/password-reset/confirm",
     "/api/v1/invites/accept",
 }
-# They accept only tokens that the backend issues to the AI service.
-NOT_FOR_USERS = "/api/v1/ai-tools/"
+# For visitors of a hospital's website
+PUBLIC_PREFIX = "/api/v1/public/"
+# They accept only tokens that the backend issues to the AI service, or to a patient after verification.
+NOT_FOR_USERS = ("/api/v1/ai-tools/", "/api/v1/patient-chat/")
 
 STORE_TOKEN = [
     "pm.test('logged in', () => pm.response.to.have.status(200));",
@@ -85,7 +87,7 @@ def request(path, method, operation, schemas):
             "raw": json.dumps(body, indent=2, ensure_ascii=False),
             "options": {"raw": {"language": "json"}},
         }
-    if path in PUBLIC:
+    if path in PUBLIC or path.startswith(PUBLIC_PREFIX):
         result["auth"] = {"type": "noauth"}
     return result
 

@@ -36,7 +36,7 @@ class ProductionGuardTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "niva.identity.refresh-cookie.secure=false", "niva.security.jwt.generate-ephemeral-key=true",
-			"niva.security.public-api-docs=true", "springdoc.api-docs.enabled=true", "niva.notification.log-content=true",
+			"niva.security.public-api-docs=true", "springdoc.api-docs.enabled=true", "niva.notification.log-content=true", "NIVA_SMS_SENDER=log",
 			"NIVA_CORS_ALLOWED_ORIGINS=http://localhost:3000", "NIVA_CORS_ALLOWED_ORIGINS=*",
 			"NIVA_CORS_ALLOWED_ORIGINS=https://app.example.com,http://evil.example", "NIVA_FRONTEND_BASE_URL=" })
 	void unsafeSettingsStopTheStart(String setting) {

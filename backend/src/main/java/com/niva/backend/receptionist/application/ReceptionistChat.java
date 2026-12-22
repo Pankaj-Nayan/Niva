@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.receptionist.application.AiReceptionistClient.AiReply;
+import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
@@ -15,9 +16,11 @@ import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.ReceptionistSettingsRepository;
+import com.niva.backend.receptionist.domain.SessionChannel;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.ratelimit.RateLimiter;
+import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 import com.niva.backend.shared.web.TooManyRequestsException;
@@ -81,6 +84,56 @@ public class ReceptionistChat {
 		}
 		requireEnabled();
 		ReceptionistSession session = get(sessionId);
+		if (session.getChannel() != SessionChannel.STAFF) {
+			throw new ConflictException("This conversation belongs to a patient");
+		}
+		return answer(session, text);
+	}
+
+	/** Whether patients can chat with the current hospital on its website. */
+	@Transactional(readOnly = true)
+	public boolean isOpenToPatients() {
+		ReceptionistSettings current = settings();
+		return this.hospitals.current().active() && current.isEnabled() && current.isWidgetEnabled();
+	}
+
+	/** @param verifiedPhone the caller has proven that this number is theirs */
+	@Transactional
+	public ReceptionistSession startForPatient(String verifiedPhone, Language language) {
+		return this.sessions
+			.save(ReceptionistSession.startForPatient(verifiedPhone, language, this.clock.instant()));
+	}
+
+	public ChatTurn sendFromPatient(UUID sessionId, String text) {
+		if (!isOpenToPatients()) {
+			throw new ConflictException("Online chat is not available right now");
+		}
+		PatientChat limits = this.properties.patientChat();
+		UUID hospitalId = TenantContext.requireHospitalId();
+		if (!this.rateLimiter.tryAcquire("patient-chat:" + sessionId, limits.messagesPerMinute(), Duration.ofMinutes(1))
+				|| !this.rateLimiter.tryAcquire("patient-chat-hospital:" + hospitalId,
+						limits.messagesPerHospitalAndHour(), Duration.ofHours(1))) {
+			throw new TooManyRequestsException();
+		}
+		return answer(getOfPatient(sessionId), text);
+	}
+
+	public void endByPatient(UUID sessionId) {
+		if (getOfPatient(sessionId).getStatus() == SessionStatus.ACTIVE) { // staff still have to see a handoff
+			end(sessionId);
+		}
+	}
+
+	private ReceptionistSession getOfPatient(UUID sessionId) {
+		ReceptionistSession session = get(sessionId);
+		if (session.getChannel() != SessionChannel.PATIENT) {
+			throw new ResourceNotFoundException("Conversation");
+		}
+		return session;
+	}
+
+	private ChatTurn answer(ReceptionistSession session, String text) {
+		UUID sessionId = session.getId();
 		if (session.getStatus() == SessionStatus.HANDOFF) {
 			throw new ConflictException("This conversation was handed over to staff");
 		}
@@ -125,15 +178,16 @@ public class ReceptionistChat {
 	}
 
 	@Transactional
-	public ReceptionistSettings updateSettings(boolean enabled, Language language, int retentionDays) {
+	public ReceptionistSettings updateSettings(boolean enabled, boolean widgetEnabled, Language language, int retentionDays) {
 		ReceptionistSettings current = settings();
-		current.update(enabled, language, retentionDays, this.clock.instant());
+		current.update(enabled, widgetEnabled, language, retentionDays, this.clock.instant());
 		return this.settings.save(current);
 	}
 
 	@Scheduled(cron = "${niva.receptionist.cleanup-cron:0 15 3 * * *}", zone = "UTC")
 	@Transactional
 	public int purgeExpiredTranscripts() {
+		this.sessions.forgetExpiredPhones(ReceptionistSettings.DEFAULT_RETENTION_DAYS, this.clock.instant());
 		return this.messages.deleteExpired(ReceptionistSettings.DEFAULT_RETENTION_DAYS, this.clock.instant());
 	}
 

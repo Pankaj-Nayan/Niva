@@ -41,6 +41,8 @@ The image runs with the `prod` profile unless `SPRING_PROFILES_ACTIVE` says othe
 | `NIVA_CORS_ALLOWED_ORIGINS`, `NIVA_FRONTEND_BASE_URL` | `https://app.example.com` |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://ai-receptionist:8000` |
 | `NIVA_NOTIFICATION_FROM`, `NIVA_SMTP_HOST`, `NIVA_SMTP_USERNAME`, `NIVA_SMTP_PASSWORD` | |
+| `NIVA_SMS_SENDER` | `none` until a provider is implemented (`SmsSender`). The patient chat stays closed without one; `log` is refused |
+| `NIVA_SMS_PREFIXES` | Countries that get verification codes, `+91` by default |
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL`, `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | First start only; remove afterwards |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `framework`, if the proxy overwrites `X-Forwarded-For`. Without it, the login limit per address counts all users together |
 

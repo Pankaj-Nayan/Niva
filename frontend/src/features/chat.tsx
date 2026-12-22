@@ -1,12 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { LANGUAGES } from "@/components/languages";
 import { Button, ErrorNote, Loading, Tag } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
-import type { ChatMessage, ChatReply, ChatSession } from "@/lib/api/types";
+import type { ChatMessage, ChatReply, ChatSession, Language } from "@/lib/api/types";
 import { useRefreshAppointments } from "@/lib/queries";
 
 type Details = { session: ChatSession; messages: ChatMessage[] };
@@ -17,7 +17,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
   const refreshAppointments = useRefreshAppointments();
   const [draft, setDraft] = useState("");
   // Messages of this visit. They are shown even if the hospital stores no transcripts.
-  const [sent, setSent] = useState<Pick<ChatMessage, "author" | "content">[]>([]);
+  const [sent, setSent] = useState<Line[]>([]);
   const [confirming, setConfirming] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -67,6 +67,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
   const { session, messages } = details.data;
   const language = LANGUAGES[session.language];
   const active = session.status === "ACTIVE";
+  const writable = active && session.channel === "STAFF";
 
   function submit(message: string) {
     if (message.trim() && !send.isPending) {
@@ -80,6 +81,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-2">
         <p>
           {language.label} <SessionTag status={session.status} />
+          {session.channel === "PATIENT" && <span className="ml-3">Patient on the website{session.callerPhone ? `, ${session.callerPhone}` : ""}</span>}
         </p>
         {session.status !== "ENDED" && (
           <Button look="quiet" busy={finish.isPending} onClick={() => finish.mutate()}>
@@ -111,56 +113,82 @@ export function Chat({ sessionId }: { sessionId: string }) {
         {session.status === "HANDOFF" && (
           <p className="border-l-4 border-iodine bg-iodine-tint px-4 py-2">A person has to take over{session.handoffReason ? `: ${session.handoffReason}` : ""}. Mark it as dealt with when you are done.</p>
         )}
+        {active && !writable && <p className="text-ink-soft">The patient is writing with the assistant. You can read along when you open this again.</p>}
         {session.status === "ENDED" && <p className="text-ink-soft">This conversation has ended.</p>}
-        {active && (
-          <>
-            {confirming && !send.isPending && (
-              <div role="group" aria-label="Quick answer" lang={language.tag} className="flex gap-3">
-                <Button look="primary" onClick={() => submit(language.yes)}>
-                  {language.yes}
-                </Button>
-                <Button onClick={() => submit(language.no)}>{language.no}</Button>
-              </div>
-            )}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit(draft);
-              }}
-              className="flex gap-3"
-            >
-              <input
-                ref={input}
-                aria-label="Message"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                maxLength={1000}
-                autoComplete="off"
-                autoFocus
-                className="min-h-10 min-w-0 grow rounded-sm border border-ink-soft/50 px-3"
-              />
-              <Button type="submit" look="primary" busy={send.isPending} disabled={!draft.trim()}>
-                Send
-              </Button>
-            </form>
-          </>
+        {writable && (
+          <Composer language={session.language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={setDraft} onSend={submit} input={input} label="Message" send="Send" />
         )}
       </div>
     </section>
   );
 }
 
-function Bubble({ author, content }: Pick<ChatMessage, "author" | "content">) {
+export type Line = Pick<ChatMessage, "author" | "content">;
+
+/** `names` tells screen readers who is speaking. */
+export function Bubble({ author, content, names = STAFF_NAMES }: Line & { names?: Record<Line["author"], string> }) {
   const caller = author === "CALLER";
   return (
     <div className={`mb-3 flex ${caller ? "justify-end" : ""}`}>
       <p className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-gentian text-white" : "rounded-md rounded-bl-none bg-gentian-tint"}`}>
-        <span lang="en" className="sr-only">
-          {caller ? "Caller: " : "Assistant: "}
+        <span lang={names === STAFF_NAMES ? "en" : undefined} className="sr-only">
+          {names[author]}:{" "}
         </span>
         {content}
       </p>
     </div>
+  );
+}
+
+const STAFF_NAMES = { CALLER: "Caller", ASSISTANT: "Assistant" };
+
+type ComposerProps = {
+  language: Language;
+  /** The assistant asked for a yes or no. */
+  confirming: boolean;
+  busy: boolean;
+  draft: string;
+  onDraft: (draft: string) => void;
+  onSend: (message: string) => void;
+  input: RefObject<HTMLInputElement | null>;
+  label: string;
+  send: string;
+};
+
+export function Composer({ language, confirming, busy, draft, onDraft, onSend, input, label, send }: ComposerProps) {
+  const { tag, yes, no } = LANGUAGES[language];
+  return (
+    <>
+      {confirming && !busy && (
+        <div role="group" aria-label={`${yes} / ${no}`} lang={tag} className="flex gap-3">
+          <Button look="primary" onClick={() => onSend(yes)}>
+            {yes}
+          </Button>
+          <Button onClick={() => onSend(no)}>{no}</Button>
+        </div>
+      )}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSend(draft);
+        }}
+        className="flex gap-3"
+      >
+        <input
+          ref={input}
+          aria-label={label}
+          value={draft}
+          onChange={(event) => onDraft(event.target.value)}
+          maxLength={1000}
+          autoComplete="off"
+          autoFocus
+          className="min-h-10 min-w-0 grow rounded-sm border border-ink-soft/50 px-3"
+        />
+        <Button type="submit" look="primary" busy={busy} disabled={!draft.trim()}>
+          {send}
+        </Button>
+      </form>
+    </>
   );
 }
 

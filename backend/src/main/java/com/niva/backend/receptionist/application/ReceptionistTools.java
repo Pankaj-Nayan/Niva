@@ -28,7 +28,8 @@ import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
-import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.receptionist.domain.SessionChannel;
+import com.niva.backend.shared.web.InvalidRequestException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -36,7 +37,8 @@ import org.springframework.stereotype.Service;
 /**
  * Everything an AI receptionist can do. Each tool delegates to the module that owns the data, so
  * the rules for staff apply here too. Changing an appointment additionally requires the phone
- * number it was booked with: a manipulated model can't touch appointments by guessing ids.
+ * number it was booked with: a manipulated model can't touch appointments by guessing ids. In a
+ * patient's own conversation, every number but the verified one is refused as well.
  */
 @Service
 public class ReceptionistTools {
@@ -103,15 +105,21 @@ public class ReceptionistTools {
 
 	public FindOrCreateResult findOrCreatePatient(ToolCaller caller, String fullName, String phone) {
 		return this.tools.call(caller, "find_or_create_patient", arguments("fullName", "***", "phone", mask(phone)),
-				() -> this.patients.findOrCreate(fullName, phone, languageOf(caller)),
+				() -> {
+					ReceptionistSession session = requireMayUse(caller, phone);
+					return this.patients.findOrCreate(fullName, phone, session.getLanguage());
+				},
 				result -> "patient " + result.patient().id() + (result.created() ? " created" : " found"));
 	}
 
 	public List<AppointmentInfo> upcomingAppointments(ToolCaller caller, String phone) {
 		return this.tools.call(caller, "find_appointments", arguments("phone", mask(phone)),
-				() -> this.patients.findByPhone(phone)
-					.map(patient -> this.appointments.upcomingOf(patient.id()))
-					.orElse(List.of()),
+				() -> {
+					requireMayUse(caller, phone);
+					return this.patients.findByPhone(phone)
+						.map(patient -> this.appointments.upcomingOf(patient.id()))
+						.orElse(List.of());
+				},
 				ReceptionistTools::count);
 	}
 
@@ -120,14 +128,18 @@ public class ReceptionistTools {
 		return this.tools.call(caller, "book_appointment",
 				arguments("patientId", patientId, "doctorId", doctorId, "startAt", startAt, "idempotencyKey",
 						idempotencyKey),
-				() -> this.appointments.book(new BookingCommand(patientId, doctorId, startAt, reason,
-						AppointmentSource.AI_RECEPTIONIST, idempotencyKey, null)),
+				() -> {
+					requireMayBookFor(caller, patientId);
+					return this.appointments.book(new BookingCommand(patientId, doctorId, startAt, reason,
+							AppointmentSource.AI_RECEPTIONIST, idempotencyKey, null));
+				},
 				result -> "appointment " + result.appointment().id() + (result.replayed() ? " replayed" : " booked"));
 	}
 
 	public AppointmentInfo reschedule(ToolCaller caller, UUID appointmentId, String phone, Instant startAt) {
 		return this.tools.call(caller, "reschedule_appointment",
 				arguments("appointmentId", appointmentId, "phone", mask(phone), "startAt", startAt), () -> {
+					requireMayUse(caller, phone);
 					requireBookedWith(appointmentId, phone);
 					return this.appointments.reschedule(appointmentId, startAt);
 				}, appointment -> "appointment " + appointment.id() + " moved");
@@ -136,6 +148,7 @@ public class ReceptionistTools {
 	public AppointmentInfo cancel(ToolCaller caller, UUID appointmentId, String phone, String reason) {
 		return this.tools.call(caller, "cancel_appointment",
 				arguments("appointmentId", appointmentId, "phone", mask(phone)), () -> {
+					requireMayUse(caller, phone);
 					requireBookedWith(appointmentId, phone);
 					return this.appointments.cancel(appointmentId, reason);
 				}, appointment -> "appointment " + appointment.id() + " cancelled");
@@ -146,9 +159,28 @@ public class ReceptionistTools {
 		return this.doctors.findAll(found.stream().map(AppointmentInfo::doctorId).distinct().toList());
 	}
 
-	/** New patients get their messages in the language of the conversation. */
-	private Language languageOf(ToolCaller caller) {
-		return this.sessions.findOne(caller.sessionId()).map(ReceptionistSession::getLanguage).orElse(null);
+	/** Patients on the website may use the number they verified and no other, whatever the model asks for. */
+	private ReceptionistSession requireMayUse(ToolCaller caller, String phone) {
+		ReceptionistSession session = conversation(caller);
+		if (session.getChannel() == SessionChannel.PATIENT
+				&& !this.patients.normalizePhone(phone).equals(session.getVerifiedPhone())) {
+			throw new InvalidRequestException("This caller can only use the phone number they verified");
+		}
+		return session;
+	}
+
+	private void requireMayBookFor(ToolCaller caller, UUID patientId) {
+		ReceptionistSession session = conversation(caller);
+		if (session.getChannel() == SessionChannel.PATIENT && this.patients.find(patientId)
+			.filter(patient -> patient.phone().equals(session.getVerifiedPhone()))
+			.isEmpty()) {
+			throw new ResourceNotFoundException("Patient");
+		}
+	}
+
+	private ReceptionistSession conversation(ToolCaller caller) {
+		return this.sessions.findOne(caller.sessionId())
+			.orElseThrow(() -> new InvalidRequestException("There is no such conversation"));
 	}
 
 	private void requireBookedWith(UUID appointmentId, String phone) {

@@ -1,7 +1,8 @@
 """Checks a running stack (docker compose --profile app) through its public addresses.
 
 Books, moves and cancels appointments in the demo hospital, by API and by chat, so the backend, the
-AI receptionist (mock provider), MySQL and Redis are all involved. Needs only Python's standard library.
+AI receptionist (mock provider), MySQL and Redis are all involved. Needs only Python's standard library,
+and Docker to read the verification code that the development SMS sender logs.
 
     NIVA_DEMO_PASSWORD=... python infrastructure/smoke_test.py
 """
@@ -9,7 +10,10 @@ AI receptionist (mock provider), MySQL and Redis are all involved. Needs only Py
 import json
 import os
 import re
+import shlex
+import subprocess
 import sys
+import time
 import uuid
 from datetime import date, timedelta
 from urllib.error import HTTPError
@@ -17,6 +21,9 @@ from urllib.request import Request, urlopen
 
 API = os.environ.get("API_URL", "http://localhost:8080")
 WEB = os.environ.get("WEB_URL", "http://localhost:3000")
+BACKEND_LOG = os.environ.get(
+    "BACKEND_LOG_COMMAND", "docker compose -f infrastructure/docker-compose.yml --profile app logs backend"
+)
 PASSWORD = os.environ.get("NIVA_DEMO_PASSWORD", "")
 
 
@@ -49,6 +56,45 @@ def check(what, condition, detail=""):
 
 def login(name):
     return api("POST", "/auth/login", {"email": f"{name}@demo.test", "password": PASSWORD})["accessToken"]
+
+
+def sms_code(phone):
+    """The development sender writes text messages to the backend's log."""
+    for _ in range(10):
+        log = subprocess.run(shlex.split(BACKEND_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
+        found = re.findall(rf"\[dev SMS\] to {re.escape(phone)}: .*?\b(\d{{6}})\b", log)
+        if found:
+            return found[-1]
+        time.sleep(1)
+    sys.exit("FAILED no verification code in the backend's log")
+
+
+def patient_chat(reception):
+    """On the hospital's website: verify a phone number, book, and try to reach another patient's data."""
+    status, page, headers = http("GET", f"{WEB}/chat/demo")
+    check("the patient chat may be framed", status == 200 and "https:" in headers["Content-Security-Policy"].split("frame-ancestors")[1])
+    check("the widget script is served", "data-hospital" in http("GET", f"{WEB}/widget.js")[1])
+    hospital = "/public/hospitals/demo"
+    phone = f"+9196{uuid.uuid4().int % 10**8:08d}"
+    verification = api("POST", f"{hospital}/verifications", {"phone": phone, "language": "HINDI"}, expect=202)
+    confirm = f"{hospital}/verifications/{verification['id']}/confirm"
+    code = sms_code(phone)
+    api("POST", confirm, {"code": "000000" if code != "000000" else "000001"}, expect=400)
+    token = api("POST", confirm, {"code": code})["token"]
+    api("POST", confirm, {"code": code}, expect=400)
+    check("a code works once", True)
+    api("GET", "/patients", token=token, expect=401)
+    say = lambda message: api("POST", "/patient-chat/messages", {"message": message}, token)  # noqa: E731
+    say("मुझे Dr. Meera Rao से अपॉइंटमेंट चाहिए")
+    say("1")
+    question = say("मेरा नाम रवि कुमार")
+    check("the patient is asked to confirm, with the verified number", phone in question["reply"], question)
+    check("the patient can book in Hindi", "बुक हो गया है" in say("हाँ")["reply"])
+    found = api("POST", "/patients/search", {"query": phone, "page": 0, "size": 20}, reception)
+    check("staff see the new patient", len(found["items"]) == 1, found)
+    say("मेरा अपॉइंटमेंट रद्द करें")
+    check("the patient can cancel", "रद्द हो गया है" in say("हाँ")["reply"])
+    api("POST", "/patient-chat/end", token=token, expect=204)
 
 
 def main():
@@ -108,6 +154,7 @@ def main():
     appointment = api("GET", f"/appointments/{appointment['id']}", token=reception)
     check("the chat cancellation is in the calendar", appointment["status"] == "CANCELLED", appointment)
     api("POST", f"{path}/end", token=reception)
+    patient_chat(reception)
     print("All checks passed")
 
 

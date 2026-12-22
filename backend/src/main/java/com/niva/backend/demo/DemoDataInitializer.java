@@ -106,6 +106,8 @@ class DemoDataInitializer implements ApplicationRunner {
 			insert("hospitals (id, code, name, contact_email, status, time_zone, created_at, updated_at, version)",
 					this.hospital, HOSPITAL_CODE, "Niva Demo Hospital", "contact@demo.test", "ACTIVE", ZONE.getId(),
 					this.now, this.now, 0);
+			insert("receptionist_settings (id, hospital_id, enabled, widget_enabled, language, transcript_retention_days, "
+					+ "updated_at, version)", id(), this.hospital, true, true, "ENGLISH", 30, this.now, 0);
 			user("platform@demo.test", "Platform Admin", Role.PLATFORM_ADMIN, null);
 			user("admin@demo.test", "Kavita Shetty", Role.HOSPITAL_ADMIN, this.hospital);
 			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);

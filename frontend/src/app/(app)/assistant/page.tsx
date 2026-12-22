@@ -81,7 +81,10 @@ function Conversations({ selected, onSelect }: { selected?: string; onSelect: (i
                 <span className="flex items-center justify-between gap-2">
                   {formatMoment(session.lastActivityAt, zone)} <SessionTag status={session.status} />
                 </span>
-                <span className="block truncate text-sm text-ink-soft">{session.handoffReason ?? LANGUAGES[session.language].label}</span>
+                <span className="block truncate text-sm text-ink-soft">
+                  {session.channel === "PATIENT" ? "Website: " : ""}
+                  {session.handoffReason ?? LANGUAGES[session.language].label}
+                </span>
               </button>
             </li>
           ))}
@@ -100,12 +103,14 @@ function useConversations(status: ChatSession["status"] | undefined) {
 
 function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings; onClose: () => void }) {
   const client = useQueryClient();
+  const hospital = useHospital().data;
   const save = useMutation({
     mutationFn: (values: FormData) =>
       call<ReceptionistSettings>(
         api.PUT("/api/v1/receptionist/settings", {
           body: {
             enabled: values.get("enabled") === "true",
+            widgetEnabled: values.get("widgetEnabled") === "true",
             language: values.get("language") as Language,
             transcriptRetentionDays: Number(values.get("transcriptRetentionDays")),
           },
@@ -123,6 +128,16 @@ function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings;
           <option value="true">On</option>
           <option value="false">Off</option>
         </SelectField>
+        <SelectField label="Chat for patients on your website" name="widgetEnabled" defaultValue={String(settings.widgetEnabled)} hint="Patients verify their phone number with a code and can then book, move or cancel their own appointments.">
+          <option value="true">On</option>
+          <option value="false">Off</option>
+        </SelectField>
+        {settings.widgetEnabled && hospital && (
+          <label className="grid gap-1">
+            <span className="font-medium">Add this line to your website</span>
+            <textarea readOnly rows={3} onFocus={(event) => event.currentTarget.select()} value={`<script src="${window.location.origin}/widget.js" data-hospital="${hospital.slug}" async></script>`} className="rounded-sm border border-ink-soft/50 bg-paper p-2 text-sm break-all" />
+          </label>
+        )}
         <SelectField label="Usual language" name="language" defaultValue={settings.language}>
           {LANGUAGE_OPTIONS}
         </SelectField>

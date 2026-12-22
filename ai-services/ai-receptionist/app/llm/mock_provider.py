@@ -63,9 +63,9 @@ class MockProvider:
         slot = _pick_slot(found["get_slots"], said)
         if slot is None:
             return speak.offer(doctor["name"], found["get_slots"])
-        name, phone = _name(said), _phone(said)
+        name, phone = _name(said), speak.phone(said)
         if name is None or phone is None:
-            return speak("mock_who")
+            return speak("mock_name" if speak.phone_verified else "mock_who")
         return self._call(
             "book_appointment",
             doctor_id=doctor["id"],
@@ -77,7 +77,7 @@ class MockProvider:
     def _change(
         self, speak: "_Speaker", intent: Intent, said: list[str], found: dict[str, Any], first_day: date
     ) -> Message:
-        phone = _phone(said)
+        phone = speak.phone(said)
         if phone is None:
             return speak("mock_which_phone")
         if "find_appointments" not in found:
@@ -165,6 +165,11 @@ class _Speaker:
         named = _LANGUAGE.search(system)
         by_name = {name: language for language, name in LANGUAGE_NAMES.items()}
         self._language = by_name[named[1]] if named else Language.ENGLISH
+
+        self.phone_verified = "phone number is verified" in system
+
+    def phone(self, said: list[str]) -> str | None:
+        return "verified" if self.phone_verified else _phone(said)  # the tools replace it
 
     def __call__(self, key: str, **values: str) -> Message:
         return Message(role="assistant", text=say(key, self._language, **values))

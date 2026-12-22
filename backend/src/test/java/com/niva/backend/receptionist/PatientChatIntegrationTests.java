@@ -1,0 +1,377 @@
+package com.niva.backend.receptionist;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
+
+import com.jayway.jsonpath.JsonPath;
+import com.niva.backend.notification.application.NotificationDispatcher;
+import com.niva.backend.receptionist.application.ReceptionistChat;
+import com.niva.backend.support.IntegrationTest;
+import com.niva.backend.support.RecordingSmsSender;
+import com.niva.backend.support.StubAiService;
+import com.niva.backend.support.TestFixtures;
+import com.niva.backend.support.TestFixtures.Clinic;
+import com.niva.backend.support.TestFixtures.Session;
+import com.nimbusds.jwt.SignedJWT;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The chat on a hospital's website: strangers use it, so most of this is about what they can't do. */
+@IntegrationTest
+class PatientChatIntegrationTests {
+
+	private static final String TOOLS = "/api/v1/ai-tools";
+
+	private static final String MESSAGES = "/api/v1/patient-chat/messages";
+
+	private static final String OTHER_PATIENT = "9876543210"; // registered by TestFixtures.clinic()
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private TestFixtures fixtures;
+
+	@Autowired
+	private StubAiService ai;
+
+	@Autowired
+	private RecordingSmsSender sms;
+
+	@Autowired
+	private NotificationDispatcher dispatcher;
+
+	@Autowired
+	private ReceptionistChat chat;
+
+	@Autowired
+	private StringRedisTemplate redis;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private Clinic clinic;
+
+	private String phone;
+
+	private String ip;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		this.clinic = this.fixtures.clinic();
+		offerChat(this.clinic, true).andExpect(status().isOk());
+		this.phone = "+9191%08d".formatted(ThreadLocalRandom.current().nextInt(100_000_000));
+		this.ip = randomIp();
+		this.ai.answer(200, StubAiService.GREETING);
+	}
+
+	@Test
+	void verifiedPatientChatsAndTheNumberReachesTheAssistant() throws Exception {
+		this.fixtures.get(publicPath(this.clinic), null)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value(this.clinic.hospital().getName()))
+			.andExpect(jsonPath("$.length()").value(2));
+
+		Session patient = verify(this.clinic, this.phone, "HINDI");
+		assertThat(this.sms.sentTo(this.phone)).contains("आपका कोड", this.clinic.hospital().getName());
+		assertThat(SignedJWT.parse(patient.accessToken()).getJWTClaimsSet().toString())
+			.doesNotContain(this.phone.substring(3));
+		send(patient, "Namaste").andExpect(status().isOk())
+			.andExpect(jsonPath("$.reply").value("Hello!"))
+			.andExpect(jsonPath("$.status").value("ACTIVE"));
+		String request = this.ai.received().getFirst().body();
+		assertThat(JsonPath.<String>read(request, "$.verifiedPhone")).isEqualTo(this.phone);
+		assertThat(JsonPath.<String>read(request, "$.language")).isEqualTo("hi");
+
+		this.fixtures.get("/api/v1/receptionist/sessions", this.clinic.receptionist())
+			.andExpect(jsonPath("$.items[0].channel").value("PATIENT"))
+			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone))
+			.andExpect(jsonPath("$.items[0].startedBy").isEmpty());
+		this.fixtures.post("/api/v1/patient-chat/end", patient, null).andExpect(status().isNoContent());
+		send(patient, "hello?").andExpect(status().isConflict());
+	}
+
+	@Test
+	void toolsRefuseEveryOtherPatientWhateverTheModelAsks() throws Exception {
+		String foreign = TestFixtures.read(this.fixtures.post("/api/v1/appointments", this.clinic.receptionist(),
+				booking(this.clinic.patientId(), "10:00")), "$.id");
+		Session tools = toolsOf(verify(this.clinic, this.phone, "ENGLISH"));
+		String theirs = "{\"phone\":\"" + OTHER_PATIENT + "\"}";
+		String mine = "{\"phone\":\"" + this.phone + "\"}";
+		String path = TOOLS + "/appointments/" + foreign;
+
+		// With the other patient's number, and with the caller's own number for the other's appointment
+		this.fixtures.post(TOOLS + "/appointments/search", tools, theirs).andExpect(status().isBadRequest());
+		this.fixtures.post(TOOLS + "/patients/find-or-create", tools,
+				"{\"fullName\":\"X Y\",\"phone\":\"" + OTHER_PATIENT + "\"}")
+			.andExpect(status().isBadRequest());
+		this.fixtures.post(path + "/cancel", tools, theirs).andExpect(status().isBadRequest());
+		this.fixtures.post(path + "/cancel", tools, mine).andExpect(status().isNotFound());
+		String move = "\"startAt\":\"" + this.clinic.slot(2, "11:00") + "\"}";
+		this.fixtures.post(path + "/reschedule", tools, theirs.replace("}", "," + move))
+			.andExpect(status().isBadRequest());
+		this.fixtures.post(path + "/reschedule", tools, mine.replace("}", "," + move)).andExpect(status().isNotFound());
+		book(tools, this.clinic.patientId()).andExpect(status().isNotFound());
+		this.fixtures.post(TOOLS + "/appointments/search", tools, mine)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$").isEmpty());
+		this.fixtures.get("/api/v1/appointments/" + foreign, this.clinic.receptionist())
+			.andExpect(jsonPath("$.status").value("BOOKED"));
+	}
+
+	@Test
+	void patientManagesTheirOwnAppointmentAndGetsAnSms() throws Exception {
+		Session tools = toolsOf(verify(this.clinic, this.phone, "KANNADA"));
+		String mine = "{\"phone\":\"" + this.phone + "\"}";
+		String patientId = TestFixtures.read(this.fixtures
+			.post(TOOLS + "/patients/find-or-create", tools, mine.replace("}", ",\"fullName\":\"Ravi Kumar\"}"))
+			.andExpect(jsonPath("$.created").value(true)), "$.id");
+		String id = TestFixtures.read(book(tools, UUID.fromString(patientId)).andExpect(status().isCreated()), "$.id");
+		this.fixtures.post(TOOLS + "/appointments/search", tools, mine).andExpect(jsonPath("$[0].id").value(id));
+		Awaitility.await().until(() -> {
+			this.dispatcher.dispatchDue();
+			return this.sms.sentTo(this.phone).contains("Dr. Rao");
+		});
+		this.fixtures.post(TOOLS + "/appointments/" + id + "/cancel", tools, mine)
+			.andExpect(jsonPath("$.status").value("CANCELLED"));
+	}
+
+	@Test
+	void patientTokenOpensNothingElse() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		for (String path : List.of("/api/v1/patients", "/api/v1/appointments", "/api/v1/hospital",
+				"/api/v1/receptionist/sessions", TOOLS + "/hospital")) {
+			this.fixtures.get(path, patient).andExpect(status().isUnauthorized());
+		}
+		this.fixtures.post(MESSAGES, null, "{\"message\":\"hi\"}").andExpect(status().isUnauthorized());
+		for (Session user : List.of(this.clinic.admin(), this.clinic.receptionist())) {
+			this.fixtures.post(MESSAGES, user, "{\"message\":\"hi\"}").andExpect(status().isUnauthorized());
+		}
+		send(patient, "hi").andExpect(status().isOk());
+		this.fixtures.post(MESSAGES, toolsOf(patient), "{\"message\":\"hi\"}").andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void staffCannotWriteInAPatientsConversation() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		String id = SignedJWT.parse(patient.accessToken()).getJWTClaimsSet().getStringClaim("session_id");
+		this.fixtures.post("/api/v1/receptionist/sessions/" + id + "/messages", this.clinic.receptionist(),
+				"{\"message\":\"yes\"}")
+			.andExpect(status().isConflict());
+		Clinic other = this.fixtures.clinic();
+		this.fixtures.get("/api/v1/receptionist/sessions/" + id, other.admin()).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void codeWorksOnceForItsHospitalOnly() throws Exception {
+		Clinic other = this.fixtures.clinic();
+		offerChat(other, true);
+		String id = requestCode(this.clinic, this.phone);
+		String code = this.sms.codeSentTo(this.phone);
+		confirm(other, id, code).andExpect(status().isBadRequest());
+		confirm(this.clinic, UUID.randomUUID().toString(), code).andExpect(status().isBadRequest());
+		confirm(this.clinic, id, code).andExpect(status().isOk())
+			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+		confirm(this.clinic, id, code).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("The code is wrong or no longer valid"));
+	}
+
+	@Test
+	void rightCodeUsedAtTheSameTimeWorksOnce() throws Exception {
+		String id = requestCode(this.clinic, this.phone);
+		String code = this.sms.codeSentTo(this.phone);
+		Callable<Integer> attempt = () -> confirm(this.clinic, id, code).andReturn().getResponse().getStatus();
+		try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+			List<Integer> results = executor.invokeAll(List.of(attempt, attempt, attempt, attempt))
+				.stream()
+				.map(Future::resultNow)
+				.toList();
+			assertThat(results).containsOnlyOnce(200).filteredOn(status -> status == 400).hasSize(3);
+		}
+	}
+
+	@Test
+	void codeIsUselessAfterFiveWrongOnesAndIsStoredHashed() throws Exception {
+		String id = requestCode(this.clinic, this.phone);
+		String code = this.sms.codeSentTo(this.phone);
+		String key = "receptionist:verification:" + this.clinic.hospital().getId() + ":" + id;
+		assertThat(this.redis.opsForValue().get(key)).doesNotContain(code);
+		assertThat(this.redis.getExpire(key)).isBetween(1L, 300L);
+		String wrong = code.equals("000000") ? "000001" : "000000";
+		for (int i = 0; i < 5; i++) {
+			confirm(this.clinic, id, wrong).andExpect(status().isBadRequest());
+		}
+		confirm(this.clinic, id, code).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void codesAreLimitedPerNumberAndPerClient() throws Exception {
+		for (int i = 0; i < 3; i++) {
+			this.ip = randomIp();
+			sendCode(this.clinic, this.phone).andExpect(status().isAccepted());
+		}
+		sendCode(this.clinic, this.phone).andExpect(status().isTooManyRequests());
+		this.ip = randomIp();
+		for (int i = 0; i < 10; i++) {
+			sendCode(this.clinic, "+9192%08d".formatted(ThreadLocalRandom.current().nextInt(100_000_000)))
+				.andExpect(status().isAccepted());
+		}
+		sendCode(this.clinic, "+919300000000").andExpect(status().isTooManyRequests());
+	}
+
+	@Test
+	void answersDoNotRevealWhoIsAPatient() throws Exception {
+		String known = "+91" + OTHER_PATIENT;
+		this.redis.delete(this.redis.keys("*patient-code:phone:*")); // other tests may have used this number
+		String first = sendCode(this.clinic, known).andExpect(status().isAccepted())
+			.andReturn().getResponse().getContentAsString();
+		String second = sendCode(this.clinic, this.phone).andExpect(status().isAccepted())
+			.andReturn().getResponse().getContentAsString();
+		assertThat(first.replaceAll("[0-9a-f]", "x")).isEqualTo(second.replaceAll("[0-9a-f]", "x"));
+	}
+
+	@Test
+	void invalidNumbersOtherCountriesAndOutagesAreRefused() throws Exception {
+		sendCode(this.clinic, "12").andExpect(status().isBadRequest());
+		sendCode(this.clinic, "+14155552671").andExpect(status().isBadRequest());
+		this.sms.failFor(this.phone);
+		sendCode(this.clinic, this.phone).andExpect(status().isServiceUnavailable())
+			.andExpect(jsonPath("$.detail").value("The code could not be sent. Try again."));
+	}
+
+	@Test
+	void chatIsClosedUntilTheHospitalOpensItAndWhenItIsSuspended() throws Exception {
+		Clinic closed = this.fixtures.clinic();
+		this.fixtures.get(publicPath(closed), null).andExpect(status().isNotFound());
+		sendCode(closed, this.phone).andExpect(status().isNotFound());
+		this.fixtures.get("/api/v1/public/hospitals/no-such-hospital", null).andExpect(status().isNotFound());
+
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		offerChat(this.clinic, false);
+		send(patient, "hi").andExpect(status().isConflict());
+		offerChat(this.clinic, true);
+		send(patient, "hi").andExpect(status().isOk());
+		this.jdbc.update("update hospitals set status = 'SUSPENDED' where id = uuid_to_bin(?)",
+				this.clinic.hospital().getId().toString());
+		this.fixtures.get(publicPath(this.clinic), null).andExpect(status().isNotFound());
+		send(patient, "hi").andExpect(status().isConflict());
+	}
+
+	@Test
+	void messagesAreRateLimited() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		for (int i = 0; i < 10; i++) {
+			send(patient, "hi").andExpect(status().isOk());
+		}
+		send(patient, "hi").andExpect(status().isTooManyRequests());
+	}
+
+	@Test
+	void numbersAreForgottenWithTheTranscriptButNotWhileStaffHaveToCallBack() throws Exception {
+		String done = sessionOf(verify(this.clinic, this.phone, "ENGLISH"));
+		String waiting = sessionOf(verify(this.clinic, this.phone, "ENGLISH"));
+		this.jdbc.update("update receptionist_sessions set last_activity_at = utc_timestamp() - interval 31 day, "
+				+ "status = if(id = uuid_to_bin(?), 'HANDOFF', 'ENDED') where id in (uuid_to_bin(?), uuid_to_bin(?))",
+				waiting, waiting, done);
+		this.chat.purgeExpiredTranscripts();
+		assertThat(phoneOf(done)).isNull();
+		assertThat(phoneOf(waiting)).isEqualTo(this.phone);
+	}
+
+	private Session verify(Clinic at, String number, String language) throws Exception {
+		String id = TestFixtures.read(sendCode(at, number, language).andExpect(status().isAccepted()), "$.id");
+		return new Session(TestFixtures.read(
+				confirm(at, id, this.sms.codeSentTo(number)).andExpect(status().isOk()), "$.token"), null);
+	}
+
+	private String requestCode(Clinic at, String number) throws Exception {
+		return TestFixtures.read(sendCode(at, number).andExpect(status().isAccepted()), "$.id");
+	}
+
+	private ResultActions sendCode(Clinic at, String number) throws Exception {
+		return sendCode(at, number, "ENGLISH");
+	}
+
+	private ResultActions sendCode(Clinic at, String number, String language) throws Exception {
+		String from = this.ip;
+		return this.mvc.perform(post(publicPath(at) + "/verifications").with(request -> {
+			request.setRemoteAddr(from);
+			return request;
+		})
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"phone\":\"%s\",\"language\":\"%s\"}".formatted(number, language)));
+	}
+
+	private ResultActions confirm(Clinic at, String id, String code) throws Exception {
+		return this.fixtures.post(publicPath(at) + "/verifications/" + id + "/confirm", null,
+				"{\"code\":\"" + code + "\"}");
+	}
+
+	private ResultActions send(Session patient, String message) throws Exception {
+		return this.fixtures.post(MESSAGES, patient, "{\"message\":\"" + message + "\"}");
+	}
+
+	/** The token the AI service gets for the tools when this patient writes something. */
+	private Session toolsOf(Session patient) throws Exception {
+		send(patient, "hi").andExpect(status().isOk());
+		return new Session(JsonPath.read(this.ai.received().getLast().body(), "$.toolToken"), null);
+	}
+
+	private ResultActions book(Session tools, UUID patientId) throws Exception {
+		return this.mvc.perform(post(TOOLS + "/appointments").header(HttpHeaders.AUTHORIZATION, tools.bearer())
+			.header("Idempotency-Key", UUID.randomUUID().toString())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(booking(patientId, "12:00")));
+	}
+
+	private String booking(UUID patientId, String time) {
+		return "{\"patientId\":\"%s\",\"doctorId\":\"%s\",\"startAt\":\"%s\"}".formatted(patientId,
+				this.clinic.doctorId(), this.clinic.slot(2, time));
+	}
+
+	private ResultActions offerChat(Clinic at, boolean open) throws Exception {
+		return this.fixtures.call(HttpMethod.PUT, "/api/v1/receptionist/settings", at.admin(),
+				"{\"enabled\":true,\"widgetEnabled\":%s,\"language\":\"ENGLISH\",\"transcriptRetentionDays\":30}"
+					.formatted(open));
+	}
+
+	private static String sessionOf(Session patient) throws Exception {
+		return SignedJWT.parse(patient.accessToken()).getJWTClaimsSet().getStringClaim("session_id");
+	}
+
+	private String phoneOf(String sessionId) {
+		return this.jdbc.queryForObject("select verified_phone from receptionist_sessions where id = uuid_to_bin(?)",
+				String.class, sessionId);
+	}
+
+	private static String publicPath(Clinic at) {
+		return "/api/v1/public/hospitals/" + at.hospital().getCode();
+	}
+
+	private static String randomIp() {
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		return "10.%d.%d.%d".formatted(random.nextInt(256), random.nextInt(256), random.nextInt(256));
+	}
+
+}

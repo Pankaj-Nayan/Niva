@@ -2,6 +2,7 @@ package com.niva.backend.receptionist.application;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -23,5 +24,27 @@ public record ReceptionistProperties(
 		@DefaultValue("http://localhost:8000") URI aiUrl,
 		@DefaultValue("100s") Duration aiTimeout,
 		@DefaultValue("20") int messagesPerMinute,
-		@DefaultValue("30m") Duration sessionIdle) {
+		@DefaultValue("30m") Duration sessionIdle,
+		@DefaultValue PatientChat patientChat) {
+
+	/**
+	 * Limits of the public chat. They bound what strangers can cost a hospital in SMS and model use.
+	 * @param smsPrefixes numbers must start with one of these to get a code: fraudsters earn from
+	 *     messages to expensive destinations
+	 * @param codeTtl how long a code is valid
+	 * @param maxAttempts wrong codes before a new one is needed
+	 * @param tokenTtl the longest possible conversation
+	 */
+	public record PatientChat(
+			@DefaultValue("+91") List<String> smsPrefixes,
+			@DefaultValue("5m") Duration codeTtl,
+			@DefaultValue("5") int maxAttempts,
+			@DefaultValue("3") int codesPerPhone,
+			@DefaultValue("10") int codesPerIp,
+			@DefaultValue("15m") Duration codeWindow,
+			@DefaultValue("100") int codesPerHospitalAndHour,
+			@DefaultValue("60m") Duration tokenTtl,
+			@DefaultValue("10") int messagesPerMinute,
+			@DefaultValue("1000") int messagesPerHospitalAndHour) {
+	}
 }

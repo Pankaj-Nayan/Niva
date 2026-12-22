@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import com.niva.backend.patient.application.PatientService;
 import com.niva.backend.patient.application.PatientService.PatientDetails;
+import com.niva.backend.patient.application.PhoneNumbers;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.patient.domain.PatientRepository;
 import com.niva.backend.shared.i18n.Language;
@@ -25,9 +26,12 @@ public class PatientDirectory {
 
 	private final PatientService service;
 
-	PatientDirectory(PatientRepository patients, PatientService service) {
+	private final PhoneNumbers phoneNumbers;
+
+	PatientDirectory(PatientRepository patients, PatientService service, PhoneNumbers phoneNumbers) {
 		this.patients = patients;
 		this.service = service;
+		this.phoneNumbers = phoneNumbers;
 	}
 
 	public Optional<PatientInfo> find(UUID id) {
@@ -39,6 +43,11 @@ public class PatientDirectory {
 			.stream()
 			.map(PatientDirectory::toInfo)
 			.collect(Collectors.toMap(PatientInfo::id, Function.identity()));
+	}
+
+	/** E.164, as in {@link PatientInfo#phone()}. Rejects what can't be a phone number. */
+	public String normalizePhone(String phone) {
+		return this.phoneNumbers.normalize(phone);
 	}
 
 	public Optional<PatientInfo> findByPhone(String phone) {

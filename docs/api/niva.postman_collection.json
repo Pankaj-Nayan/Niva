@@ -518,7 +518,7 @@
             "description": "A shorter retention period also deletes older transcripts, at the next nightly cleanup.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enabled\": true,\n  \"language\": \"ENGLISH\",\n  \"transcriptRetentionDays\": 0\n}",
+              "raw": "{\n  \"enabled\": true,\n  \"language\": \"ENGLISH\",\n  \"transcriptRetentionDays\": 0,\n  \"widgetEnabled\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1413,6 +1413,140 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient chat",
+      "item": [
+        {
+          "name": "Name and language of a hospital that offers the chat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "404 if it doesn't.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Send a code by SMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/verifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "verifications"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Rate limited per number, client and hospital. The answer doesn't tell whether the number belongs to a patient.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"ENGLISH\",\n  \"phone\": \"<phone>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Exchange the code for a chat token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/verifications/:id/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "verifications",
+                ":id",
+                "confirm"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                },
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Works once. After 5 wrong codes a new one is needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"<code>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }

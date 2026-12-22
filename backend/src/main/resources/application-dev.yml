@@ -15,7 +15,9 @@ springdoc:
 
 niva:
   notification:
-    log-content: true # the log sender prints whole messages, including invite links
+    sms-sender: ${NIVA_SMS_SENDER:log}
+    log-content: true # the log sender prints whole messages, including invite links and
+    # verification codes
   security:
     public-api-docs: true
     jwt:

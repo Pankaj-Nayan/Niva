@@ -143,8 +143,9 @@ def problem(status: int, detail: str) -> httpx.Response:
 class Caller:
     """Talks to the service the way the backend does."""
 
-    def __init__(self, client: httpx.AsyncClient, language: str = "en") -> None:
+    def __init__(self, client: httpx.AsyncClient, language: str = "en", phone: str | None = None) -> None:
         self.client = client
+        self.phone = phone
         self.language = language
         self.hospital, self.session = uuid.uuid4(), uuid.uuid4()
 
@@ -152,7 +153,12 @@ class Caller:
         bearer = token or service_token(self.hospital, self.session)
         return await self.client.post(
             "/v1/chat",
-            json={"message": message, "language": self.language, "toolToken": "tool-token"},
+            json={
+                "message": message,
+                "language": self.language,
+                "toolToken": "tool-token",
+                "verifiedPhone": self.phone,
+            },
             headers={"Authorization": f"Bearer {bearer}", **headers},
         )
 
@@ -203,4 +209,4 @@ def caller(client: httpx.AsyncClient) -> Caller:
 
 @pytest.fixture
 def new_caller(client: httpx.AsyncClient) -> Callable[..., Caller]:
-    return lambda language="en": Caller(client, language)
+    return lambda language="en", phone=None: Caller(client, language, phone)

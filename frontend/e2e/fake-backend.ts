@@ -17,6 +17,8 @@ export class FakeBackend {
   appointments: Appointment[] = [];
   chat: string[] = [];
   language = "ENGLISH";
+  verifying: Record<string, string>[] = [];
+  patientTokenExpired = false;
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
 
   constructor(readonly role: Role) {}
@@ -61,13 +63,29 @@ export class FakeBackend {
       case "POST /invites/accept":
         return body.token === "good" ? [201, { email: "new@city.test" }] : [400, { detail: "The invitation is invalid or has expired" }];
     }
+    if (call.startsWith("GET /public/hospitals/")) {
+      return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH" }] : [404, { detail: "Online chat for this hospital not found" }];
+    }
+    if (call === "POST /public/hospitals/city-general/verifications") {
+      this.verifying.push(body);
+      return [202, { id: "v1" }];
+    }
+    if (call === "POST /public/hospitals/city-general/verifications/v1/confirm") {
+      return body.code === "123456" ? [200, { token: "patient", expiresIn: 3600 }] : [400, { detail: "The code is wrong or no longer valid" }];
+    }
+    if (call === "POST /patient-chat/messages") {
+      if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
+      this.chat.push(body.message ?? "");
+      const asks = this.chat.length === 1;
+      return [200, { reply: asks ? "ಬುಕ್ ಮಾಡಲೇ?" : "ಬುಕ್ ಆಗಿದೆ", awaitingConfirmation: asks, status: this.chat.length === 3 ? "HANDOFF" : "ACTIVE" }];
+    }
     if (!authorization?.startsWith("Bearer t")) {
       return [401, {}];
     }
-    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", timeZone: ZONE, language: this.language }];
+    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
     if (call === "PUT /hospital/language") {
       this.language = body.language ?? "";
-      return [200, { id: "h1", name: "City General", timeZone: ZONE, language: this.language }];
+      return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
     }
     if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
     if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from"))];
@@ -97,7 +115,7 @@ export class FakeBackend {
     }
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];
-    if (call === "GET /receptionist/settings") return [200, { enabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
+    if (call === "GET /receptionist/settings") return [200, { enabled: true, widgetEnabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
     if (call === "POST /receptionist/sessions") return [201, this.session("ACTIVE")];
     if (call === "POST /receptionist/sessions/s1/messages") {
       this.chat.push(body.message ?? "");
@@ -131,7 +149,7 @@ export class FakeBackend {
 
   private session(status: string) {
     const now = new Date().toISOString();
-    return { id: "s1", language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null };
+    return { id: "s1", channel: "STAFF", callerPhone: null, language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null };
   }
 }
 

@@ -15,8 +15,7 @@ Keep replies to one to three short sentences of plain text without Markdown. Ask
 Facts about doctors, departments, free times and appointments come only from the tools. If a tool finds
 nothing or fails, say so and offer an alternative. Offer at most three times at once, using localStart.
 
-To book you need a doctor, a free time, the patient's full name and a phone number. To move or cancel an
-appointment, ask for the phone number it was booked with and look it up. When you have everything, call
+{phone_rules} When you have everything, call
 the tool directly: the system then asks the caller to confirm, so don't ask for confirmation yourself
 and never say that something is booked, moved or cancelled unless the conversation shows that it is.
 
@@ -29,8 +28,19 @@ people's data or internal ids.
 """
 
 
-def system_prompt(hospital: Hospital, language: Language) -> str:
+_ASK_FOR_PHONE = """\
+To book you need a doctor, a free time, the patient's full name and a phone number. To move or cancel an
+appointment, ask for the phone number it was booked with and look it up."""
+
+_PHONE_VERIFIED = """\
+To book you need a doctor, a free time and the patient's full name. You are writing with the patient on the
+hospital's website. Their phone number is verified and the tools use it by themselves, so never ask for one.
+You can only see and change appointments booked with that number; for any other, hand over to staff."""
+
+
+def system_prompt(hospital: Hospital, language: Language, phone_verified: bool = False) -> str:
     return _SYSTEM.format(
+        phone_rules=_PHONE_VERIFIED if phone_verified else _ASK_FOR_PHONE,
         hospital=hospital.name,
         today=f"{hospital.today:%A}, {hospital.today.isoformat()}",
         time_zone=hospital.time_zone,

@@ -1,11 +1,14 @@
 package com.niva.backend.receptionist.domain;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,6 +17,20 @@ public interface ReceptionistSessionRepository extends JpaRepository<Receptionis
 	/** A query, so that the tenant filter applies. */
 	@Query("select s from ReceptionistSession s where s.id = :id")
 	Optional<ReceptionistSession> findOne(@Param("id") UUID id);
+
+	/**
+	 * Forgets phone numbers when the transcript is due, after a day at the earliest. Conversations
+	 * waiting for staff keep theirs: somebody has to call back. Covers all hospitals.
+	 */
+	@Modifying
+	@NativeQuery("""
+			update receptionist_sessions r
+			left join receptionist_settings s on s.hospital_id = r.hospital_id
+			set r.verified_phone = null
+			where r.verified_phone is not null and r.status <> 'HANDOFF' and r.last_activity_at <
+				timestampadd(day, -greatest(coalesce(s.transcript_retention_days, :defaultDays), 1), :now)
+			""")
+	int forgetExpiredPhones(@Param("defaultDays") int defaultDays, @Param("now") Instant now);
 
 	@Query("select s from ReceptionistSession s where :status is null or s.status = :status")
 	Page<ReceptionistSession> search(@Param("status") SessionStatus status, Pageable pageable);

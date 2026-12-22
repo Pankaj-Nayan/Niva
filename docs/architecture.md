@@ -69,7 +69,7 @@ them on every build.
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
 | `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment, notification | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -83,7 +83,7 @@ flowchart BT
     patient --> shared
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
-    receptionist --> appointment & doctor & department & patient & hospital
+    receptionist --> appointment & doctor & department & patient & hospital & notification
     notification --> identity & appointment & doctor & patient & hospital
 ```
 
@@ -145,9 +145,9 @@ erDiagram
 | `doctor_schedule_exceptions` | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
 | `patients` | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
 | `appointments` | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
-| `receptionist_sessions` | `hospital_id`, `started_by`, `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
+| `receptionist_sessions` | `hospital_id`, `channel` (STAFF/PATIENT), `started_by` (staff) or `verified_phone` (patient), `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
 | `receptionist_messages` | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
-| `receptionist_settings` | `hospital_id` (unique), `enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
+| `receptionist_settings` | `hospital_id` (unique), `enabled`, `widget_enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
 | `ai_audit_log` | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
 | `notifications` | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
@@ -280,9 +280,11 @@ Role-based, always within the tenant boundary of §5.
 
 - The `roles` claim becomes `ROLE_*` authorities. Endpoints and services declare requirements
   with `@PreAuthorize("hasRole('HOSPITAL_ADMIN')")` (method security is enabled).
-- URL rules only distinguish public, authenticated and `/api/v1/ai-tools/**` (service tokens only).
+- URL rules only distinguish public, authenticated, `/api/v1/ai-tools/**` (service tokens only) and
+  `/api/v1/patient-chat/**` (tokens of verified patients only). `/api/v1/public/**` is for visitors of a hospital's website.
   `/internal/**` stays closed.
-- Patients are records, not users. Patient self-service login is out of scope until specified.
+- Patients are records, not users. On the website they prove their phone number for one conversation
+  ([ADR-0016](adr/0016-patient-chat-with-verified-phone.md)).
 - 401 and 403 responses from the filter chain and from method security are RFC 9457 problem
   details. 401 also carries the RFC 6750 `WWW-Authenticate: Bearer` challenge.
 
@@ -355,8 +357,27 @@ Guardrails:
   provider, so a hospital needs a data-processing agreement with that provider before using it.
 - **Idempotency.** A confirmed booking has a fixed `Idempotency-Key`, so repeating it is harmless.
 
-Open product questions: further channels (telephony, WhatsApp, public web widget) and how to verify a
-patient's identity there.
+### Patients on the hospital's website
+
+Decision: [ADR-0016](adr/0016-patient-chat-with-verified-phone.md).
+
+```mermaid
+sequenceDiagram
+    participant P as Patient (widget)
+    participant BE as Backend
+    participant AI as ai-receptionist
+    P->>BE: POST /public/hospitals/{slug}/verifications (phone, language)
+    BE-->>P: code by SMS
+    P->>BE: POST .../verifications/{id}/confirm (code)
+    BE-->>P: token for one conversation
+    P->>BE: POST /patient-chat/messages (patient token)
+    BE->>AI: message, tool token, verified phone
+    AI->>BE: tools, refused for any other phone number
+    BE-->>P: reply
+```
+
+The conversation is the same as for staff, but bound to the verified number. Handoffs appear in the staff's list with that
+number, so that somebody can call back.
 
 ## 9. Notifications
 
@@ -364,8 +385,8 @@ Decision: [ADR-0011](adr/0011-transactional-notification-outbox.md).
 
 - Domain events are handled synchronously by writing an outbox row (`notifications`) in the
   publisher's transaction. A scheduled dispatcher delivers it with retries and backoff.
-- `NotificationSender` is the provider interface: `log` for development, `smtp` for e-mail. A
-  channel without a provider (SMS today) is recorded as `SKIPPED`.
+- `NotificationSender` delivers e-mail (`log` for development, `smtp`), `SmsSender` text messages (`log` for
+  development only so far). Without an `SmsSender`, SMS are recorded as `SKIPPED`.
 - **Languages.** Each template exists in English, Hindi and Kannada (`notification-templates/<language>/`). Patients get
   the language in their record, otherwise the hospital's, which also applies to staff. Hospital admins set it under
   Settings. A patient registered by the AI receptionist keeps the language of that conversation.
@@ -416,10 +437,12 @@ The full variable list is in [`backend/README.md`](../backend/README.md#configur
 
 ## 13. Known gaps and next steps
 
-- **Channels for patients.** The AI receptionist is used by staff. Telephony, WhatsApp or a public widget need a way to
-  verify callers, and protection against abuse.
-- **SMS.** The outbox records SMS as `SKIPPED` until a provider is connected.
-- **Families.** A phone number belongs to one patient per hospital, so relatives can't share one.
+- **More channels for patients.** Besides the website, telephony and WhatsApp are possible. They can use the same
+  verification.
+- **SMS.** No provider is connected. Until one implements `SmsSender`, SMS notifications are `SKIPPED` and patients can't
+  use the chat on the website outside development.
+- **Families.** A phone number belongs to one patient per hospital, so relatives can't share one, and whoever
+  holds the phone can manage its appointments.
 - **AI word lists.** "Yes" and emergencies are recognised by fixed lists per language, which need review by native
   speakers and clinicians before real use. So do the Hindi and Kannada message templates.
 - **Operations.** Hosting, metrics, tracing, alerting and backups are not decided.

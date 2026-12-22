@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 
@@ -18,11 +17,6 @@ public class RecordingNotificationSender implements NotificationSender {
 	private final List<OutboundMessage> sent = new CopyOnWriteArrayList<>();
 
 	private final Set<String> failing = ConcurrentHashMap.newKeySet();
-
-	@Override
-	public boolean supports(NotificationChannel channel) {
-		return channel == NotificationChannel.EMAIL;
-	}
 
 	@Override
 	public void send(OutboundMessage message) {

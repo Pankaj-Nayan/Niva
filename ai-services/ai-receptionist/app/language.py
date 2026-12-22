@@ -146,6 +146,11 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.HINDI: "कृपया मरीज़ का पूरा नाम और फ़ोन नंबर बताएँ। (जैसे: मेरा नाम ..., 98...)",
         Language.KANNADA: "ದಯವಿಟ್ಟು ರೋಗಿಯ ಪೂರ್ಣ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. (ಉದಾ: ನನ್ನ ಹೆಸರು ..., 98...)",
     },
+    "mock_name": {
+        Language.ENGLISH: "What is the patient's full name? (For example: my name is ...)",
+        Language.HINDI: "कृपया मरीज़ का पूरा नाम बताएँ। (जैसे: मेरा नाम ...)",
+        Language.KANNADA: "ದಯವಿಟ್ಟು ರೋಗಿಯ ಪೂರ್ಣ ಹೆಸರು ತಿಳಿಸಿ. (ಉದಾ: ನನ್ನ ಹೆಸರು ...)",
+    },
     "mock_which_phone": {
         Language.ENGLISH: "Which phone number was the appointment booked with?",
         Language.HINDI: "अपॉइंटमेंट किस फ़ोन नंबर से बुक किया गया था?",

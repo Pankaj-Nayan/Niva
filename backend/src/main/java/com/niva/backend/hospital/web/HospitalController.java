@@ -41,7 +41,7 @@ class HospitalController {
 	@GetMapping
 	CurrentHospitalResponse current() {
 		HospitalInfo hospital = this.hospitals.current();
-		return new CurrentHospitalResponse(hospital.id(), hospital.name(), hospital.timeZone().getId(),
+		return new CurrentHospitalResponse(hospital.id(), hospital.name(), hospital.slug(), hospital.timeZone().getId(),
 				hospital.language());
 	}
 
@@ -58,6 +58,7 @@ class HospitalController {
 	}
 
 	record CurrentHospitalResponse(UUID id, String name,
+			@Schema(description = "Names the hospital in the address of its public chat") String slug,
 			@Schema(description = "Appointment times are shown in this IANA time zone") String timeZone,
 			@Schema(description = "Of messages to staff and patients") Language language) {
 	}

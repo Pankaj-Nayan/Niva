@@ -1,6 +1,5 @@
 package com.niva.backend.notification.application;
 
-import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 
@@ -21,11 +20,6 @@ class SmtpNotificationSender implements NotificationSender {
 	SmtpNotificationSender(JavaMailSender mailSender, NotificationProperties properties) {
 		this.mailSender = mailSender;
 		this.from = properties.from();
-	}
-
-	@Override
-	public boolean supports(NotificationChannel channel) {
-		return channel == NotificationChannel.EMAIL;
 	}
 
 	@Override

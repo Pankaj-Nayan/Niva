@@ -36,6 +36,9 @@ class ChatRequest(_Dto):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     language: Language = Field(Language.ENGLISH, description="Used when the conversation starts")
     tool_token: SecretStr = Field(description="Lets this service use the backend's tools for this turn")
+    verified_phone: SecretStr | None = Field(
+        None, description="The caller proved to have this number. Every tool then uses it and no other"
+    )
 
 
 class ChatAction(_Dto):
@@ -141,12 +144,21 @@ def create_app(
         succeeds, so a failed message can be sent again."""
         state = request.app.state
         sessions: SessionStore = state.sessions
+        verified_phone = body.verified_phone.get_secret_value() if body.verified_phone else None
         backend = BackendTools(state.http, body.tool_token.get_secret_value())
         try:
             async with sessions.exclusive(caller), asyncio.timeout(config.turn_timeout_seconds):
-                session = await sessions.load(caller) or await start_session(backend, body.language)
+                session = await sessions.load(caller) or await start_session(
+                    backend, body.language, verified_phone is not None
+                )
                 conversation = Conversation(
-                    session, caller.session_id, backend, state.llm, config.max_tool_rounds, config.max_turns
+                    session,
+                    caller.session_id,
+                    backend,
+                    state.llm,
+                    config.max_tool_rounds,
+                    config.max_turns,
+                    verified_phone,
                 )
                 reply = await conversation.answer(body.message)
                 await sessions.save(caller, session)

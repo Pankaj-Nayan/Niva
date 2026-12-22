@@ -20,8 +20,11 @@ export type Slot = Schemas["SlotResponse"];
 export type Patient = Nullable<Schemas["PatientResponse"], "email" | "dateOfBirth" | "gender" | "notes" | "language">;
 export type PatientInput = Schemas["PatientRequest"];
 export type Appointment = Nullable<Schemas["AppointmentResponse"], "reason" | "cancelReason">;
-export type ChatSession = Nullable<Schemas["SessionResponse"], "lastIntent" | "handoffReason" | "endedAt">;
+export type ChatSession = Nullable<Schemas["SessionResponse"], "lastIntent" | "handoffReason" | "endedAt" | "callerPhone" | "startedBy">;
 export type ChatMessage = Schemas["MessageResponse"];
 export type ChatReply = Nullable<Schemas["ChatResponse"], "changedAppointmentId">;
 export type Language = CurrentHospital["language"];
+export type PublicHospital = Schemas["PublicHospitalResponse"];
+export type PatientChatReply = Schemas["PatientChatResponse"];
+
 export type ReceptionistSettings = Schemas["SettingsDto"];

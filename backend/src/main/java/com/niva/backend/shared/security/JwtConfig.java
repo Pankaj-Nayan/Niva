@@ -65,12 +65,12 @@ public class JwtConfig {
 		return decoder;
 	}
 
-	/** Not a bean: it accepts only tokens for the AI tool API and must never be used elsewhere. */
-	static JwtDecoder aiToolsDecoder(RSAKey jwtSigningKey, JwtProperties properties) throws JOSEException {
+	/** Not a bean: it accepts only tokens for one part of the API and must never be used elsewhere. */
+	static JwtDecoder decoderFor(String audience, RSAKey jwtSigningKey, JwtProperties properties) throws JOSEException {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(jwtSigningKey.toRSAPublicKey())
 			.signatureAlgorithm(SignatureAlgorithm.RS256)
 			.build();
-		decoder.setJwtValidator(validator(properties.issuer(), ServiceTokens.AUDIENCE_TOOLS));
+		decoder.setJwtValidator(validator(properties.issuer(), audience));
 		return decoder;
 	}
 

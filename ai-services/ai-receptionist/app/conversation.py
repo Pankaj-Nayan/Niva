@@ -10,7 +10,7 @@ from app.language import Answer, Intent, Language, classify_answer, detect_inten
 from app.llm.base import LlmProvider, Message, Refused
 from app.prompts import system_prompt
 from app.session import PendingBooking, PendingCancel, PendingReschedule, Session
-from app.tools import DEFINITIONS, Handoff, Proposal, ToolBox, confirmation_question
+from app.tools import Handoff, Proposal, ToolBox, confirmation_question
 
 log = logging.getLogger(__name__)
 
@@ -28,9 +28,10 @@ class Reply(BaseModel):
     action: CompletedAction | None = None
 
 
-async def start_session(backend: BackendTools, language: Language) -> Session:
+async def start_session(backend: BackendTools, language: Language, phone_verified: bool = False) -> Session:
     hospital = await backend.hospital()
-    return Session(system=system_prompt(hospital, language), time_zone=hospital.time_zone, language=language)
+    system = system_prompt(hospital, language, phone_verified)
+    return Session(system=system, time_zone=hospital.time_zone, language=language)
 
 
 class Conversation:
@@ -44,6 +45,7 @@ class Conversation:
         llm: LlmProvider,
         max_tool_rounds: int,
         max_turns: int,
+        verified_phone: str | None = None,
     ) -> None:
         self._session = session
         self._session_id = session_id
@@ -51,6 +53,7 @@ class Conversation:
         self._llm = llm
         self._max_tool_rounds = max_tool_rounds
         self._max_turns = max_turns
+        self._verified_phone = verified_phone
 
     async def answer(self, text: str) -> Reply:
         session = self._session
@@ -89,10 +92,10 @@ class Conversation:
 
     async def _converse(self) -> Reply:
         session = self._session
-        toolbox = ToolBox(self._backend, session.time_zone)
+        toolbox = ToolBox(self._backend, session.time_zone, self._verified_phone)
         for _ in range(self._max_tool_rounds):
             try:
-                message = await self._llm.complete(session.system, session.messages, DEFINITIONS)
+                message = await self._llm.complete(session.system, session.messages, toolbox.definitions)
             except Refused:
                 return self._hand_off(None, "The assistant could not continue", session.intent)
             if not message.tool_calls:

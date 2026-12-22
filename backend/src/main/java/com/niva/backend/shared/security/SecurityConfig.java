@@ -38,6 +38,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * Hibernate then filters all tenant-owned data by it.</li>
  * <li>AI services call {@code /api/v1/ai-tools/**}, which has its own filter chain.
  * {@code /internal/**} stays closed.</li>
+ * <li>Patients on a hospital's website call {@code /api/v1/patient-chat/**}, likewise separate.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -56,15 +57,32 @@ class SecurityConfig {
 	@Order(1)
 	SecurityFilterChain aiToolsSecurityFilterChain(HttpSecurity http, RSAKey jwtSigningKey,
 			JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
+		return serviceTokenChain("/api/v1/ai-tools/**", ServiceTokens.AUDIENCE_TOOLS, ServiceTokens.SCOPE_TOOLS, http,
+				jwtSigningKey, jwtProperties, problems);
+	}
+
+	/** The same for patients who verified their phone number on the hospital's website. */
+	@Bean
+	@Order(2)
+	SecurityFilterChain patientChatSecurityFilterChain(HttpSecurity http, RSAKey jwtSigningKey,
+			JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
+		return serviceTokenChain("/api/v1/patient-chat/**", ServiceTokens.AUDIENCE_PATIENT,
+				ServiceTokens.SCOPE_PATIENT_CHAT, http, jwtSigningKey, jwtProperties, problems);
+	}
+
+	private static SecurityFilterChain serviceTokenChain(String path, String audience, String scope, HttpSecurity http,
+			RSAKey jwtSigningKey, JwtProperties jwtProperties, ProblemResponses problems) throws Exception {
 		AuthenticationEntryPoint entryPoint = ProblemSecurityHandlers.authenticationEntryPoint(problems);
 		AccessDeniedHandler accessDeniedHandler = ProblemSecurityHandlers.accessDeniedHandler(problems);
-		JwtDecoder decoder = JwtConfig.aiToolsDecoder(jwtSigningKey, jwtProperties);
-		http.securityMatcher("/api/v1/ai-tools/**")
+		JwtDecoder decoder = JwtConfig.decoderFor(audience, jwtSigningKey, jwtProperties);
+		http.securityMatcher(path)
+			.cors(cors -> {
+			})
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.requestCache(cache -> cache.disable())
 			.authorizeHttpRequests(
-					auth -> auth.anyRequest().hasAuthority("SCOPE_" + ServiceTokens.SCOPE_TOOLS))
+					auth -> auth.anyRequest().hasAuthority("SCOPE_" + scope))
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(decoder)
 				.jwtAuthenticationConverter(new JwtAuthenticationConverter())) // scope -> SCOPE_*, not roles
 				.authenticationEntryPoint(entryPoint)
@@ -91,6 +109,8 @@ class SecurityConfig {
 			.requestCache(cache -> cache.disable())
 			.authorizeHttpRequests(auth -> {
 				auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
+					.permitAll()
+					.requestMatchers("/api/v1/public/**") // for visitors of a hospital's website
 					.permitAll()
 					.requestMatchers(HttpMethod.GET, "/.well-known/jwks.json")
 					.permitAll()

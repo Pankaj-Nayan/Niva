@@ -1,6 +1,5 @@
 package com.niva.backend.notification.application;
 
-import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 import org.slf4j.Logger;
@@ -20,11 +19,6 @@ class LogNotificationSender implements NotificationSender {
 
 	LogNotificationSender(NotificationProperties properties) {
 		this.logContent = properties.logContent();
-	}
-
-	@Override
-	public boolean supports(NotificationChannel channel) {
-		return true;
 	}
 
 	@Override

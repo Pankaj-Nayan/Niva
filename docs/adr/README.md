@@ -20,5 +20,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0013](0013-ai-receptionist-conversation-design.md) | AI receptionist conversation design | Accepted |
 | [0014](0014-frontend-session.md) | Session handling in the frontend | Accepted |
 | [0015](0015-immediate-access-revocation.md) | Access tokens are checked against the account on every request | Accepted |
+| [0016](0016-patient-chat-with-verified-phone.md) | Patients chat on the website with a verified phone number | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

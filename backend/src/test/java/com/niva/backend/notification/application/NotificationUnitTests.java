@@ -98,7 +98,6 @@ class NotificationUnitTests {
 		verify(mail).send(sent.capture());
 		assertThat(sent.getValue().getFrom()).isEqualTo("no-reply@example.com");
 		assertThat(sent.getValue().getTo()).containsExactly("a@example.com");
-		assertThat(sender.supports(NotificationChannel.SMS)).isFalse();
 	}
 
 	@Test

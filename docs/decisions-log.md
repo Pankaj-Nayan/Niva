@@ -155,3 +155,18 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Mock provider | Speaks all three languages | The demo works in each without an API key. |
 | Staff interface | Stays in English | Only messages and the receptionist were asked for. |
 | Quality of the texts | Written without a native speaker | They need a review before real use. |
+
+## Closing the gaps, 4: patients on the website (2026-12-22)
+
+Main decision: [ADR-0016](adr/0016-patient-chat-with-verified-phone.md).
+
+| Topic | Decision | Why |
+|---|---|---|
+| Default | The chat is off until a hospital admin switches it on | Opening a public channel is the hospital's choice. |
+| Tenant before verification | Public hospital code in the address | A visitor has no token yet. It selects only name, language and whether the chat is open. |
+| Existing patients | A new booking uses the record with the verified number, whatever name is typed | One number belongs to one patient per hospital. Relatives remain a known gap. |
+| Handoff | Stays open for staff, with the verified number; the patient can't close it | Somebody has to call back. |
+| Staff in a patient's conversation | Can read, can't write | They would otherwise speak as the patient. |
+| Which websites may show the chat | Every HTTPS site | The page holds no login. A list per hospital can follow. |
+| Errors in the widget | Own texts in three languages, by kind of error | The backend's messages are in English. |
+| Reading the code in the smoke test | From the log of the development sender | No provider is needed. |

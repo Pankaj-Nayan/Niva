@@ -196,7 +196,7 @@ class ReceptionistChatIntegrationTests {
 	private ResultActions saveSettings(Session user, boolean enabled, int days) throws Exception {
 		return this.mvc.perform(put(SETTINGS).header("Authorization", user.bearer())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"enabled\":%s,\"language\":\"ENGLISH\",\"transcriptRetentionDays\":%d}".formatted(enabled,
+			.content("{\"enabled\":%s,\"widgetEnabled\":false,\"language\":\"ENGLISH\",\"transcriptRetentionDays\":%d}".formatted(enabled,
 					days)));
 	}
 

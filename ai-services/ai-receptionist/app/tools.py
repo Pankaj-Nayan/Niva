@@ -93,9 +93,21 @@ _TOOLS: dict[str, type[_Arguments]] = {
     "hand_off_to_staff": HandOffToStaff,
 }
 
+
+def _without_phone(schema: dict[str, Any]) -> dict[str, Any]:
+    properties = {name: value for name, value in schema.get("properties", {}).items() if name != "phone"}
+    required = [name for name in schema.get("required", []) if name != "phone"]
+    return {**schema, "properties": properties, "required": required}
+
+
 DEFINITIONS = [
     Tool(name=name, description=model.__doc__ or "", input_schema=model.model_json_schema())
     for name, model in _TOOLS.items()
+]
+
+# For callers whose number is verified: the model is never asked for one.
+_WITHOUT_PHONE = [
+    tool.model_copy(update={"input_schema": _without_phone(tool.input_schema)}) for tool in DEFINITIONS
 ]
 
 Proposal = PendingBooking | PendingReschedule | PendingCancel
@@ -106,7 +118,11 @@ class Handoff(BaseModel):
 
 
 class ToolBox:
-    def __init__(self, backend: BackendTools, time_zone: str) -> None:
+    """With a verified phone number, that number is used whatever the model asks for."""
+
+    def __init__(self, backend: BackendTools, time_zone: str, verified_phone: str | None = None) -> None:
+        self.definitions = DEFINITIONS if verified_phone is None else _WITHOUT_PHONE
+        self._verified_phone = verified_phone
         self._backend = backend
         self._zone = ZoneInfo(time_zone)
 
@@ -116,7 +132,10 @@ class ToolBox:
             model = _TOOLS.get(call.name)
             if model is None:
                 raise BackendRejected("There is no such tool")
-            outcome = await self._run(model.model_validate(call.arguments))
+            arguments = call.arguments
+            if self._verified_phone is not None and "phone" in model.model_fields:
+                arguments = {**arguments, "phone": self._verified_phone}
+            outcome = await self._run(model.model_validate(arguments))
         except ValidationError as e:
             problems = "; ".join(f"{'.'.join(map(str, p['loc']))}: {p['msg']}" for p in e.errors())
             return _result(call, f"Invalid arguments: {problems}", error=True), None

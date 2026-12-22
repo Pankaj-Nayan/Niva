@@ -163,7 +163,7 @@ export interface paths {
             cookie?: never;
         };
         /** Hospital name, time zone and today's date */
-        get: operations["hospital"];
+        get: operations["hospital_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -692,6 +692,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-chat/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the conversation */
+        post: operations["end_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a message and get the answer
+         * @description Needs a patient token; user tokens are rejected. 409 once the conversation has ended or was handed over to staff.
+         */
+        post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -855,6 +892,66 @@ export interface paths {
          * @description Staff of a suspended hospital can neither log in nor refresh their session.
          */
         patch: operations["changeStatus"];
+        trace?: never;
+    };
+    "/api/v1/public/hospitals/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Name and language of a hospital that offers the chat
+         * @description 404 if it doesn't.
+         */
+        get: operations["hospital"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/hospitals/{slug}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code by SMS
+         * @description Rate limited per number, client and hospital. The answer doesn't tell whether the number belongs to a patient.
+         */
+        post: operations["sendCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/hospitals/{slug}/verifications/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the code for a chat token
+         * @description Works once. After 5 wrong codes a new one is needed.
+         */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/receptionist/audit": {
@@ -1178,6 +1275,9 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
         };
+        ConfirmCodeRequest: {
+            code: string;
+        };
         CreateDepartmentRequest: {
             description?: string;
             name: string;
@@ -1245,6 +1345,8 @@ export interface components {
              */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
+            /** @description Names the hospital in the address of its public chat */
+            slug: string;
             /** @description Appointment times are shown in this IANA time zone */
             timeZone: string;
         };
@@ -1421,6 +1523,19 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        PatientChatResponse: {
+            /** @description The assistant asked for a yes or no */
+            awaitingConfirmation: boolean;
+            reply: string;
+            /**
+             * @description HANDOFF: staff will call back
+             * @enum {string}
+             */
+            status: "ACTIVE" | "HANDOFF" | "ENDED";
+        };
+        PatientMessageRequest: {
+            message: string;
+        };
         PatientRequest: {
             /** Format: date */
             dateOfBirth?: string;
@@ -1467,11 +1582,24 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
+        PatientTokenResponse: {
+            /**
+             * Format: int64
+             * @description Seconds
+             */
+            expiresIn: number;
+            token: string;
+        };
         PatientTool: {
             /** @description false if the phone number was already registered */
             created: boolean;
             /** Format: uuid */
             id: string;
+        };
+        PublicHospitalResponse: {
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            name: string;
         };
         ReplaceAvailabilityRequest: {
             workingHours: components["schemas"]["WorkingHoursDto"][];
@@ -1485,11 +1613,23 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        SendCodeRequest: {
+            /**
+             * @description Of the SMS and the conversation
+             * @enum {string}
+             */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            phone: string;
+        };
         SessionDetailsResponse: {
             messages: components["schemas"]["MessageResponse"][];
             session: components["schemas"]["SessionResponse"];
         };
         SessionResponse: {
+            /** @description Verified number of a patient on the website, null for staff conversations */
+            callerPhone: string;
+            /** @enum {string} */
+            channel: "STAFF" | "PATIENT";
             /** Format: date-time */
             endedAt: string;
             handoffReason: string;
@@ -1518,6 +1658,8 @@ export interface components {
              * @description 0 stores no transcripts
              */
             transcriptRetentionDays: number;
+            /** @description Patients can chat on the hospital's website */
+            widgetEnabled: boolean;
         };
         SlotResponse: {
             /** Format: date-time */
@@ -1582,6 +1724,10 @@ export interface components {
             id: string;
             /** @example HOSPITAL_ADMIN */
             role: string;
+        };
+        VerificationResponse: {
+            /** Format: uuid */
+            id: string;
         };
         WorkingHoursDto: {
             /** @enum {string} */
@@ -1794,7 +1940,7 @@ export interface operations {
             };
         };
     };
-    hospital: {
+    hospital_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2662,6 +2808,48 @@ export interface operations {
             };
         };
     };
+    end_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientChatResponse"];
+                };
+            };
+        };
+    };
     create_1: {
         parameters: {
             query?: never;
@@ -2943,6 +3131,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HospitalResponse"];
+                };
+            };
+        };
+    };
+    hospital: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicHospitalResponse"];
+                };
+            };
+        };
+    };
+    sendCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientTokenResponse"];
                 };
             };
         };

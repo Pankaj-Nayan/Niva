@@ -1,0 +1,248 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+
+import { LANGUAGES } from "@/components/languages";
+import { Button, TextField } from "@/components/ui";
+import { Bubble, Composer, type Line } from "@/features/chat";
+import { TEXTS } from "@/features/patient-chat-texts";
+import { call, patientApi, publicApi } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import type { ChatSession, Language, PatientChatReply, PublicHospital } from "@/lib/api/types";
+
+type Texts = (typeof TEXTS)[Language];
+
+/** Nothing is stored in the browser: closing or reloading the page ends access to the conversation. */
+export function PatientChat({ slug }: { slug: string }) {
+  const [chosen, setChosen] = useState<Language>();
+  const [token, setToken] = useState<string>();
+  const [expired, setExpired] = useState(false);
+  const hospital = useQuery({
+    queryKey: ["public-hospital", slug],
+    queryFn: () => call<PublicHospital>(publicApi.GET("/api/v1/public/hospitals/{slug}", { params: { path: { slug } } })),
+    staleTime: Infinity,
+  });
+  const language = chosen ?? hospital.data?.language ?? "ENGLISH";
+  const texts = TEXTS[language];
+
+  function restart(because?: "expired") {
+    setToken(undefined);
+    setExpired(because === "expired");
+  }
+
+  return (
+    <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
+      <header className="bg-gentian px-4 py-3 text-white">
+        <h1 className="text-xl">{hospital.data?.name ?? "Niva"}</h1>
+        <p className="text-sm">{texts.emergency}</p>
+      </header>
+      {hospital.isPending && (
+        <p role="status" className="p-4 text-ink-soft">
+          {texts.loading}
+        </p>
+      )}
+      {hospital.error && (
+        <div className="p-4">
+          <Problem>{hospital.error instanceof ApiError && hospital.error.status === 404 ? texts.unavailable : texts.failed}</Problem>
+        </div>
+      )}
+      {hospital.data &&
+        (token ? (
+          <Conversation key={token} token={token} language={language} texts={texts} onRestart={restart} />
+        ) : (
+          <div className="grid gap-5 overflow-y-auto p-4">
+            {expired && <Problem>{texts.expired}</Problem>}
+            <Verification slug={slug} language={language} onLanguage={setChosen} texts={texts} onVerified={setToken} />
+          </div>
+        ))}
+    </main>
+  );
+}
+
+function LanguageChoice({ label, value, onChange }: { label: string; value: Language; onChange: (language: Language) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {Object.entries(LANGUAGES).map(([key, language]) => (
+        <button key={key} type="button" lang={language.tag} aria-pressed={key === value} onClick={() => onChange(key as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 px-3 aria-pressed:border-gentian aria-pressed:bg-gentian-tint aria-pressed:font-medium">
+          {language.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type VerificationProps = {
+  slug: string;
+  language: Language;
+  onLanguage: (language: Language) => void;
+  texts: Texts;
+  onVerified: (token: string) => void;
+};
+
+function Verification({ slug, language, onLanguage, texts, onVerified }: VerificationProps) {
+  const path = { slug };
+  const request = useMutation({
+    mutationFn: async (phone: string) => {
+      const { id } = await call<{ id: string }>(publicApi.POST("/api/v1/public/hospitals/{slug}/verifications", { params: { path }, body: { phone, language } }));
+      return { id, phone };
+    },
+  });
+  const confirm = useMutation({
+    mutationFn: (code: string) => call<{ token: string }>(publicApi.POST("/api/v1/public/hospitals/{slug}/verifications/{id}/confirm", { params: { path: { slug, id: request.data?.id ?? "" } }, body: { code } })),
+    onSuccess: ({ token }) => onVerified(token),
+  });
+
+  if (!request.data) {
+    return (
+      <Step
+        submit={texts.sendCode}
+        busy={request.isPending}
+        problem={request.error && explain(request.error, texts, texts.wrongPhone)}
+        onSubmit={(values) => request.mutate(String(values.get("phone")))}
+      >
+        {/* Only here: the conversation keeps the language the code was requested in. */}
+        <LanguageChoice label={texts.language} value={language} onChange={onLanguage} />
+        <p>{texts.intro}</p>
+        <TextField key="phone" label={texts.phone} hint={texts.phoneHint} name="phone" type="tel" autoComplete="tel" required maxLength={30} />
+      </Step>
+    );
+  }
+  return (
+    <Step
+      submit={texts.startChat}
+      busy={confirm.isPending}
+      problem={confirm.error && explain(confirm.error, texts, texts.wrongCode)}
+      onSubmit={(values) => confirm.mutate(String(values.get("code")))}
+    >
+      <p role="status">
+        {texts.codeSent} {request.data.phone}
+      </p>
+      <TextField key="code" label={texts.code} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
+      <Button
+        look="quiet"
+        className="justify-self-start"
+        onClick={() => {
+          request.reset();
+          confirm.reset();
+        }}
+      >
+        {texts.otherNumber}
+      </Button>
+    </Step>
+  );
+}
+
+type StepProps = { submit: string; busy: boolean; problem?: ReactNode; onSubmit: (values: FormData) => void; children: ReactNode };
+
+function Step({ submit, busy, problem, onSubmit, children }: StepProps) {
+  function handle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit(new FormData(event.currentTarget));
+  }
+  return (
+    <form onSubmit={handle} className="grid gap-4">
+      {children}
+      {problem && <Problem>{problem}</Problem>}
+      <Button type="submit" look="primary" busy={busy} className="justify-self-start">
+        {submit}
+      </Button>
+    </form>
+  );
+}
+
+function Conversation({ token, language, texts, onRestart }: { token: string; language: Language; texts: Texts; onRestart: (because?: "expired") => void }) {
+  const [api] = useState(() => patientApi(token));
+  const [lines, setLines] = useState<Line[]>([]);
+  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState<ChatSession["status"]>("ACTIVE");
+  const [confirming, setConfirming] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const names = { CALLER: texts.you, ASSISTANT: texts.helper };
+
+  const send = useMutation({
+    mutationFn: (message: string) => call<PatientChatReply>(api.POST("/api/v1/patient-chat/messages", { body: { message } })),
+    onSuccess: (reply, message) => {
+      setLines((old) => [...old, { author: "CALLER", content: message }, { author: "ASSISTANT", content: reply.reply }]);
+      setConfirming(reply.awaitingConfirmation);
+      setStatus(reply.status);
+    },
+    onError: (error, message) => {
+      if (error instanceof ApiError && error.status === 401) {
+        onRestart("expired");
+      } else if (error instanceof ApiError && error.status === 409) {
+        setStatus("ENDED");
+      } else {
+        setDraft((current) => current || message); // so it can be sent again
+      }
+    },
+    onSettled: () => input.current?.focus(),
+  });
+  // Whether or not the server hears of it, the patient is done.
+  const finish = useMutation({ mutationFn: () => call(api.POST("/api/v1/patient-chat/end")), onSettled: () => setStatus("ENDED") });
+
+  useEffect(() => {
+    // Not returned: newer browsers give back a promise, which React would take for a cleanup function.
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [lines, send.isPending]);
+
+  function submit(message: string) {
+    if (message.trim() && !send.isPending) {
+      setDraft("");
+      send.mutate(message.trim());
+    }
+  }
+
+  return (
+    <>
+      <div role="log" aria-label={texts.messages} tabIndex={0} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
+        <p className="mb-4 text-ink-soft">{texts.assistant}</p>
+        {lines.map((line, index) => (
+          <Bubble key={index} {...line} names={names} />
+        ))}
+        {send.isPending && (
+          <>
+            <Bubble author="CALLER" content={send.variables} names={names} />
+            <p role="status" className="text-ink-soft">
+              {texts.working}
+            </p>
+          </>
+        )}
+        <div ref={end} />
+      </div>
+      <div className="grid gap-3 border-t border-rule p-4">
+        {status === "ACTIVE" ? (
+          <>
+            {send.error && <Problem>{explain(send.error, texts, texts.failed)}</Problem>}
+            <Composer language={language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={setDraft} onSend={submit} input={input} label={texts.message} send={texts.send} />
+            <Button look="quiet" className="justify-self-start" busy={finish.isPending} disabled={send.isPending} onClick={() => finish.mutate()}>
+              {texts.end}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p role="status">{status === "HANDOFF" ? texts.handoff : texts.ended}</p>
+            <Button className="justify-self-start" onClick={() => onRestart()}>
+              {texts.again}
+            </Button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Problem({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="border-l-4 border-iodine bg-iodine-tint px-4 py-2">
+      {children}
+    </p>
+  );
+}
+
+/** The backend's messages are in English, so only the kind of problem is used. */
+function explain(error: Error, texts: Texts, invalid: string): string {
+  const status = error instanceof ApiError ? error.status : 0;
+  return status === 400 ? invalid : status === 429 ? texts.tooMany : status === 404 ? texts.unavailable : texts.failed;
+}

@@ -10,6 +10,7 @@ import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
+import com.niva.backend.receptionist.domain.SessionChannel;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
@@ -104,7 +105,7 @@ class ReceptionistController {
 	@PutMapping("/settings")
 	@PreAuthorize(Access.HOSPITAL_ADMIN)
 	SettingsDto updateSettings(@Valid @RequestBody SettingsDto request) {
-		return SettingsDto.from(this.chat.updateSettings(request.enabled(), request.language(),
+		return SettingsDto.from(this.chat.updateSettings(request.enabled(), request.widgetEnabled(), request.language(),
 				request.transcriptRetentionDays()));
 	}
 
@@ -137,14 +138,21 @@ class ReceptionistController {
 
 	}
 
-	record SessionResponse(UUID id, Language language, SessionStatus status, String lastIntent,
+	record SessionResponse(UUID id, SessionChannel channel,
+			@Schema(description = "Verified number of a patient on the website, null for staff conversations") @PersonalData String callerPhone,
+			Language language, SessionStatus status, String lastIntent,
 			String handoffReason, int messageCount, UUID startedBy, Instant startedAt, Instant lastActivityAt,
 			Instant endedAt) {
 
 		static SessionResponse from(ReceptionistSession session) {
-			return new SessionResponse(session.getId(), session.getLanguage(), session.getStatus(),
+			return new SessionResponse(session.getId(), session.getChannel(), session.getVerifiedPhone(), session.getLanguage(), session.getStatus(),
 					session.getLastIntent(), session.getHandoffReason(), session.getMessageCount(),
 					session.getStartedBy(), session.getStartedAt(), session.getLastActivityAt(), session.getEndedAt());
+		}
+
+		@Override
+		public String toString() {
+			return "SessionResponse[" + this.id + "]";
 		}
 
 	}
@@ -165,11 +173,12 @@ class ReceptionistController {
 
 	}
 
-	record SettingsDto(@NotNull Boolean enabled, @NotNull Language language,
+	record SettingsDto(@NotNull Boolean enabled,
+			@Schema(description = "Patients can chat on the hospital's website") @NotNull Boolean widgetEnabled, @NotNull Language language,
 			@Schema(description = "0 stores no transcripts") @NotNull @Min(0) @Max(365) Integer transcriptRetentionDays) {
 
 		static SettingsDto from(ReceptionistSettings settings) {
-			return new SettingsDto(settings.isEnabled(), settings.getLanguage(),
+			return new SettingsDto(settings.isEnabled(), settings.isWidgetEnabled(), settings.getLanguage(),
 					settings.getTranscriptRetentionDays());
 		}
 

@@ -299,6 +299,16 @@
         "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "status" ],
         "type" : "object"
       },
+      "ConfirmCodeRequest" : {
+        "properties" : {
+          "code" : {
+            "pattern" : "[0-9]{6}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
       "CreateDepartmentRequest" : {
         "properties" : {
           "description" : {
@@ -436,12 +446,16 @@
           "name" : {
             "type" : "string"
           },
+          "slug" : {
+            "description" : "Names the hospital in the address of its public chat",
+            "type" : "string"
+          },
           "timeZone" : {
             "description" : "Appointment times are shown in this IANA time zone",
             "type" : "string"
           }
         },
-        "required" : [ "id", "language", "name", "timeZone" ],
+        "required" : [ "id", "language", "name", "slug", "timeZone" ],
         "type" : "object"
       },
       "DepartmentResponse" : {
@@ -883,6 +897,35 @@
         "required" : [ "email" ],
         "type" : "object"
       },
+      "PatientChatResponse" : {
+        "properties" : {
+          "awaitingConfirmation" : {
+            "description" : "The assistant asked for a yes or no",
+            "type" : "boolean"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "HANDOFF: staff will call back",
+            "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "awaitingConfirmation", "reply", "status" ],
+        "type" : "object"
+      },
+      "PatientMessageRequest" : {
+        "properties" : {
+          "message" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
       "PatientRequest" : {
         "properties" : {
           "dateOfBirth" : {
@@ -983,6 +1026,20 @@
         },
         "type" : "object"
       },
+      "PatientTokenResponse" : {
+        "properties" : {
+          "expiresIn" : {
+            "description" : "Seconds",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresIn", "token" ],
+        "type" : "object"
+      },
       "PatientTool" : {
         "properties" : {
           "created" : {
@@ -995,6 +1052,19 @@
           }
         },
         "required" : [ "created", "id" ],
+        "type" : "object"
+      },
+      "PublicHospitalResponse" : {
+        "properties" : {
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "name" ],
         "type" : "object"
       },
       "ReplaceAvailabilityRequest" : {
@@ -1036,6 +1106,22 @@
         "required" : [ "phone", "startAt" ],
         "type" : "object"
       },
+      "SendCodeRequest" : {
+        "properties" : {
+          "language" : {
+            "description" : "Of the SMS and the conversation",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "phone" ],
+        "type" : "object"
+      },
       "SessionDetailsResponse" : {
         "properties" : {
           "messages" : {
@@ -1053,6 +1139,14 @@
       },
       "SessionResponse" : {
         "properties" : {
+          "callerPhone" : {
+            "description" : "Verified number of a patient on the website, null for staff conversations",
+            "type" : "string"
+          },
+          "channel" : {
+            "enum" : [ "STAFF", "PATIENT" ],
+            "type" : "string"
+          },
           "endedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -1092,7 +1186,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status" ],
+        "required" : [ "callerPhone", "channel", "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status" ],
         "type" : "object"
       },
       "SettingsDto" : {
@@ -1110,9 +1204,13 @@
             "maximum" : 365,
             "minimum" : 0,
             "type" : "integer"
+          },
+          "widgetEnabled" : {
+            "description" : "Patients can chat on the hospital's website",
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "language", "transcriptRetentionDays" ],
+        "required" : [ "enabled", "language", "transcriptRetentionDays", "widgetEnabled" ],
         "type" : "object"
       },
       "SlotResponse" : {
@@ -1254,6 +1352,16 @@
           }
         },
         "required" : [ "displayName", "email", "hospitalId", "id", "role" ],
+        "type" : "object"
+      },
+      "VerificationResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ],
         "type" : "object"
       },
       "WorkingHoursDto" : {
@@ -1585,7 +1693,7 @@
     },
     "/api/v1/ai-tools/hospital" : {
       "get" : {
-        "operationId" : "hospital",
+        "operationId" : "hospital_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -2729,6 +2837,48 @@
         "tags" : [ "Staff invites" ]
       }
     },
+    "/api/v1/patient-chat/end" : {
+      "post" : {
+        "operationId" : "end_1",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "End the conversation",
+        "tags" : [ "Patient chat" ]
+      }
+    },
+    "/api/v1/patient-chat/messages" : {
+      "post" : {
+        "description" : "Needs a patient token; user tokens are rejected. 409 once the conversation has ended or was handed over to staff.",
+        "operationId" : "send_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientChatResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send a message and get the answer",
+        "tags" : [ "Patient chat" ]
+      }
+    },
     "/api/v1/patients" : {
       "post" : {
         "description" : "409 if the phone number is already registered.",
@@ -3125,6 +3275,121 @@
         },
         "summary" : "Activate or suspend a hospital",
         "tags" : [ "Platform: hospitals" ]
+      }
+    },
+    "/api/v1/public/hospitals/{slug}" : {
+      "get" : {
+        "description" : "404 if it doesn't.",
+        "operationId" : "hospital",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicHospitalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Name and language of a hospital that offers the chat",
+        "tags" : [ "Patient chat" ]
+      }
+    },
+    "/api/v1/public/hospitals/{slug}/verifications" : {
+      "post" : {
+        "description" : "Rate limited per number, client and hospital. The answer doesn't tell whether the number belongs to a patient.",
+        "operationId" : "sendCode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Send a code by SMS",
+        "tags" : [ "Patient chat" ]
+      }
+    },
+    "/api/v1/public/hospitals/{slug}/verifications/{id}/confirm" : {
+      "post" : {
+        "description" : "Works once. After 5 wrong codes a new one is needed.",
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Exchange the code for a chat token",
+        "tags" : [ "Patient chat" ]
       }
     },
     "/api/v1/receptionist/audit" : {
@@ -3526,6 +3791,9 @@
   }, {
     "description" : "For AI services only: needs a service token (audience niva-ai-tools, scope ai-tools); user tokens are rejected. Every call is audited and rate limited per hospital.",
     "name" : "AI tools"
+  }, {
+    "description" : "The chat on a hospital's website. A visitor verifies a phone number with a code and gets a token for one conversation, which can only touch that patient's own appointments.",
+    "name" : "Patient chat"
   }, {
     "description" : "Profiles, working hours and bookable slots. All staff can read; hospital admins manage. Dates and times of day are in the hospital's time zone.",
     "name" : "Doctors"

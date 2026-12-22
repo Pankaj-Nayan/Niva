@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.shared.privacy.PersonalData;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,8 +36,19 @@ public class ReceptionistSession {
 	@Column(name = "hospital_id", nullable = false, updatable = false)
 	private UUID hospitalId;
 
-	@Column(name = "started_by", nullable = false, updatable = false)
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, updatable = false, length = 20)
+	private SessionChannel channel;
+
+	/** The user, for {@link SessionChannel#STAFF} only. */
+	@Column(name = "started_by", updatable = false)
 	private UUID startedBy;
+
+	/** For {@link SessionChannel#PATIENT} only: E.164. Removed together with the transcript. */
+	@PersonalData
+	@Column(name = "verified_phone", length = 16)
+	private String verifiedPhone;
 
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
@@ -70,9 +82,21 @@ public class ReceptionistSession {
 	private Long version;
 
 	public static ReceptionistSession start(UUID startedBy, Language language, Instant now) {
+		ReceptionistSession session = start(SessionChannel.STAFF, language, now);
+		session.startedBy = startedBy;
+		return session;
+	}
+
+	public static ReceptionistSession startForPatient(String verifiedPhone, Language language, Instant now) {
+		ReceptionistSession session = start(SessionChannel.PATIENT, language, now);
+		session.verifiedPhone = verifiedPhone;
+		return session;
+	}
+
+	private static ReceptionistSession start(SessionChannel channel, Language language, Instant now) {
 		ReceptionistSession session = new ReceptionistSession();
 		session.id = UUID.randomUUID();
-		session.startedBy = startedBy;
+		session.channel = channel;
 		session.language = language;
 		session.status = SessionStatus.ACTIVE;
 		session.startedAt = now;

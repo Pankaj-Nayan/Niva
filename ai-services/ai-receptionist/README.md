@@ -28,7 +28,7 @@ python -m venv .venv
 ```
 
 Settings are environment variables, listed in [`.env.example`](.env.example). The default provider is
-`mock`: deterministic, English only, no key. For Claude:
+`mock`: deterministic, in all three languages, no key. For Claude:
 
 ```bash
 export NIVA_AI_LLM_PROVIDER=anthropic

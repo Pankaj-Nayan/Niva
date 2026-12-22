@@ -85,12 +85,15 @@ niva:
     service-token-ttl: 3m
     ai-url: ${NIVA_AI_RECEPTIONIST_URL:http://localhost:8000}
     tool-calls-per-minute: ${NIVA_AI_TOOL_CALLS_PER_MINUTE:120}
+    patient-chat: # chat widget on the hospital's website
+      sms-prefixes: ${NIVA_SMS_PREFIXES:+91} # verification codes go to these countries only
   appointment:
     reminder-lead: ${NIVA_REMINDER_LEAD:24h}
   patient:
     default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
+    sms-sender: ${NIVA_SMS_SENDER:none} # none | log (development only); add a provider by implementing SmsSender
     from: ${NIVA_NOTIFICATION_FROM:no-reply@niva.local}
     frontend-base-url: ${NIVA_FRONTEND_BASE_URL:http://localhost:3000}
     log-content: false

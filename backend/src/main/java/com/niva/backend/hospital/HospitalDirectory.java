@@ -28,6 +28,11 @@ public class HospitalDirectory {
 		return this.hospitals.findById(hospitalId).map(HospitalDirectory::toInfo);
 	}
 
+	/** For visitors who are not logged in: the public address of a hospital. */
+	public Optional<HospitalInfo> findActiveBySlug(String slug) {
+		return this.hospitals.findByCode(slug).filter(Hospital::isActive).map(HospitalDirectory::toInfo);
+	}
+
 	/** The hospital of the current tenant scope. */
 	public HospitalInfo current() {
 		return find(TenantContext.requireHospitalId()).orElseThrow(MissingTenantException::new);

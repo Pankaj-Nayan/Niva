@@ -5,9 +5,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ServiceTokenIssuer;
+import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.security.JwtClaims;
+import com.niva.backend.shared.security.Role;
 import com.niva.backend.shared.security.ServiceTokens;
+import com.niva.backend.shared.tenancy.TenantContext;
+import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.TestFixtures;
 import com.niva.backend.support.TestFixtures.Clinic;
@@ -58,13 +63,19 @@ class AiToolsIntegrationTests {
 
 	private Clinic clinic;
 
-	private final UUID sessionId = UUID.randomUUID();
+	@Autowired
+	private ReceptionistChat chat;
+
+	private UUID sessionId;
 
 	private Session service;
 
 	@BeforeEach
 	void setUp() throws Exception {
 		this.clinic = this.fixtures.clinic();
+		UUID user = this.fixtures.user(Role.RECEPTIONIST, this.clinic.hospital().getId()).getId();
+		this.sessionId = TenantContext.callAs(TenantScope.hospital(this.clinic.hospital().getId()),
+				() -> this.chat.start(user, Language.ENGLISH).getId());
 		this.service = session(this.tokens.toolToken(this.clinic.hospital().getId(), this.sessionId));
 	}
 

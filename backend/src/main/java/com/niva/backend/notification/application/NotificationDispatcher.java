@@ -6,11 +6,14 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
+import com.niva.backend.notification.SmsSender;
 import com.niva.backend.notification.application.TemplateRenderer.Rendered;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationRepository;
@@ -44,6 +47,8 @@ public class NotificationDispatcher {
 
 	private final NotificationSender sender;
 
+	private final Optional<SmsSender> smsSender;
+
 	private final TemplateRenderer renderer;
 
 	private final SecretLinks links;
@@ -56,11 +61,13 @@ public class NotificationDispatcher {
 
 	private final Clock clock;
 
-	NotificationDispatcher(NotificationRepository notifications, NotificationSender sender, TemplateRenderer renderer,
+	NotificationDispatcher(NotificationRepository notifications, NotificationSender sender,
+			Optional<SmsSender> smsSender, TemplateRenderer renderer,
 			SecretLinks links, NotificationProperties properties, JsonMapper jsonMapper,
 			TransactionTemplate transactions, Clock clock) {
 		this.notifications = notifications;
 		this.sender = sender;
+		this.smsSender = smsSender;
 		this.renderer = renderer;
 		this.links = links;
 		this.properties = properties;
@@ -97,7 +104,7 @@ public class NotificationDispatcher {
 	}
 
 	private void deliver(Notification claimed) {
-		if (!this.sender.supports(claimed.getChannel())) {
+		if (claimed.getChannel() == NotificationChannel.SMS && this.smsSender.isEmpty()) {
 			finish(claimed.getId(), notification -> notification.skip("No provider for " + claimed.getChannel()));
 			return;
 		}
@@ -114,8 +121,13 @@ public class NotificationDispatcher {
 				variables.put("link", link);
 			}
 			Rendered text = this.renderer.render(claimed.getTemplate(), claimed.getLanguage(), variables);
-			this.sender.send(new OutboundMessage(claimed.getId(), claimed.getChannel(), claimed.getRecipient(),
-					text.subject(), text.body()));
+			if (claimed.getChannel() == NotificationChannel.SMS) {
+				this.smsSender.orElseThrow().send(claimed.getRecipient(), text.body().strip());
+			}
+			else {
+				this.sender.send(new OutboundMessage(claimed.getId(), claimed.getChannel(), claimed.getRecipient(),
+						text.subject(), text.body()));
+			}
 		}
 		catch (RuntimeException ex) {
 			// Provider messages can quote the recipient, so only the exception type is kept.

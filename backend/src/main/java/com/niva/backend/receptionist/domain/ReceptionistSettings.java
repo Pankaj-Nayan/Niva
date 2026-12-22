@@ -37,6 +37,10 @@ public class ReceptionistSettings {
 	@Column(nullable = false)
 	private boolean enabled;
 
+	/** Whether patients can chat on the hospital's website. Off until an administrator decides. */
+	@Column(name = "widget_enabled", nullable = false)
+	private boolean widgetEnabled;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
@@ -61,8 +65,9 @@ public class ReceptionistSettings {
 		return settings;
 	}
 
-	public void update(boolean enabled, Language language, int transcriptRetentionDays, Instant now) {
+	public void update(boolean enabled, boolean widgetEnabled, Language language, int transcriptRetentionDays, Instant now) {
 		this.enabled = enabled;
+		this.widgetEnabled = widgetEnabled;
 		this.language = language;
 		this.transcriptRetentionDays = transcriptRetentionDays;
 		this.updatedAt = now;
