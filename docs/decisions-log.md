@@ -76,3 +76,16 @@ Smaller defaults chosen while building, newest step last. Decisions with archite
 | Audit entries | Phone masked to the last four digits, names dropped; written outside the tool's transaction | Useful for tracing without copying personal data. Rejected calls are recorded too. |
 | Limits | 120 calls per hospital and minute, at most 40 slots per answer | Bounds cost and model context. |
 | Rate limiter without Redis | Fails open with a warning, like the login throttle | Availability over strictness. |
+
+## Step 7: AI receptionist (2026-12-22)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Conversation design | See [ADR-0013](adr/0013-ai-receptionist-conversation-design.md) | |
+| Who may chat | RECEPTIONIST and HOSPITAL_ADMIN | A public widget needs abuse protection and identity checks that aren't specified. |
+| Default provider | `mock` in dev, none in prod | The demo runs without a key; prod can't start by accident with canned answers. |
+| Claude settings | Effort `low`, server-side refusal fallback on | Short dialogue turns need speed. A false-positive refusal shouldn't end a conversation. |
+| Intent | Word lists plus the tool the model chose | No extra model call. It is informational only. |
+| Idle conversations | End after 30 minutes | Shorter than the AI service's one hour, so its memory never vanishes mid-conversation. |
+| Chat limit | 20 messages per user and minute | Bounds LLM cost. |
+| `ai_audit_log` retention | Kept | It holds no names, only the last four digits of phone numbers. |

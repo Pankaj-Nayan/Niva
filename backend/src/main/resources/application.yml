@@ -83,6 +83,7 @@ springdoc:
 niva:
   receptionist:
     service-token-ttl: 3m
+    ai-url: ${NIVA_AI_RECEPTIONIST_URL:http://localhost:8000}
     tool-calls-per-minute: ${NIVA_AI_TOOL_CALLS_PER_MINUTE:120}
   appointment:
     reminder-lead: ${NIVA_REMINDER_LEAD:24h}

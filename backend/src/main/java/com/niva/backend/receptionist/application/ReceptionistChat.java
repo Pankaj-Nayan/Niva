@@ -1,0 +1,170 @@
+package com.niva.backend.receptionist.application;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import com.niva.backend.receptionist.application.AiReceptionistClient.AiReply;
+import com.niva.backend.receptionist.domain.ChatLanguage;
+import com.niva.backend.receptionist.domain.MessageAuthor;
+import com.niva.backend.receptionist.domain.ReceptionistMessage;
+import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
+import com.niva.backend.receptionist.domain.ReceptionistSession;
+import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
+import com.niva.backend.receptionist.domain.ReceptionistSettings;
+import com.niva.backend.receptionist.domain.ReceptionistSettingsRepository;
+import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.shared.ratelimit.RateLimiter;
+import com.niva.backend.shared.web.ConflictException;
+import com.niva.backend.shared.web.ResourceNotFoundException;
+import com.niva.backend.shared.web.TooManyRequestsException;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Conversations with the AI receptionist: sessions, transcripts and the hospital's settings. */
+@Service
+public class ReceptionistChat {
+
+	private final ReceptionistSessionRepository sessions;
+
+	private final ReceptionistMessageRepository messages;
+
+	private final ReceptionistSettingsRepository settings;
+
+	private final AiReceptionistClient ai;
+
+	private final RateLimiter rateLimiter;
+
+	private final ReceptionistProperties properties;
+
+	private final TransactionTemplate transactions;
+
+	private final Clock clock;
+
+	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
+			ReceptionistSettingsRepository settings, AiReceptionistClient ai, RateLimiter rateLimiter,
+			ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
+		this.sessions = sessions;
+		this.messages = messages;
+		this.settings = settings;
+		this.ai = ai;
+		this.rateLimiter = rateLimiter;
+		this.properties = properties;
+		this.transactions = transactions;
+		this.clock = clock;
+	}
+
+	/** @param language null for the hospital's default */
+	@Transactional
+	public ReceptionistSession start(UUID userId, ChatLanguage language) {
+		ReceptionistSettings current = requireEnabled();
+		return this.sessions.save(ReceptionistSession.start(userId,
+				(language != null) ? language : current.getLanguage(), this.clock.instant()));
+	}
+
+	/** Not transactional: an answer can take many seconds and must not hold a connection. */
+	public ChatTurn send(UUID userId, UUID sessionId, String text) {
+		if (!this.rateLimiter.tryAcquire("receptionist-chat:" + userId, this.properties.messagesPerMinute(),
+				Duration.ofMinutes(1))) {
+			throw new TooManyRequestsException();
+		}
+		requireEnabled();
+		ReceptionistSession session = get(sessionId);
+		if (session.getStatus() == SessionStatus.HANDOFF) {
+			throw new ConflictException("This conversation was handed over to staff");
+		}
+		if (session.getStatus() == SessionStatus.ENDED
+				|| session.isIdle(this.properties.sessionIdle(), this.clock.instant())) {
+			end(sessionId);
+			throw new ConflictException("This conversation has ended. Start a new one.");
+		}
+		Instant received = this.clock.instant();
+		AiReply reply = this.ai.chat(session, text);
+		return this.transactions.execute(status -> record(sessionId, text, received, reply));
+	}
+
+	@Transactional(readOnly = true)
+	public ReceptionistSession get(UUID sessionId) {
+		return this.sessions.findOne(sessionId).orElseThrow(() -> new ResourceNotFoundException("Conversation"));
+	}
+
+	@Transactional(readOnly = true)
+	public Page<ReceptionistSession> list(SessionStatus status, Pageable pageable) {
+		return this.sessions.search(status, pageable);
+	}
+
+	@Transactional(readOnly = true)
+	public List<ReceptionistMessage> transcript(UUID sessionId) {
+		return this.messages.findBySessionIdOrderByPosition(get(sessionId).getId());
+	}
+
+	/** Also marks a handed-over conversation as dealt with. */
+	public ReceptionistSession end(UUID sessionId) {
+		return this.transactions.execute(status -> {
+			ReceptionistSession session = get(sessionId);
+			session.end(this.clock.instant());
+			return session;
+		});
+	}
+
+	@Transactional(readOnly = true)
+	public ReceptionistSettings settings() {
+		return this.settings.findCurrent().orElseGet(ReceptionistSettings::defaults);
+	}
+
+	@Transactional
+	public ReceptionistSettings updateSettings(boolean enabled, ChatLanguage language, int retentionDays) {
+		ReceptionistSettings current = settings();
+		current.update(enabled, language, retentionDays, this.clock.instant());
+		return this.settings.save(current);
+	}
+
+	@Scheduled(cron = "${niva.receptionist.cleanup-cron:0 15 3 * * *}", zone = "UTC")
+	@Transactional
+	public int purgeExpiredTranscripts() {
+		return this.messages.deleteExpired(ReceptionistSettings.DEFAULT_RETENTION_DAYS, this.clock.instant());
+	}
+
+	private ChatTurn record(UUID sessionId, String text, Instant received, AiReply reply) {
+		ReceptionistSession session = get(sessionId);
+		Instant now = this.clock.instant();
+		session.detected(reply.intent());
+		if (reply.handoff()) {
+			session.handOff((reply.handoffReason() != null) ? reply.handoffReason() : "Not specified");
+		}
+		ReceptionistMessage question = ReceptionistMessage.of(session, MessageAuthor.CALLER, text, received);
+		ReceptionistMessage answer = ReceptionistMessage.of(session, MessageAuthor.ASSISTANT, reply.reply(), now);
+		if (settings().getTranscriptRetentionDays() > 0) {
+			this.messages.saveAll(List.of(question, answer));
+		}
+		return new ChatTurn(reply.reply(), reply.intent(), reply.awaitingConfirmation(), session.getStatus(),
+				(reply.action() != null) ? reply.action().appointmentId() : null);
+	}
+
+	private ReceptionistSettings requireEnabled() {
+		ReceptionistSettings current = settings();
+		if (!current.isEnabled()) {
+			throw new ConflictException("The AI receptionist is switched off for this hospital");
+		}
+		return current;
+	}
+
+	/** @param changedAppointmentId the appointment booked, moved or cancelled in this turn, or null */
+	public record ChatTurn(String reply, String intent, boolean awaitingConfirmation, SessionStatus status,
+			UUID changedAppointmentId) {
+
+		@Override
+		public String toString() {
+			return "ChatTurn[intent=" + this.intent + "]";
+		}
+
+	}
+
+}

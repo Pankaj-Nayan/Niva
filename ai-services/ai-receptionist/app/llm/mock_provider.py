@@ -1,0 +1,168 @@
+import json
+import re
+from datetime import date, timedelta
+from itertools import count
+from typing import Any
+
+from app.language import Intent, detect_intent
+from app.llm.base import PROPOSED, Message, Tool, ToolCall
+
+_PHONE = re.compile(r"\+?\d[\d\s-]{7,16}\d")
+_NAME = re.compile(r"(?:my name is|i am|i'm|name:|मेरा नाम|ನನ್ನ ಹೆಸರು)\s+([^\d,.;]+)", re.IGNORECASE)
+_CHOICE = re.compile(r"(?<!\d)([1-3])(?!\d)")
+_TODAY = re.compile(r"Today is \w+, (\d{4}-\d{2}-\d{2})")
+
+
+class MockProvider:
+    """A deterministic stand-in for tests and demos.
+
+    It has no state: every answer is derived from the messages since the caller last said what they
+    want, so it exercises the same loop and tools as a real model. It speaks English only.
+    """
+
+    def __init__(self) -> None:
+        self._ids = count(1)
+
+    async def complete(self, system: str, messages: list[Message], tools: list[Tool]) -> Message:
+        start, intent = _current_request(messages)
+        recent = messages[start:]
+        said = [m.text for m in recent if m.role == "user"]
+        failed = [r for r in recent[-1].tool_results if r.is_error]
+        if failed:
+            return _say(
+                f"Sorry, that did not work: {failed[0].content}. Would you like to try something else?"
+            )
+        found = {
+            r.name: json.loads(r.content)
+            for m in recent
+            for r in m.tool_results
+            if not r.is_error and r.content.startswith("[")
+        }
+        today = _TODAY.search(system)
+        first_day = (date.fromisoformat(today[1]) if today else date.today()) + timedelta(days=1)
+        match intent:
+            case Intent.BOOK:
+                return self._book(said, found, first_day)
+            case Intent.CANCEL | Intent.RESCHEDULE:
+                return self._change(intent, said, found, first_day)
+            case _:
+                return _say("Hello! I can book, move or cancel an appointment. What would you like to do?")
+
+    def _book(self, said: list[str], found: dict[str, Any], first_day: date) -> Message:
+        if "find_doctors" not in found:
+            return self._call("find_doctors")
+        doctor = _pick_doctor(found["find_doctors"], said)
+        if doctor is None:
+            if not found["find_doctors"]:
+                return _say("I could not find any doctor.")
+            names = ", ".join(_describe(d) for d in found["find_doctors"])
+            return _say(f"Which doctor would you like to see? We have {names}.")
+        if "get_slots" not in found:
+            return self._slots(doctor["id"], first_day)
+        slot = _pick_slot(found["get_slots"], said)
+        if slot is None:
+            return _offer(doctor["name"], found["get_slots"])
+        name, phone = _name(said), _phone(said)
+        if name is None or phone is None:
+            return _say("May I have the patient's full name and phone number?")
+        return self._call(
+            "book_appointment",
+            doctor_id=doctor["id"],
+            start_at=slot["startAt"],
+            patient_name=name,
+            phone=phone,
+        )
+
+    def _change(self, intent: Intent, said: list[str], found: dict[str, Any], first_day: date) -> Message:
+        phone = _phone(said)
+        if phone is None:
+            return _say("Which phone number was the appointment booked with?")
+        if "find_appointments" not in found:
+            return self._call("find_appointments", phone=phone)
+        if not found["find_appointments"]:
+            return _say("I could not find an upcoming appointment for this phone number.")
+        appointment = found["find_appointments"][0]
+        target = {"appointment_id": appointment["id"], "phone": phone}
+        if intent is Intent.CANCEL:
+            return self._call("cancel_appointment", **target)
+        if "get_slots" not in found:
+            return self._slots(appointment["doctorId"], first_day)
+        slot = _pick_slot(found["get_slots"], said)
+        if slot is None:
+            return _offer(appointment["doctorName"], found["get_slots"])
+        return self._call("reschedule_appointment", new_start_at=slot["startAt"], **target)
+
+    def _slots(self, doctor_id: str, first_day: date) -> Message:
+        last_day = first_day + timedelta(days=6)
+        return self._call(
+            "get_slots", doctor_id=doctor_id, from_date=first_day.isoformat(), to_date=last_day.isoformat()
+        )
+
+    def _call(self, name: str, **arguments: str) -> Message:
+        call = ToolCall(id=f"mock-{next(self._ids)}", name=name, arguments=arguments)
+        return Message(role="assistant", tool_calls=[call])
+
+    async def close(self) -> None:
+        pass
+
+
+def _current_request(messages: list[Message]) -> tuple[int, Intent | None]:
+    """Where the caller's current request starts. A confirmed or declined change ends a request; one that
+    was refused or not confirmed, recognisable by the note, starts it over."""
+    start: int | None = None
+    for i in range(len(messages) - 1, -1, -1):
+        if messages[i].role != "user":
+            continue
+        text, note, _ = messages[i].text.partition("[System note:")
+        answered = i >= 2 and any(r.content == PROPOSED for r in messages[i - 2].tool_results)
+        if answered and not note:
+            break
+        if note and start is None:
+            start = i
+        if (intent := detect_intent(text)) is not None:
+            return (i if start is None else start), intent
+    return 0, None
+
+
+def _pick_doctor(doctors: list[dict[str, Any]], said: list[str]) -> dict[str, Any] | None:
+    text = " ".join(said).lower()
+    for doctor in doctors:
+        words = f"{doctor['name']} {doctor.get('specialization', '')}".lower().split()
+        if any(len(w) > 2 and w.strip(".") != "dr" and w in text for w in words):
+            return doctor
+    return doctors[0] if len(doctors) == 1 else None
+
+
+def _pick_slot(slots: list[dict[str, Any]], said: list[str]) -> dict[str, Any] | None:
+    for text in reversed(said):
+        choice = _CHOICE.search(_PHONE.sub("", text))
+        if choice and int(choice[1]) <= len(slots):
+            slot: dict[str, Any] = slots[int(choice[1]) - 1]
+            return slot
+    return None
+
+
+def _phone(said: list[str]) -> str | None:
+    found = [m[0] for m in map(_PHONE.search, said) if m]
+    return found[-1] if found else None
+
+
+def _name(said: list[str]) -> str | None:
+    found = [m[1].removesuffix(" है").strip() for m in map(_NAME.search, said) if m]
+    return re.split(r"\s+and\s+", found[-1])[0] if found else None
+
+
+def _describe(doctor: dict[str, Any]) -> str:
+    specialization = doctor.get("specialization")
+    return f"{doctor['name']} ({specialization})" if specialization else str(doctor["name"])
+
+
+def _offer(doctor: str, slots: list[dict[str, Any]]) -> Message:
+    if not slots:
+        return _say(f"{doctor} has no free time in the next week.")
+    times = "; ".join(f"{i}) {s['localStart'][:16].replace('T', ' ')}" for i, s in enumerate(slots[:3], 1))
+    return _say(f"{doctor} is free at: {times}. Which one suits you (1, 2 or 3)?")
+
+
+def _say(text: str) -> Message:
+    return Message(role="assistant", text=text)

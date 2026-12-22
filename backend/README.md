@@ -32,7 +32,7 @@ com.niva.backend
 ├── doctor/          profiles, working hours, slots                  (implemented)
 ├── patient/         patient records                                 (implemented)
 ├── appointment/     booking lifecycle, reminders                    (implemented)
-├── receptionist/    AI tool API, audit log                          (implemented)
+├── receptionist/    AI chat, tool API, audit                         (implemented)
 ```
 
 Each module: base package = API for other modules; `web` (controllers, DTOs), `application`
@@ -73,6 +73,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
 | `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
+| `NIVA_AI_RECEPTIONIST_URL` | `http://localhost:8000` | The AI receptionist service |
 | `NIVA_AI_TOOL_CALLS_PER_MINUTE` | `120` | Limit for AI tool calls per hospital |
 | `NIVA_INVITE_TTL` | `72h` | How long a staff invite can be accepted |
 | `NIVA_NOTIFICATION_SENDER` | `log` (prod: `smtp`) | How messages are delivered. In dev, `log` prints them, including invite links |
@@ -139,5 +140,8 @@ Application settings (`niva.*`): token lifetimes, refresh cookie and login throt
 | GET | `/.well-known/jwks.json` | Public |
 | GET | `/actuator/health` (`/liveness`, `/readiness`), `/actuator/info` | Public |
 | * | `/api/v1/ai-tools/**` | Service token only ([ADR-0012](../docs/adr/0012-backend-issued-service-tokens.md)) |
+| POST | `/api/v1/receptionist/sessions`, `/{id}/messages`, `/{id}/end` | HOSPITAL_ADMIN, RECEPTIONIST |
+| GET | `/api/v1/receptionist/sessions`, `/{id}` | HOSPITAL_ADMIN, RECEPTIONIST |
+| GET, PUT | `/api/v1/receptionist/settings` | HOSPITAL_ADMIN, RECEPTIONIST (read only) |
 | GET | `/api/v1/receptionist/audit` | HOSPITAL_ADMIN |
 | * | `/internal/**` | Closed |

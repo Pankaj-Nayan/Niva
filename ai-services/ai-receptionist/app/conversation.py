@@ -1,0 +1,179 @@
+"""One turn of a conversation: safety checks, pending confirmation, then the tool-calling loop."""
+
+import logging
+from uuid import UUID
+
+from pydantic import BaseModel
+
+from app.backend import Appointment, BackendRejected, BackendTools, BackendUnavailable
+from app.language import Answer, Intent, Language, classify_answer, detect_intent, format_time, say
+from app.llm.base import LlmProvider, Message, Refused
+from app.prompts import system_prompt
+from app.session import PendingBooking, PendingCancel, PendingReschedule, Session
+from app.tools import DEFINITIONS, Handoff, Proposal, ToolBox, confirmation_question
+
+log = logging.getLogger(__name__)
+
+
+class CompletedAction(BaseModel):
+    type: Intent
+    appointment_id: UUID
+
+
+class Reply(BaseModel):
+    text: str
+    intent: Intent
+    awaiting_confirmation: bool = False
+    handoff_reason: str | None = None
+    action: CompletedAction | None = None
+
+
+async def start_session(backend: BackendTools, language: Language) -> Session:
+    hospital = await backend.hospital()
+    return Session(system=system_prompt(hospital, language), time_zone=hospital.time_zone, language=language)
+
+
+class Conversation:
+    """Changes only the session it is given; the caller saves it if the turn succeeded."""
+
+    def __init__(
+        self,
+        session: Session,
+        session_id: UUID,
+        backend: BackendTools,
+        llm: LlmProvider,
+        max_tool_rounds: int,
+        max_turns: int,
+    ) -> None:
+        self._session = session
+        self._session_id = session_id
+        self._backend = backend
+        self._llm = llm
+        self._max_tool_rounds = max_tool_rounds
+        self._max_turns = max_turns
+
+    async def answer(self, text: str) -> Reply:
+        session = self._session
+        session.turns += 1
+        detected = detect_intent(text)
+        if detected is Intent.EMERGENCY:
+            return self._hand_off(text, "Possible emergency", Intent.EMERGENCY, "emergency")
+        if session.handed_off is not None:
+            return self._hand_off(text, session.handed_off, session.intent)
+        if detected is Intent.HUMAN:
+            return self._hand_off(text, "The caller asked for a person", Intent.HUMAN)
+        if session.turns > self._max_turns:
+            return self._hand_off(text, "The conversation got too long", session.intent)
+
+        note = None
+        if session.pending is not None:
+            match classify_answer(text, session.pending.kind):
+                case Answer.YES:
+                    reply, note = await self._carry_out(text, session.pending)
+                    if reply is not None:
+                        return reply
+                case Answer.NO:
+                    session.pending = None
+                    return self._say(text, say("declined", session.language))
+                case Answer.OTHER:
+                    session.pending = None
+                    note = "The caller did not confirm, so nothing was changed."
+        if detected is not None:
+            session.intent = detected
+        # The note comes from this service. The caller can't forge it into anything that matters:
+        # changes always need a new confirmation.
+        session.messages.append(
+            Message(role="user", text=f"{text}\n\n[System note: {note}]" if note else text)
+        )
+        return await self._converse()
+
+    async def _converse(self) -> Reply:
+        session = self._session
+        toolbox = ToolBox(self._backend, session.time_zone)
+        for _ in range(self._max_tool_rounds):
+            try:
+                message = await self._llm.complete(session.system, session.messages, DEFINITIONS)
+            except Refused:
+                return self._hand_off(None, "The assistant could not continue", session.intent)
+            if not message.tool_calls:
+                if not message.text:
+                    return self._hand_off(None, "The assistant had no answer", session.intent)
+                session.messages.append(message)
+                return Reply(text=message.text, intent=session.intent)
+
+            session.messages.append(message)
+            results = []
+            proposal: Proposal | None = None
+            handoff: Handoff | None = None
+            for call in message.tool_calls:
+                result, outcome = await toolbox.run(call)
+                if isinstance(outcome, Handoff):
+                    handoff = outcome
+                elif outcome is not None:
+                    if proposal is None:
+                        proposal = outcome
+                    else:
+                        result.is_error = True
+                        result.content = "Only one change at a time. Try again after this one is confirmed."
+                results.append(result)
+            session.messages.append(Message(role="tools", tool_results=results))
+            if handoff is not None:
+                return self._hand_off(None, handoff.reason, Intent.HUMAN)
+            if proposal is not None:
+                session.pending = proposal
+                session.intent = proposal.kind
+                question = confirmation_question(proposal, session.language)
+                session.messages.append(Message(role="assistant", text=question))
+                return Reply(text=question, intent=session.intent, awaiting_confirmation=True)
+        return self._hand_off(None, "The assistant got stuck", session.intent)
+
+    async def _carry_out(self, text: str, pending: Proposal) -> tuple[Reply | None, str | None]:
+        """Returns a reply, or a note for the model if the backend refused the change."""
+        session = self._session
+        try:
+            appointment = await self._execute(pending)
+        except BackendRejected as e:
+            session.pending = None
+            return None, f"The change was refused: {e}. Nothing was changed. Offer an alternative."
+        except BackendUnavailable:
+            pending.failures += 1
+            if pending.failures > 1:
+                session.pending = None
+                return self._hand_off(text, "A confirmed change could not be completed", pending.kind), None
+            # Stays pending: a repeated booking uses the same idempotency key.
+            return self._say(text, say("try_again", session.language), awaiting_confirmation=True), None
+        session.pending = None
+        key = {Intent.BOOK: "done_book", Intent.RESCHEDULE: "done_reschedule", Intent.CANCEL: "done_cancel"}
+        time = format_time(appointment.local_start, session.language)
+        done = say(key[pending.kind], session.language, doctor=appointment.doctor_name, time=time)
+        reply = self._say(text, done)
+        reply.action = CompletedAction(type=pending.kind, appointment_id=appointment.id)
+        return reply, None
+
+    async def _execute(self, pending: Proposal) -> Appointment:
+        match pending:
+            case PendingBooking():
+                patient = await self._backend.find_or_create_patient(pending.name, pending.phone)
+                key = f"{self._session_id}:{pending.id}"
+                return await self._backend.book(
+                    patient.id, pending.doctor_id, pending.start_at, pending.reason, key
+                )
+            case PendingReschedule():
+                return await self._backend.reschedule(pending.appointment_id, pending.phone, pending.start_at)
+            case PendingCancel():
+                return await self._backend.cancel(pending.appointment_id, pending.phone, pending.reason)
+
+    def _say(self, text: str | None, reply: str, awaiting_confirmation: bool = False) -> Reply:
+        if text is not None:
+            self._session.messages.append(Message(role="user", text=text))
+        self._session.messages.append(Message(role="assistant", text=reply))
+        return Reply(text=reply, intent=self._session.intent, awaiting_confirmation=awaiting_confirmation)
+
+    def _hand_off(self, text: str | None, reason: str, intent: Intent, key: str = "handoff") -> Reply:
+        log.info("handoff: intent=%s", intent)
+        self._session.handed_off = reason
+        self._session.pending = None
+        self._session.intent = intent
+        reply = self._say(text, say(key, self._session.language))
+        reply.handoff_reason = reason
+        return reply

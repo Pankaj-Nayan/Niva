@@ -1,6 +1,6 @@
 # 0010. AI receptionist acts only through backend tools
 
-**Status:** Accepted (design) · **Date:** 2026-12-21
+**Status:** Accepted (design) · **Date:** 2026-12-21 · Completed by [0013](0013-ai-receptionist-conversation-design.md)
 
 ## Context
 The AI receptionist books appointments and answers patients. LLM output is probabilistic and can be
@@ -10,12 +10,12 @@ booking, cancellation policy) must hold no matter who books.
 ## Decision
 - The conversation loop and LLM run in the Python `ai-receptionist` service.
 - Its only way to read or change hospital data is a narrow **tool API** in the backend's
-  `receptionist` module, under `/internal/v1/receptionist`. The tools are: hospital info, find
+  `receptionist` module, under `/api/v1/ai-tools`. The tools are: hospital info, find
   departments and doctors, available slots, find or create a patient, book, reschedule or cancel
   an appointment, hand off to a human, and end the conversation.
 - The tools delegate to the owning modules' APIs, so the same validation and tenant isolation apply
   as for staff.
-- Every tool call is recorded in `receptionist_actions`. Bookings carry an `Idempotency-Key`.
+- Every tool call is recorded in `ai_audit_log`. Bookings carry an `Idempotency-Key`.
 - The AI receptionist gives no medical advice. It hands off to staff on low confidence, on an
   explicit request, or on emergency indicators.
 

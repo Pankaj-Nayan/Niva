@@ -1,0 +1,54 @@
+name: AI services CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ai-services/**"
+      - ".github/workflows/ai-services-ci.yml"
+  pull_request:
+    paths:
+      - "ai-services/**"
+      - ".github/workflows/ai-services-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-services-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ai-services/ai-receptionist
+
+jobs:
+  test:
+    name: Test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: ai-services/ai-receptionist/requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: ruff format --check .
+      - run: ruff check .
+      - run: mypy
+      - run: pytest
+
+  image:
+    name: Build image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t niva-ai-receptionist .
+      - name: Refuses to start in prod without a real provider
+        run: "! docker run --rm -e NIVA_AI_ENVIRONMENT=prod niva-ai-receptionist"

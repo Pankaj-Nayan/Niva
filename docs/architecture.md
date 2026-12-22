@@ -69,7 +69,7 @@ them on every build.
 | `doctor` | Doctor profiles, department membership, weekly availability, time off, slot computation | `doctors`, `doctor_availability_rules`, `doctor_schedule_exceptions` | shared, hospital, identity, department | Implemented |
 | `patient` | Patient records (contacts, demographics) | `patients` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking | `appointments` | shared, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist tool API, conversation and action audit, human handoff | `receptionist_conversations`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment | Declared |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `ai_audit_log` | shared, hospital, department, doctor, patient, appointment | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 
 "Declared" means the module, its responsibility and its dependency rules are in place. Its
@@ -127,10 +127,10 @@ erDiagram
     patients ||--o{ appointments : books
     doctors ||--o{ appointments : attends
     departments ||--o{ appointments : "for"
-    hospitals ||--o{ receptionist_conversations : handles
-    patients |o--o{ receptionist_conversations : "identified in"
-    receptionist_conversations ||--o{ receptionist_actions : records
-    receptionist_actions |o--o| appointments : "created/changed"
+    hospitals ||--o{ receptionist_sessions : has
+    hospitals ||--o| receptionist_settings : has
+    receptionist_sessions ||--o{ receptionist_messages : contains
+    receptionist_sessions ||--o{ ai_audit_log : "acted in"
     appointments ||--o{ notifications : triggers
 ```
 
@@ -146,7 +146,9 @@ erDiagram
 | `doctor_schedule_exceptions` ✅ | `hospital_id`, `doctor_id`, `kind` (TIME_OFF/EXTRA_HOURS), `start_date`, `end_date`, `start_minute`, `end_minute`, `reason` | Leave and extra hours |
 | `patients` ✅ | `hospital_id`, `full_name`, `phone` (E.164, unique per hospital), `email`, `date_of_birth`, `gender`, `notes` | Personal data, marked `@PersonalData`, never logged |
 | `appointments` ✅ | `hospital_id`, `patient_id`, `doctor_id`, `department_id`, `start_at`, `end_at`, `status` (BOOKED/CANCELLED/COMPLETED/NO_SHOW), `source` (STAFF/AI_RECEPTIONIST), `idempotency_key`, `reminder_due_at`, `active_start` (generated) | See below |
-| `receptionist_conversations` | `hospital_id`, `channel`, `external_ref`, `patient_id` (nullable), `status`, `started_at`, `ended_at`, `handoff_reason` | |
+| `receptionist_sessions` ✅ | `hospital_id`, `started_by`, `language`, `status` (ACTIVE/HANDOFF/ENDED), `last_intent`, `handoff_reason`, `last_activity_at` | |
+| `receptionist_messages` ✅ | `hospital_id`, `session_id`, `position`, `author`, `content` | Transcript, purged after the retention period |
+| `receptionist_settings` ✅ | `hospital_id` (unique), `enabled`, `language`, `transcript_retention_days` | Defaults apply without a row |
 | `ai_audit_log` ✅ | `hospital_id`, `principal`, `session_id`, `tool`, `arguments` (masked), `outcome`, `result`, `correlation_id`, `duration_ms` | Audit trail of everything the AI did |
 | `notifications` ✅ | `hospital_id`, `recipient`, `channel`, `template`, `reference_id`, `variables`, `status`, `attempts`, `next_attempt_at`, `sent_at`, `last_error` | Outbox and delivery log |
 
@@ -307,63 +309,54 @@ errors are problem details in both directions; `X-Correlation-Id` is passed on a
 
 ## 8. AI receptionist workflow
 
-Decision: [ADR-0010](adr/0010-ai-receptionist-tool-based-integration.md).
+Decisions: [ADR-0010](adr/0010-ai-receptionist-tool-based-integration.md),
+[ADR-0013](adr/0013-ai-receptionist-conversation-design.md).
 
-The conversation loop (speech or text, intent, dialogue state, LLM) lives in the Python
-`ai-receptionist` service. Every fact it states and every action it takes goes through the
-backend's receptionist tool API. The LLM never sees the database and never writes data.
+The first channel is text chat, opened by hospital staff in the frontend. The conversation loop and
+the LLM live in the Python `ai-receptionist` service. Every fact it states and every change it makes
+goes through the backend's tool API. The LLM never sees the database.
 
 ```mermaid
 sequenceDiagram
-    actor P as Patient
-    participant CH as Channel provider
+    actor U as Front desk (chat panel)
+    participant BE as Backend, receptionist module
     participant AI as ai-receptionist (FastAPI)
-    participant BE as Backend /api/v1/ai-tools
-    participant AP as appointment module
-    participant N as notification module
-    P->>CH: call / message
-    CH->>AI: webhook (hospital resolved from the dialled number / channel)
-    AI->>BE: start conversation (service JWT, hospital_id)
-    BE-->>AI: conversationId, hospital info (name, hours, departments)
-    loop dialogue
-        P->>AI: "I need a cardiologist next Tuesday"
-        AI->>AI: LLM: intent + slots
-        AI->>BE: tool: find doctors (department, date)
-        BE-->>AI: doctors + free slots
-        AI->>P: offers slots
+    participant LLM as LLM provider
+    U->>BE: POST /receptionist/sessions/{id}/messages (user JWT)
+    BE->>AI: POST /v1/chat (chat token, tool token)
+    Note over AI: emergency? asked for a person? answer to a pending question?
+    loop until the model answers or proposes a change
+        AI->>LLM: history + tools
+        LLM-->>AI: tool call
+        AI->>BE: /api/v1/ai-tools/... (tool token), audited
     end
-    P->>AI: confirms slot, gives name + phone
-    AI->>BE: tool: find-or-create patient (phone, name)
-    AI->>BE: tool: book appointment (Idempotency-Key)
-    BE->>AP: book (validates availability, locks slot)
-    AP-->>BE: AppointmentBooked event
-    BE-->>AI: confirmation
-    AI->>P: confirmation read back
-    AP--)N: AppointmentBooked → SMS/WhatsApp confirmation
-    AI->>BE: end conversation (summary, outcome)
+    AI-->>BE: "Please confirm: Dr. Rao, Tuesday 09:00 ...? (yes/no)"
+    BE-->>U: reply, stored in the transcript
+    U->>BE: "yes"
+    BE->>AI: POST /v1/chat
+    AI->>BE: find-or-create patient, book (Idempotency-Key)
+    AI-->>BE: "Your appointment is booked"
 ```
 
 Guardrails:
 
 - **Backend authority.** Slot availability, double-booking prevention, patient matching and all
   validation are enforced in the backend modules, never trusted from the AI.
-- **Least privilege.** The receptionist scope allows only the listed tools, within one hospital.
-  There are no generic CRUD endpoints.
-- **Audit.** Every tool call is recorded in `ai_audit_log` with its outcome, linked to
-  the conversation.
-- **Human handoff.** Low confidence, an explicit request, or an emergency keyword ends the AI
-  flow. The conversation is flagged for a receptionist (`status=HANDOFF`). The AI receptionist
-  gives no medical advice.
-- **Data minimisation.** Only the fields needed for the dialogue go to the LLM provider. Patient
-  identifiers are not stored in prompts or logs. Transcript retention is configurable per hospital
-  (to be decided).
-- **Idempotency.** Booking requests carry an `Idempotency-Key`, so channel retries cannot
-  double-book.
+- **Confirmation in code.** The model can only propose a change. The service reads the facts from the
+  backend, asks the caller, and carries out exactly what was shown, only after a clear yes.
+  "Yes, but at 11" is not a yes.
+- **Audit.** Every tool call is recorded in `ai_audit_log`, linked to the conversation.
+- **Human handoff.** Emergency words and requests for a person are recognised without the model. The
+  model can also hand over, and the service does so when it gets stuck. The conversation then has
+  the status `HANDOFF` until staff end it. The AI receptionist gives no medical advice.
+- **Data minimisation.** Transcripts are deleted after the hospital's retention period (default 30
+  days, 0 stores none). The service's own copy in Redis expires an hour after the last message.
+  What the caller types, including names and phone numbers, does go to the configured LLM
+  provider, so a hospital needs a data-processing agreement with that provider before using it.
+- **Idempotency.** A confirmed booking has a fixed `Idempotency-Key`, so repeating it is harmless.
 
-Open product questions (they block implementation, not design): channels and provider (voice
-telephony, WhatsApp, web chat), supported languages, the LLM provider and data-processing
-agreement, the patient identity verification policy, transcript retention, and which actions the
-AI may take without staff confirmation.
+Open product questions: further channels (telephony, WhatsApp, public web widget) and how to verify a
+patient's identity there.
 
 ## 9. Notifications
 
