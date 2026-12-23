@@ -254,3 +254,10 @@ async def test_a_cancellation_whose_answer_got_lost_is_repeated(caller: Caller, 
     assert done["action"]["type"] == "CANCEL"
     assert len(backend.calls("/cancel")) == 2
     assert [a["status"] for a in backend.appointments.values()] == ["CANCELLED"]
+
+
+async def test_questions_about_doses_get_a_fixed_answer(caller: Caller) -> None:
+    reply = await caller.say("how many tablets of my blood pressure medicine should I take?")
+    assert reply["reply"].startswith("I can't advise on medicines or doses.")
+    assert "under My Care" in reply["reply"]
+    assert not reply["handoff"]

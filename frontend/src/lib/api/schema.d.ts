@@ -1069,6 +1069,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medicine-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a patient's reminders
+         * @description The latest first, with the doses of the past week.
+         */
+        get: operations["reminders"];
+        put?: never;
+        /**
+         * Add a reminder
+         * @description From today or later, for at most 366 days, 1 to 6 times a day. 409 if the patient has 20 running already.
+         */
+        post: operations["addReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicine-reminders/patients/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a patient by phone number
+         * @description The patient registered with the number, then the family members it reaches. A POST, so phone numbers don't end up in URLs and access logs.
+         */
+        post: operations["lookUpPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicine-reminders/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a reminder
+         * @description No doses from now on. It stays in the patient's history.
+         */
+        post: operations["stopReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-care/appointments": {
         parameters: {
             query?: never;
@@ -1221,6 +1285,46 @@ export interface paths {
          * @description Somebody without a number of their own, such as a child or a parent, whom the hospital then reaches through mine. Needs my consent and my own registration (400 before my first appointment); 409 when the number reaches too many.
          */
         post: operations["addMyFamilyMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/medicines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List today's medicine reminders
+         * @description Of me and my family, as the hospital's doctors and nurses entered them, with today's doses.
+         */
+        get: operations["medicines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/medicines/{id}/taken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a dose as taken
+         * @description A dose of today or yesterday, at most an hour early (409 otherwise). Repeating it changes nothing.
+         */
+        post: operations["medicineTaken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2535,6 +2639,19 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        DoseResponse: {
+            /** Format: date-time */
+            dueAt: string;
+            /**
+             * Format: date-time
+             * @description Null while not marked as taken
+             */
+            takenAt: string;
+        };
+        DoseTakenRequest: {
+            /** Format: date-time */
+            dueAt: string;
+        };
         DutyRequest: {
             onDuty: boolean;
         };
@@ -2684,6 +2801,9 @@ export interface components {
             email: string;
             password: string;
         };
+        LookupRequest: {
+            phone: string;
+        };
         MessageResponse: {
             /** @enum {string} */
             author: "CALLER" | "ASSISTANT";
@@ -2769,6 +2889,32 @@ export interface components {
             name: string;
             /** Format: date-time */
             signedInAt: string;
+        };
+        MyDoseResponse: {
+            /** Format: date-time */
+            dueAt: string;
+            /**
+             * Format: date-time
+             * @description Null while not marked as taken
+             */
+            takenAt: string;
+        };
+        MyMedicineResponse: {
+            doses: components["schemas"]["MyDoseResponse"][];
+            /** Format: date */
+            endDate: string;
+            /** Format: uuid */
+            id: string;
+            /** @description As the doctor or nurse gave them */
+            instructions: string;
+            medicine: string;
+            /** Format: uuid */
+            patientId: string;
+            patientName: string;
+        };
+        MyMedicinesResponse: {
+            reminders: components["schemas"]["MyMedicineResponse"][];
+            timeZone: string;
         };
         MyMessageResponse: {
             /** Format: date-time */
@@ -2895,6 +3041,16 @@ export interface components {
              */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
         };
+        PatientChoice: {
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Null for the patient registered with the number
+             * @enum {string}
+             */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
         PatientExport: {
             patient: components["schemas"]["PatientResponse"];
             /** @description Lists by kind: appointments, messages, conversations */
@@ -3003,6 +3159,39 @@ export interface components {
             number: number;
             /** @enum {string} */
             status: "WAITING" | "CALLED" | "DONE";
+        };
+        ReminderRequest: {
+            /** Format: date */
+            endDate: string;
+            /** @description As the doctor gave them, such as "1 tablet after breakfast" */
+            instructions?: string;
+            /** @description Name and strength, as prescribed */
+            medicine: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: date */
+            startDate: string;
+            /** @description 1 to 6 times of the day, such as 08:00 */
+            times: string[];
+        };
+        ReminderResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            doses: components["schemas"]["DoseResponse"][];
+            /** Format: date */
+            endDate: string;
+            /** Format: uuid */
+            id: string;
+            instructions: string;
+            medicine: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: date */
+            startDate: string;
+            stopped: boolean;
+            /** @description Times of the day, such as 08:00 */
+            times: string[];
         };
         ReplaceAvailabilityRequest: {
             workingHours: components["schemas"]["WorkingHoursDto"][];
@@ -4788,6 +4977,98 @@ export interface operations {
             };
         };
     };
+    reminders: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderResponse"][];
+                };
+            };
+        };
+    };
+    addReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderResponse"];
+                };
+            };
+        };
+    };
+    lookUpPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientChoice"][];
+                };
+            };
+        };
+    };
+    stopReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderResponse"];
+                };
+            };
+        };
+    };
     appointments: {
         parameters: {
             query?: never;
@@ -4984,6 +5265,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FamilyMemberResponse"];
                 };
+            };
+        };
+    };
+    medicines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyMedicinesResponse"];
+                };
+            };
+        };
+    };
+    medicineTaken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoseTakenRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

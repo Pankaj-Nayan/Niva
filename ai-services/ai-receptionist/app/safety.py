@@ -88,6 +88,25 @@ def unsafe(reply: str, reported_appointments: bool) -> Unsafe | None:
     return None
 
 
+_MEDICINE_QUESTION = re.compile(
+    r"\b(?:dose|doses|dosage|overdose)\b"
+    r"|\bhow (?:much|many)\b.{0,30}"
+    r"\b(?:tablets?|pills?|medicines?|medication|syrup|drops?|capsules?|insulin)\b"
+    r"|\b(?:when|how often) (?:should|do|can|must) i take\b"
+    r"|\bmissed (?:a|my|the) (?:tablet|pill|medicine|medication|injection)\b"
+    r"|\b(?:kitni|kitna|kab)\s+(?:goli|goliyan|dawa|dawai|dava)\b|\b(?:goli|dawa|dawai)\s+kab\b|"
+    + _words(
+        "खुराक", "डोज़", "डोज", "कितनी गोली", "कितनी गोलियां", "कितनी दवा", "दवा कब", "दवाई कब", "गोली कब",
+        "ಡೋಸ್", "ಎಷ್ಟು ಮಾತ್ರೆ", "ಔಷಧಿ ಯಾವಾಗ", "ಮಾತ್ರೆ ಯಾವಾಗ", "ಎಷ್ಟು ಔಷಧಿ",
+    )
+)  # fmt: skip
+
+
+def asks_about_medicine(text: str) -> bool:
+    """A question about doses or when to take a medicine: only the doctor's instructions answer it."""
+    return _MEDICINE_QUESTION.search(_normalize(text)) is not None
+
+
 def _normalize(text: str) -> str:
     """Lower case, and ASCII digits for digits in any script."""
     normalized = unicodedata.normalize("NFC", text).lower().replace("’", "'")

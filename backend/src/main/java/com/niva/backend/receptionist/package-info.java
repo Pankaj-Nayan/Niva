@@ -17,7 +17,7 @@
  */
 @ApplicationModule(displayName = "AI Receptionist",
 		allowedDependencies = { "shared", "audit", "hospital", "identity", "department", "doctor", "patient",
-				"appointment", "knowledge", "notification" })
+				"appointment", "knowledge", "notification", "medicine" })
 package com.niva.backend.receptionist;
 
 import org.springframework.modulith.ApplicationModule;

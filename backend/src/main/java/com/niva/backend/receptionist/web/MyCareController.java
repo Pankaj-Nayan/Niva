@@ -12,12 +12,14 @@ import com.niva.backend.appointment.QueueTicket;
 import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.notification.SentMessages;
+import com.niva.backend.medicine.MedicineReminders.Reminder;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.application.MyCare.AppointmentMessages;
 import com.niva.backend.receptionist.application.MyCare.Correspondence;
 import com.niva.backend.receptionist.application.MyCare.DoctorChoice;
 import com.niva.backend.receptionist.application.MyCare.MyAppointment;
+import com.niva.backend.receptionist.application.MyCare.MyMedicines;
 import com.niva.backend.receptionist.application.MyCare.Overview;
 import com.niva.backend.receptionist.application.MyCare;
 import com.niva.backend.shared.privacy.PersonalData;
@@ -111,6 +113,22 @@ class MyCareController {
 			@AuthenticationPrincipal Jwt jwt) {
 		return FamilyMemberResponse.from(this.myCare.addFamilyMember(sessionId(jwt), request.fullName(),
 				request.relationship(), request.dateOfBirth()));
+	}
+
+	@Operation(summary = "List today's medicine reminders", description = "Of me and my family, as the hospital's "
+			+ "doctors and nurses entered them, with today's doses.")
+	@GetMapping("/medicines")
+	MyMedicinesResponse medicines(@AuthenticationPrincipal Jwt jwt) {
+		return MyMedicinesResponse.from(this.myCare.medicines(sessionId(jwt)));
+	}
+
+	@Operation(summary = "Mark a dose as taken", description = "A dose of today or yesterday, at most an hour early "
+			+ "(409 otherwise). Repeating it changes nothing.")
+	@PostMapping("/medicines/{id}/taken")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void medicineTaken(@PathVariable UUID id, @Valid @RequestBody DoseTakenRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		this.myCare.medicineTaken(sessionId(jwt), id, request.dueAt());
 	}
 
 	@Operation(summary = "Move my appointment", description = "To another free time of the same doctor, before it starts.")
@@ -209,6 +227,41 @@ class MyCareController {
 	}
 
 	record FreeTimeResponse(Instant startAt) {
+	}
+
+	record MyMedicinesResponse(String timeZone, List<MyMedicineResponse> reminders) {
+
+		static MyMedicinesResponse from(MyMedicines medicines) {
+			return new MyMedicinesResponse(medicines.zone().getId(), medicines.reminders()
+				.stream()
+				.map(reminder -> MyMedicineResponse.from(reminder, medicines.names().get(reminder.patientId())))
+				.toList());
+		}
+
+	}
+
+	record MyMedicineResponse(UUID id, UUID patientId, @PersonalData String patientName,
+			@PersonalData String medicine,
+			@Schema(description = "As the doctor or nurse gave them") @PersonalData String instructions,
+			LocalDate endDate, List<MyDoseResponse> doses) {
+
+		static MyMedicineResponse from(Reminder reminder, String patientName) {
+			return new MyMedicineResponse(reminder.id(), reminder.patientId(), patientName, reminder.medicine(),
+					reminder.instructions(), reminder.endDate(),
+					reminder.doses().stream().map(dose -> new MyDoseResponse(dose.dueAt(), dose.takenAt())).toList());
+		}
+
+		@Override
+		public String toString() {
+			return "MyMedicineResponse[" + this.id + "]";
+		}
+
+	}
+
+	record MyDoseResponse(Instant dueAt, @Schema(description = "Null while not marked as taken") Instant takenAt) {
+	}
+
+	record DoseTakenRequest(@NotNull Instant dueAt) {
 	}
 
 	record FamilyMemberResponse(UUID id, @PersonalData String fullName, Relationship relationship) {

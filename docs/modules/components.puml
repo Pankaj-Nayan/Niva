@@ -19,6 +19,7 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.MedicineReminders, "Medicine Reminders", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "Appointment Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.Notifications, "Notifications", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.AIReceptionist, "AI Receptionist", $techn="Module", $descr="", $tags="", $link="")
@@ -50,6 +51,10 @@ Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendA
 Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.DoctorManagement, NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.MedicineReminders, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.MedicineReminders, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.MedicineReminders, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.MedicineReminders, NivaBackendApplication.NivaBackendApplication.AccessTrail, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.DoctorManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
@@ -73,6 +78,7 @@ Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApp
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.DoctorManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.Notifications, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.MedicineReminders, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.HospitalInformation, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

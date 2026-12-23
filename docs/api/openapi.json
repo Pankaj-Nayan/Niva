@@ -1075,6 +1075,31 @@
         "required" : [ "id", "title", "topic", "updatedAt" ],
         "type" : "object"
       },
+      "DoseResponse" : {
+        "properties" : {
+          "dueAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "takenAt" : {
+            "description" : "Null while not marked as taken",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueAt", "takenAt" ],
+        "type" : "object"
+      },
+      "DoseTakenRequest" : {
+        "properties" : {
+          "dueAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueAt" ],
+        "type" : "object"
+      },
       "DutyRequest" : {
         "properties" : {
           "onDuty" : {
@@ -1430,6 +1455,17 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "LookupRequest" : {
+        "properties" : {
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ],
+        "type" : "object"
+      },
       "MessageResponse" : {
         "properties" : {
           "author" : {
@@ -1640,6 +1676,70 @@
           }
         },
         "required" : [ "current", "id", "lastUsedAt", "name", "signedInAt" ],
+        "type" : "object"
+      },
+      "MyDoseResponse" : {
+        "properties" : {
+          "dueAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "takenAt" : {
+            "description" : "Null while not marked as taken",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dueAt", "takenAt" ],
+        "type" : "object"
+      },
+      "MyMedicineResponse" : {
+        "properties" : {
+          "doses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyDoseResponse"
+            },
+            "type" : "array"
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "instructions" : {
+            "description" : "As the doctor or nurse gave them",
+            "type" : "string"
+          },
+          "medicine" : {
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doses", "endDate", "id", "instructions", "medicine", "patientId", "patientName" ],
+        "type" : "object"
+      },
+      "MyMedicinesResponse" : {
+        "properties" : {
+          "reminders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MyMedicineResponse"
+            },
+            "type" : "array"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "reminders", "timeZone" ],
         "type" : "object"
       },
       "MyMessageResponse" : {
@@ -1949,6 +2049,24 @@
         "required" : [ "awaitingConfirmation", "emergency", "reply", "source", "status" ],
         "type" : "object"
       },
+      "PatientChoice" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "relationship" : {
+            "description" : "Null for the patient registered with the number",
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "id", "relationship" ],
+        "type" : "object"
+      },
       "PatientExport" : {
         "properties" : {
           "patient" : {
@@ -2182,6 +2300,94 @@
           }
         },
         "required" : [ "ahead", "appointmentId", "calledAt", "doctorId", "number", "status" ],
+        "type" : "object"
+      },
+      "ReminderRequest" : {
+        "properties" : {
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "instructions" : {
+            "description" : "As the doctor gave them, such as \"1 tablet after breakfast\"",
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "medicine" : {
+            "description" : "Name and strength, as prescribed",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "times" : {
+            "description" : "1 to 6 times of the day, such as 08:00",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "endDate", "medicine", "patientId", "startDate", "times" ],
+        "type" : "object"
+      },
+      "ReminderResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "doses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DoseResponse"
+            },
+            "type" : "array"
+          },
+          "endDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "instructions" : {
+            "type" : "string"
+          },
+          "medicine" : {
+            "type" : "string"
+          },
+          "patientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "stopped" : {
+            "type" : "boolean"
+          },
+          "times" : {
+            "description" : "Times of the day, such as 08:00",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "createdAt", "createdByName", "doses", "endDate", "id", "instructions", "medicine", "patientId", "startDate", "stopped", "times" ],
         "type" : "object"
       },
       "ReplaceAvailabilityRequest" : {
@@ -4777,6 +4983,128 @@
         "tags" : [ "Staff invites" ]
       }
     },
+    "/api/v1/medicine-reminders" : {
+      "get" : {
+        "description" : "The latest first, with the doses of the past week.",
+        "operationId" : "reminders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "patientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReminderResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List a patient's reminders",
+        "tags" : [ "Medicine reminders" ]
+      },
+      "post" : {
+        "description" : "From today or later, for at most 366 days, 1 to 6 times a day. 409 if the patient has 20 running already.",
+        "operationId" : "addReminder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReminderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReminderResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a reminder",
+        "tags" : [ "Medicine reminders" ]
+      }
+    },
+    "/api/v1/medicine-reminders/patients/lookup" : {
+      "post" : {
+        "description" : "The patient registered with the number, then the family members it reaches. A POST, so phone numbers don't end up in URLs and access logs.",
+        "operationId" : "lookUpPatient",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LookupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatientChoice"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find a patient by phone number",
+        "tags" : [ "Medicine reminders" ]
+      }
+    },
+    "/api/v1/medicine-reminders/{id}/stop" : {
+      "post" : {
+        "description" : "No doses from now on. It stays in the patient's history.",
+        "operationId" : "stopReminder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReminderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stop a reminder",
+        "tags" : [ "Medicine reminders" ]
+      }
+    },
     "/api/v1/my-care/appointments" : {
       "get" : {
         "description" : "Upcoming ones from today on, with a queue token on the day; and the latest 20 others.",
@@ -5031,6 +5359,58 @@
           }
         },
         "summary" : "Add a family member",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/medicines" : {
+      "get" : {
+        "description" : "Of me and my family, as the hospital's doctors and nurses entered them, with today's doses.",
+        "operationId" : "medicines",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyMedicinesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List today's medicine reminders",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/medicines/{id}/taken" : {
+      "post" : {
+        "description" : "A dose of today or yesterday, at most an hour early (409 otherwise). Repeating it changes nothing.",
+        "operationId" : "medicineTaken",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoseTakenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Mark a dose as taken",
         "tags" : [ "My Care" ]
       }
     },

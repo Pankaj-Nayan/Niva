@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.safety import Unsafe, unsafe
+from app.safety import Unsafe, asks_about_medicine, unsafe
 
 
 @pytest.mark.parametrize(
@@ -71,3 +71,27 @@ def test_ordinary_replies_pass(reply: str) -> None:
 def test_looked_up_appointments_may_be_called_booked() -> None:
     assert unsafe("Your appointment with Dr. Rao on Tuesday is booked.", reported_appointments=True) is None
     assert unsafe("Take 2 tablets.", reported_appointments=True) is Unsafe.MEDICAL
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What dose of my tablets should I take?",
+        "how many pills of the new medicine",
+        "When should I take it, before or after food?",
+        "I missed my tablet this morning",
+        "kitni goli leni hai",
+        "दवा कब लेनी है?",
+        "ಎಷ್ಟು ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಬೇಕು?",
+    ],
+)
+def test_questions_about_doses_are_recognised(question: str) -> None:
+    assert asks_about_medicine(question)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["I have a headache, what should I take", "Book Dr. Rao for tomorrow", "Can I take my son along?"],
+)
+def test_other_questions_are_not_about_doses(question: str) -> None:
+    assert not asks_about_medicine(question)

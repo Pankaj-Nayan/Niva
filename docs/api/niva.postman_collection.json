@@ -2231,6 +2231,138 @@
       ]
     },
     {
+      "name": "Medicine reminders",
+      "item": [
+        {
+          "name": "List a patient's reminders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/medicine-reminders?patientId=<patientId>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "medicine-reminders"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "<patientId>",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            },
+            "description": "The latest first, with the doses of the past week."
+          }
+        },
+        {
+          "name": "Add a reminder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/medicine-reminders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "medicine-reminders"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "From today or later, for at most 366 days, 1 to 6 times a day. 409 if the patient has 20 running already.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endDate\": \"2027-01-05\",\n  \"instructions\": \"<instructions>\",\n  \"medicine\": \"<medicine>\",\n  \"patientId\": \"<patientId>\",\n  \"startDate\": \"2027-01-05\",\n  \"times\": [\n    \"<>\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Find a patient by phone number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/medicine-reminders/patients/lookup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "medicine-reminders",
+                "patients",
+                "lookup"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "The patient registered with the number, then the family members it reaches. A POST, so phone numbers don't end up in URLs and access logs.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"<phone>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stop a reminder",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/medicine-reminders/:id/stop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "medicine-reminders",
+                ":id",
+                "stop"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "No doses from now on. It stays in the patient's history."
+          }
+        }
+      ]
+    },
+    {
       "name": "Patient chat",
       "item": [
         {

@@ -1,0 +1,14 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.medicine`
+|Spring components
+|_Services_
+
+* `c.n.b.m.MedicineReminders`
+|Bean references
+|* `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.a.AccessTrail` (in Access Trail)
+* `c.n.b.a.StaffNames` (in Access Trail)
+|===
