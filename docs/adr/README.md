@@ -26,5 +26,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0019](0019-encrypted-patient-details.md) | Patient details are encrypted in the database | Accepted |
 | [0020](0020-patients-stay-signed-in-on-their-phones.md) | Patients stay signed in on their own phones | Accepted |
 | [0021](0021-ai-changes-rest-on-looked-up-facts.md) | The AI receptionist's changes rest on looked-up facts, and its replies are checked | Accepted |
+| [0022](0022-urgent-conversations-reach-staff-at-once.md) | Urgent conversations reach staff at once, and only staff end them | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.
