@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 import { FakeBackend } from "./fake-backend";
 
-function urgentConversation(id: string, urgency: "HIGH" | "MEDIUM", signs: string[]) {
+const banner = "[role=alert]:not(#__next-route-announcer__)";
+
+function conversation(id: string, urgency: "HIGH" | "MEDIUM", signs: string[]) {
   const at = new Date().toISOString();
   return {
     id, channel: "PATIENT", callerPhone: "+919876543210", language: "HINDI", status: urgency === "HIGH" ? "HANDOFF" : "ACTIVE",
@@ -11,46 +13,71 @@ function urgentConversation(id: string, urgency: "HIGH" | "MEDIUM", signs: strin
   };
 }
 
-test("a nurse is alerted to a possible emergency, takes it over, calls back and closes it", async ({ page, context }) => {
+function careCase(id: string, sessionId: string, urgency: "HIGH" | "MEDIUM", signs: string[], state = "OPEN") {
+  const at = new Date().toISOString();
+  return {
+    id, sessionId, state, urgency, signs, channel: "PATIENT", language: "HINDI", openedAt: at, dueAt: at,
+    assignedTo: null, assignedToName: null, assignedAt: null, resolvedBy: null, resolvedByName: null, resolvedAt: null, outcome: null,
+  };
+}
+
+test("a nurse goes on duty, takes an escalated case, hands it over and sees it in the history", async ({ page, context }) => {
   const backend = new FakeBackend("NURSE");
-  backend.urgent = [urgentConversation("u9", "HIGH", ["unconscious"]), urgentConversation("u8", "MEDIUM", ["fever"])];
+  backend.urgent = [conversation("s9", "HIGH", ["unconscious"]), conversation("s8", "MEDIUM", ["fever"])];
+  backend.cases = [careCase("c9", "s9", "HIGH", ["unconscious"], "ESCALATED"), careCase("c8", "s8", "MEDIUM", ["fever"])];
   await backend.attach(context);
 
-  // Nurses see urgent conversations only.
+  // Nurses see the care queue only.
   await page.goto("/patients");
   await expect(page).toHaveURL("/urgent");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Urgent", "My account"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Care queue", "My account"]);
   await page.getByRole("link", { name: "My account" }).click();
-  const alert = page.locator("[role=alert]:not(#__next-route-announcer__)");
-  await expect(alert).toContainText("A conversation may be an emergency. Nobody has taken it over yet.");
-  await alert.getByRole("link", { name: "Open urgent conversations" }).click();
-  await expect(page).toHaveURL("/urgent");
-  await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toBeHidden();
+  await expect(page.locator(banner)).toContainText("A case may be an emergency. Nobody has taken it yet.");
+  await page.locator(banner).getByRole("link", { name: "Open the care queue" }).click();
+  await expect(page.locator(banner)).toBeHidden();
   expect(backend.urgentStreams).toBeGreaterThan(0);
 
-  const list = page.getByRole("navigation", { name: "Urgent conversations" });
-  await expect(list.getByRole("button")).toHaveCount(2);
-  await expect(list.getByRole("button").first()).toContainText("Possible emergency");
+  await expect(page.getByText("Nobody is on duty.")).toBeVisible();
+  await page.getByRole("button", { name: "Go on duty" }).click();
+  await expect(page.getByText("On duty: Test User.")).toBeVisible();
+
+  const open = page.getByRole("navigation", { name: "Open cases" });
+  await expect(open.getByRole("button")).toHaveCount(2);
+  await expect(open.getByRole("button").first()).toContainText("Escalated");
   await expect(page.getByText("Urgency HIGH: unconscious. Language: Hindi.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Call +919876543210" })).toHaveAttribute("href", "tel:+919876543210");
 
-  await page.getByRole("button", { name: "Take over" }).click();
-  await expect(page.getByText("You have taken this over.")).toBeVisible();
-  await page.getByRole("button", { name: "Mark as dealt with" }).click();
-  await expect(list.getByRole("button")).toHaveCount(1);
-  await expect(list.getByRole("button")).toContainText("fever");
+  await page.getByRole("button", { name: "Take the case" }).click();
+  await expect(page.getByText("You have this case.")).toBeVisible();
+  await page.getByRole("button", { name: "Hand over" }).click();
+  await page.getByRole("dialog").getByLabel("To").selectOption({ label: "Rohan Das" });
+  await page.getByRole("dialog").getByRole("button", { name: "Hand over" }).click();
+  await expect(page.getByText("Rohan Das has this case.")).toBeVisible();
+  await expect(page.getByText("Handed over by Test User to Rohan Das")).toBeVisible();
+
+  await page.getByRole("button", { name: "Resolve" }).click();
+  await page.getByRole("dialog").getByLabel("Outcome").selectOption({ label: "Sent to emergency care" });
+  await page.getByRole("dialog").getByLabel("Note").fill("Son drives him to the emergency department");
+  await page.getByRole("dialog").getByRole("button", { name: "Resolve" }).click();
+  await expect(open.getByRole("button")).toHaveCount(1);
+
+  await page.getByRole("tab", { name: "History" }).click();
+  const resolved = page.getByRole("navigation", { name: "Resolved cases" });
+  await expect(resolved.getByRole("button")).toContainText("Sent to emergency care");
+  await expect(page.getByText("Sent to emergency care: Son drives him to the emergency department")).toBeVisible();
+  await expect(page.getByText("Resolved by Test User")).toBeVisible();
 });
 
-test("front-desk staff see a waiting emergency on every page", async ({ page, context }) => {
+test("front-desk staff see a waiting emergency on every page until somebody takes it", async ({ page, context }) => {
   const backend = new FakeBackend("RECEPTIONIST");
-  backend.urgent = [urgentConversation("u9", "HIGH", ["chest pain"])];
+  backend.urgent = [conversation("s9", "HIGH", ["chest pain"])];
+  backend.cases = [careCase("c9", "s9", "HIGH", ["chest pain"])];
   await backend.attach(context);
   await page.goto("/appointments");
-  await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toContainText("may be an emergency");
-  backend.urgent[0]!.takenOverBy = "u2";
+  await expect(page.locator(banner)).toContainText("A case may be an emergency");
+  Object.assign(backend.cases[0]!, { state: "TAKEN", assignedTo: "u2", assignedToName: "Asha Nair" });
   await page.goto("/assistant");
-  // Somebody took it over: no more alarm, but it stays on the list.
-  await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toBeHidden();
-  await page.getByRole("link", { name: "Urgent" }).click();
-  await expect(page.getByText("Somebody else has taken this over.")).toBeVisible();
+  await expect(page.locator(banner)).toBeHidden();
+  await page.getByRole("link", { name: "Care queue" }).click();
+  await expect(page.getByText("Asha Nair has this case.")).toBeVisible();
 });

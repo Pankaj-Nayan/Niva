@@ -36,6 +36,10 @@ export class FakeBackend {
   /** Open urgent conversations, as the backend lists them. */
   urgent: (Record<string, unknown> & { id: string })[] = [];
   urgentStreams = 0;
+  /** Cases of the care queue, open and resolved. */
+  cases: (Record<string, unknown> & { id: string; sessionId: string; state: string })[] = [];
+  history: Record<string, Record<string, unknown>[]> = {};
+  onDuty: string | null = null;
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
 
   constructor(readonly role: Role) {}
@@ -274,6 +278,8 @@ export class FakeBackend {
       return [200, {}];
     }
     if (call === "GET /receptionist/urgent") return [200, this.urgent];
+    const care = this.care(call, body);
+    if (care) return care;
     const urgent = /^(GET|POST) \/receptionist\/urgent\/(\w+)(?:\/(take-over|end))?$/.exec(call);
     if (urgent) {
       const found = this.urgent.find((s) => s.id === urgent[2]);
@@ -302,6 +308,47 @@ export class FakeBackend {
     }
     return [404, { detail: `Not simulated: ${call}` }];
   }
+
+  private care(call: string, body: Record<string, string>): [number, unknown] | undefined {
+    const carers = [
+      { id: "u1", displayName: "Test User", role: this.role, onDutySince: this.onDuty },
+      { id: "u2", displayName: "Rohan Das", role: "RECEPTIONIST", onDutySince: null },
+    ];
+    if (call === "GET /care/cases") return [200, this.cases.filter((c) => c.state !== "RESOLVED")];
+    if (call.startsWith("GET /care/cases/resolved")) {
+      const items = this.cases.filter((c) => c.state === "RESOLVED");
+      return [200, { items, page: 0, size: 50, totalItems: items.length, totalPages: 1 }];
+    }
+    if (call === "GET /care/carers") return [200, carers];
+    if (call === "PUT /care/duty") {
+      this.onDuty = String(body.onDuty) === "true" ? new Date().toISOString() : null;
+      return [200, this.care("GET /care/carers", {})?.[1]];
+    }
+    const match = /^(GET|POST) \/care\/cases\/(\w+)(?:\/(take|hand-over|resolve))?$/.exec(call);
+    if (!match) return undefined;
+    const found = this.cases.find((c) => c.id === match[2]);
+    if (!found) return [404, {}];
+    const history = (this.history[found.id] ??= [{ type: "OPENED", actorId: null, actorName: null, toUser: null, toUserName: null, urgency: found.urgency, at: found.openedAt }]);
+    const at = new Date().toISOString();
+    if (match[3] === "take") {
+      Object.assign(found, { state: "TAKEN", assignedTo: "u1", assignedToName: "Test User", assignedAt: at });
+      history.push({ type: "TAKEN", actorId: "u1", actorName: "Test User", toUser: null, toUserName: null, urgency: found.urgency, at });
+    }
+    if (match[3] === "hand-over") {
+      const to = carers.find((c) => c.id === body.userId);
+      Object.assign(found, { assignedTo: to?.id, assignedToName: to?.displayName });
+      history.push({ type: "HANDED_OVER", actorId: "u1", actorName: "Test User", toUser: to?.id, toUserName: to?.displayName, urgency: found.urgency, at });
+    }
+    if (match[3] === "resolve") {
+      Object.assign(found, { state: "RESOLVED", resolvedBy: "u1", resolvedByName: "Test User", resolvedAt: at, outcome: body.outcome });
+      this.notes[found.id] = body.note ?? null;
+      history.push({ type: "RESOLVED", actorId: "u1", actorName: "Test User", toUser: null, toUserName: null, urgency: found.urgency, at });
+    }
+    if (match[3]) return [200, found];
+    return [200, { careCase: found, history, outcomeNote: this.notes[found.id] ?? null }];
+  }
+
+  private notes: Record<string, string | null> = {};
 
   /** Like the real one: using a token that was already exchanged ends the session. */
   private async refresh(): Promise<[number, unknown]> {

@@ -1,16 +1,16 @@
 "use client";
 
 import { PageHeader } from "@/components/ui";
-import { UrgentConversations } from "@/features/urgent";
+import { CareQueue } from "@/features/urgent";
 
 export default function UrgentPage() {
   return (
     <>
-      <PageHeader title="Urgent conversations" />
+      <PageHeader title="Care queue" />
       <p className="mb-4 max-w-prose text-ink-soft">
-        The AI receptionist stops at a possible emergency and tells the caller to call 112. Take the conversation over, call the caller back, and mark it as dealt with.
+        The AI receptionist stops at a possible emergency and tells the caller to call 112. Take the case, call the caller back, and resolve it. A case nobody takes in time is escalated to everyone.
       </p>
-      <UrgentConversations />
+      <CareQueue />
     </>
   );
 }
