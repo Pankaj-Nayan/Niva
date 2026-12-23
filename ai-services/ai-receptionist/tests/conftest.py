@@ -51,6 +51,7 @@ class FakeBackend:
     appointments: dict[str, dict] = field(default_factory=dict)
     booked_by_key: dict[str, str] = field(default_factory=dict)
     patients: dict[str, str] = field(default_factory=dict)
+    family: dict[str, list[dict]] = field(default_factory=dict)  # phone -> members it reaches
     documents: dict[str, tuple[str, str]] = field(default_factory=dict)  # id -> title, text
     callbacks: list[str] = field(default_factory=list)
     requests: list[httpx.Request] = field(default_factory=list)
@@ -110,7 +111,18 @@ class FakeBackend:
             case ["patients", "find-or-create"]:
                 created = body["phone"] not in self.patients
                 patient = self.patients.setdefault(body["phone"], str(uuid.uuid4()))
-                return _ok({"id": patient, "created": created})
+                return _ok({"id": patient, "created": created, "family": self.family.get(body["phone"], [])})
+            case ["patients", "family"]:
+                if body["phone"] not in self.patients:
+                    return problem(400, "Nobody is registered with this number yet")
+                assert body["consent"] is True
+                member = {
+                    "id": str(uuid.uuid4()),
+                    "fullName": body["fullName"],
+                    "relationship": body["relationship"],
+                }
+                self.family.setdefault(body["phone"], []).append(member)
+                return _ok(member)
             case ["appointments", "search"]:
                 patient = self.patients.get(body["phone"])
                 found = [a for a in self.appointments.values() if a["patientId"] == patient]

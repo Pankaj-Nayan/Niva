@@ -178,9 +178,11 @@ class FamilyMembersIntegrationTests {
 			.andExpect(status().isBadRequest()); // not the verified number
 		this.fixtures.post(TOOLS + "/patients/family", tools, toolMemberJson(this.phone, false))
 			.andExpect(status().isBadRequest());
-		this.fixtures.post(TOOLS + "/patients/family", tools, toolMemberJson(this.phone, true))
+		String parent = TestFixtures.read(this.fixtures.post(TOOLS + "/patients/family", tools, toolMemberJson(this.phone, true))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.relationship").value("PARENT"));
+			.andExpect(jsonPath("$.relationship").value("PARENT")), "$.id");
+		this.fixtures.post(TOOLS + "/patients/family", tools, toolMemberJson(this.phone, true))
+			.andExpect(jsonPath("$.id").value(parent)); // asked again for another appointment: no second record
 
 		// In a staff chat, the receptionist on the phone records the consent.
 		UUID receptionist = this.fixtures.user(Role.RECEPTIONIST, hospital).getId();

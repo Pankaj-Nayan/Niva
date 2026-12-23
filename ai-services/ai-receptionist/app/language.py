@@ -247,6 +247,14 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.KANNADA: "ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ: {name} (ಫೋನ್ {phone}) ಅವರಿಗೆ {doctor} ಜೊತೆ {time} "
         "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲೇ? (ಹೌದು/ಇಲ್ಲ)",
     },
+    "family_consent": {
+        Language.ENGLISH: "{name} will be registered as your family member, and the hospital will reach them "
+        "through your number {phone}.",
+        Language.HINDI: "{name} को आपके परिवार के सदस्य के रूप में दर्ज किया जाएगा, और अस्पताल उनसे आपके नंबर "
+        "{phone} पर संपर्क करेगा।",
+        Language.KANNADA: "{name} ಅವರನ್ನು ನಿಮ್ಮ ಕುಟುಂಬದ ಸದಸ್ಯರಾಗಿ ನೋಂದಾಯಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಆಸ್ಪತ್ರೆ ಅವರನ್ನು "
+        "ನಿಮ್ಮ ಸಂಖ್ಯೆ {phone} ಮೂಲಕ ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+    },
     "confirm_reschedule": {
         Language.ENGLISH: "Please confirm: move the appointment with {doctor} from {old_time} "
         "to {time}? (yes/no)",

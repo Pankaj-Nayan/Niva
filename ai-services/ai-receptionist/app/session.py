@@ -37,6 +37,8 @@ class PendingBooking(_Pending):
     name: str
     phone: str
     reason: str | None
+    relationship: str | None = None
+    """Set for a family member reached through the caller's number."""
 
 
 class PendingReschedule(_Pending):

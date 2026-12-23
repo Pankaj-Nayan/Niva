@@ -20,6 +20,7 @@ from app.urgency import Urgency
 Phone = Annotated[str, Field(min_length=5, max_length=30, description="As given by the caller")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 Reason = Annotated[str | None, Field(max_length=200, description="In the caller's words, if given")]
+Relationship = Literal["SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER"]
 
 
 class _Arguments(BaseModel):
@@ -61,6 +62,11 @@ class BookAppointment(_Arguments):
     patient_name: Name
     phone: Phone
     reason: Reason = None
+    family_member: Relationship | None = Field(
+        None,
+        description="Only for a family member of the caller without a phone number of their own, who is "
+        "to be reached through the caller's registered number: how the patient is related to the caller",
+    )
 
 
 class RescheduleAppointment(_Arguments):
@@ -315,6 +321,7 @@ class ToolBox:
             name=arguments.patient_name,
             phone=arguments.phone,
             reason=arguments.reason,
+            relationship=arguments.family_member,
         )
 
     async def _propose_reschedule(self, arguments: RescheduleAppointment) -> PendingReschedule:
@@ -346,7 +353,11 @@ def confirmation_question(pending: Proposal, language: Language) -> str:
     values = {"doctor": pending.doctor, "time": format_time(pending.local_time, language)}
     match pending:
         case PendingBooking():
-            return say("confirm_book", language, name=pending.name, phone=pending.phone, **values)
+            question = say("confirm_book", language, name=pending.name, phone=pending.phone, **values)
+            if pending.relationship is None:
+                return question
+            # Saying yes is the consent of the holder of the number.
+            return f"{say('family_consent', language, name=pending.name, phone=pending.phone)} {question}"
         case PendingReschedule():
             old_time = format_time(pending.old_local_time, language)
             return say("confirm_reschedule", language, old_time=old_time, **values)

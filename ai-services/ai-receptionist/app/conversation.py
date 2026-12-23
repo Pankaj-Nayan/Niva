@@ -266,10 +266,17 @@ class Conversation:
     async def _execute(self, pending: Pending) -> Appointment:
         match pending:
             case PendingBooking():
-                patient = await self._backend.find_or_create_patient(pending.name, pending.phone)
                 key = f"{self._session_id}:{pending.id}"
+                if pending.relationship is not None:  # the caller agreed when confirming
+                    member = await self._backend.add_family_member(
+                        pending.phone, pending.name, pending.relationship
+                    )
+                    patient_id = member.id
+                else:
+                    patient = await self._backend.find_or_create_patient(pending.name, pending.phone)
+                    patient_id = patient.member_named(pending.name) or patient.id
                 return await self._backend.book(
-                    patient.id, pending.doctor_id, pending.start_at, pending.reason, key
+                    patient_id, pending.doctor_id, pending.start_at, pending.reason, key
                 )
             case PendingReschedule():
                 return await self._backend.reschedule(pending.appointment_id, pending.phone, pending.start_at)

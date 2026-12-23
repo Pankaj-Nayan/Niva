@@ -54,13 +54,29 @@ class Slot(_Dto):
     local_start: datetime
 
 
+class FamilyMember(_Dto):
+    id: UUID
+    full_name: str
+    relationship: str
+
+
 class Patient(_Dto):
     id: UUID
     created: bool
+    family: list[FamilyMember] = []
+
+    def member_named(self, name: str) -> UUID | None:
+        """A family member the number reaches, by the name the caller gave."""
+        wanted = " ".join(name.casefold().split())
+        for member in self.family:
+            if " ".join(member.full_name.casefold().split()) == wanted:
+                return member.id
+        return None
 
 
 class Appointment(_Dto):
     id: UUID
+    patient_id: UUID | None = None
     doctor_id: UUID
     doctor_name: str
     start_at: datetime
@@ -120,6 +136,11 @@ class BackendTools:
     async def find_or_create_patient(self, full_name: str, phone: str) -> Patient:
         body = {"fullName": full_name, "phone": phone}
         return Patient.model_validate(await self._call("POST", "/patients/find-or-create", json=body))
+
+    async def add_family_member(self, phone: str, full_name: str, relationship: str) -> FamilyMember:
+        """Only after the caller agreed that the family member is reached through their number."""
+        body = {"phone": phone, "fullName": full_name, "relationship": relationship, "consent": True}
+        return FamilyMember.model_validate(await self._call("POST", "/patients/family", json=body))
 
     async def book(
         self, patient_id: UUID, doctor_id: UUID, start_at: datetime, reason: str | None, idempotency_key: str

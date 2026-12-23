@@ -155,8 +155,17 @@ public class ReceptionistTools {
 		return this.tools.call(caller, "add_family_member",
 				arguments("phone", mask(phone), "fullName", "***", "relationship", relationship), () -> {
 					ReceptionistSession session = requireMayUse(caller, phone);
-					PatientInfo holder = this.patients.findByPhone(phone)
+					Family family = this.patients.familyByPhone(phone)
 						.orElseThrow(() -> new InvalidRequestException("Nobody is registered with this number yet"));
+					Optional<PatientInfo> known = family.members()
+						.stream()
+						.skip(1)
+						.filter(member -> sameName(member.fullName(), fullName))
+						.findFirst();
+					if (known.isPresent()) {
+						return known.get(); // asked again, for another appointment
+					}
+					PatientInfo holder = family.holder();
 					// In a staff chat, the receptionist on the phone with the caller records the consent.
 					UUID consentBy = (session.getChannel() == SessionChannel.STAFF) ? session.getStartedBy() : null;
 					return this.patients.addFamilyMember(holder.id(), fullName, relationship, null, session.getLanguage(),
@@ -250,6 +259,14 @@ public class ReceptionistTools {
 		if (this.patients.find(patientId).filter(patient -> number.equals(patient.contactPhone())).isEmpty()) {
 			throw new ResourceNotFoundException("Appointment");
 		}
+	}
+
+	private static boolean sameName(String one, String other) {
+		return normalized(one).equals(normalized(other));
+	}
+
+	private static String normalized(String name) {
+		return String.join(" ", name.strip().toLowerCase(Locale.ROOT).split("\\s+"));
 	}
 
 	private static boolean matches(String query, String... texts) {
