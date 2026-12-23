@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { LANGUAGES } from "@/components/languages";
 import { Button, SelectField, TextField } from "@/components/ui";
-import { MY_CARE_TEXTS, type MyCareTexts } from "@/features/my-care-texts";
+import { MY_CARE_TEXTS, type MyCareTexts, type Relationship } from "@/features/my-care-texts";
 import { explain, Problem } from "@/features/patient-problem";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { call, type patientApi } from "@/lib/api/client";
@@ -15,7 +15,8 @@ import { addDays, dayOf } from "@/lib/time";
 
 type Api = ReturnType<typeof patientApi>;
 type Shared = { api: Api; language: Language };
-type View = { kind: "list" } | { kind: "book" } | { kind: "move"; appointment: MyAppointment };
+type View = { kind: "list" } | { kind: "book" } | { kind: "move"; appointment: MyAppointment } | { kind: "family" };
+type FamilyMember = MyCareOverview["family"][number];
 
 /** Days whose free times are shown at once. */
 const RANGE = 7;
@@ -50,11 +51,15 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
   if (!overview.data) {
     return overview.error ? <Problem>{explain(overview.error, TEXTS[language], TEXTS[language].failed)}</Problem> : <p role="status">{texts.loading}</p>;
   }
-  const { patientName, timeZone, upcoming, past } = overview.data;
+  const { patientName, timeZone, upcoming, past, family } = overview.data;
+  if (view.kind === "family") {
+    return <AddFamilyMember api={api} language={language} onDone={() => void finished(texts.added)} onBack={() => setView({ kind: "list" })} />;
+  }
   if (view.kind !== "list") {
     const moving = view.kind === "move" ? view.appointment : undefined;
-    return <ChooseTime api={api} language={language} zone={timeZone} moving={moving} needsName={patientName === null} onDone={() => void finished(moving ? texts.moved : texts.booked)} onBack={() => setView({ kind: "list" })} />;
+    return <ChooseTime api={api} language={language} zone={timeZone} moving={moving} needsName={patientName === null} family={family} onDone={() => void finished(moving ? texts.moved : texts.booked)} onBack={() => setView({ kind: "list" })} />;
   }
+  const whom = family.length > 0 ? (appointment: MyAppointment) => appointment.patientName : () => null;
   return (
     <div className="grid gap-6">
       {message && (
@@ -68,7 +73,7 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
         <ul className="grid gap-4">
           {upcoming.map((appointment) => (
             <li key={appointment.id} className="grid gap-3 border border-rule p-4">
-              <Summary appointment={appointment} zone={timeZone} language={language} />
+              <Summary appointment={appointment} zone={timeZone} language={language} patient={whom(appointment)} />
               {appointment.token && <Token token={appointment.token} texts={texts} />}
               <Actions api={api} language={language} appointment={appointment} onMove={() => setView({ kind: "move", appointment })} onCancelled={() => void finished(texts.cancelled)} />
             </li>
@@ -85,6 +90,28 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
           {texts.book}
         </Button>
       </section>
+      <section className="grid gap-3">
+        <h2>{texts.family}</h2>
+        {family.length === 0 && <p>{patientName === null ? texts.familyLater : texts.familyNone}</p>}
+        <ul className="grid gap-1 empty:hidden">
+          {family.map((member) => (
+            <li key={member.id}>
+              <span className="font-medium">{member.fullName}</span> <span className="text-ink-soft">({texts.relationships[member.relationship]})</span>
+            </li>
+          ))}
+        </ul>
+        {patientName !== null && (
+          <Button
+            className="min-h-12 justify-self-start"
+            onClick={() => {
+              setMessage(undefined);
+              setView({ kind: "family" });
+            }}
+          >
+            {texts.addFamily}
+          </Button>
+        )}
+      </section>
       {past.length > 0 && (
         <section className="grid gap-2">
           <h2>{texts.past}</h2>
@@ -95,6 +122,7 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
                   {formatMoment(appointment.startAt, timeZone, language)}
                   <br />
                   {appointment.doctorName}
+                  {whom(appointment) && ` · ${whom(appointment)}`}
                 </span>
                 <span className="text-ink-soft">{texts.status[appointment.status]}</span>
               </li>
@@ -106,13 +134,74 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
   );
 }
 
-function Summary({ appointment, zone, language }: { appointment: MyAppointment; zone: string; language: Language }) {
+function Summary({ appointment, zone, language, patient }: { appointment: MyAppointment; zone: string; language: Language; patient: string | null }) {
   return (
     <p>
       <span className="text-lg font-semibold">{formatMoment(appointment.startAt, zone, language)}</span>
       <br />
       {appointment.doctorName}
+      {patient && (
+        <>
+          <br />
+          {MY_CARE_TEXTS[language].forWhom}: {patient}
+        </>
+      )}
     </p>
+  );
+}
+
+/** Somebody without a phone of their own, reached through the number of this patient, who agrees to it here. */
+function AddFamilyMember({ api, language, onDone, onBack }: Shared & { onDone: () => void; onBack: () => void }) {
+  const texts = MY_CARE_TEXTS[language];
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const add = useMutation({
+    mutationFn: (values: FormData) =>
+      call(
+        api.POST("/api/v1/my-care/family", {
+          body: {
+            fullName: String(values.get("fullName") ?? "").trim(),
+            relationship: values.get("relationship") as Relationship,
+            dateOfBirth: (values.get("dateOfBirth") as string | null) || undefined,
+            consent: values.get("consent") === "on",
+          },
+        }),
+      ),
+    onSuccess: onDone,
+  });
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    add.mutate(new FormData(event.currentTarget));
+  }
+  return (
+    <form onSubmit={submit} className="grid gap-5">
+      <h2 ref={heading} tabIndex={-1}>
+        {texts.addFamily}
+      </h2>
+      <TextField label={texts.familyName} name="fullName" required maxLength={100} autoComplete="off" />
+      <SelectField label={texts.relation} name="relationship" required defaultValue="">
+        <option value="" disabled />
+        {Object.entries(texts.relationships).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <TextField label={texts.dateOfBirth} name="dateOfBirth" type="date" />
+      <label className="flex min-h-12 items-center gap-3 font-medium">
+        <input type="checkbox" name="consent" required className="size-6 shrink-0 accent-gentian" />
+        {texts.consent}
+      </label>
+      {add.error && <Problem>{add.error instanceof ApiError && add.error.status === 409 ? texts.full : explain(add.error, TEXTS[language], TEXTS[language].failed)}</Problem>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" look="primary" busy={add.isPending} className="min-h-12">
+          {texts.add}
+        </Button>
+        <Button type="button" className="min-h-12" onClick={onBack}>
+          {texts.back}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -171,10 +260,10 @@ function Actions({ api, language, appointment, onMove, onCancelled }: Shared & {
   );
 }
 
-type ChooseTimeProps = Shared & { zone: string; moving?: MyAppointment; needsName: boolean; onDone: () => void; onBack: () => void };
+type ChooseTimeProps = Shared & { zone: string; moving?: MyAppointment; needsName: boolean; family: FamilyMember[]; onDone: () => void; onBack: () => void };
 
 /** For a new appointment, or a new time for an existing one. */
-function ChooseTime({ api, language, zone, moving, needsName, onDone, onBack }: ChooseTimeProps) {
+function ChooseTime({ api, language, zone, moving, needsName, family, onDone, onBack }: ChooseTimeProps) {
   const texts = MY_CARE_TEXTS[language];
   const heading = useRef<HTMLHeadingElement>(null);
   const [doctorId, setDoctorId] = useState(moving?.doctorId ?? "");
@@ -192,11 +281,11 @@ function ChooseTime({ api, language, zone, moving, needsName, onDone, onBack }: 
     gcTime: 0,
   });
   const save = useMutation({
-    mutationFn: async (fullName: string | undefined) => {
+    mutationFn: async ({ fullName, patientId }: { fullName?: string; patientId?: string }) => {
       if (moving) {
         await call(api.POST("/api/v1/my-care/appointments/{id}/reschedule", { params: { path: { id: moving.id } }, body: { startAt: startAt ?? "" } }));
       } else {
-        await call(api.POST("/api/v1/my-care/appointments", { params: { header: { "Idempotency-Key": key } }, body: { doctorId, startAt: startAt ?? "", fullName } }));
+        await call(api.POST("/api/v1/my-care/appointments", { params: { header: { "Idempotency-Key": key } }, body: { doctorId, startAt: startAt ?? "", fullName, patientId } }));
       }
     },
     onSuccess: onDone,
@@ -219,8 +308,9 @@ function ChooseTime({ api, language, zone, moving, needsName, onDone, onBack }: 
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = new FormData(event.currentTarget).get("fullName");
-    save.mutate(name ? String(name).trim() : undefined);
+    const values = new FormData(event.currentTarget);
+    const name = values.get("fullName");
+    save.mutate({ fullName: name ? String(name).trim() : undefined, patientId: (values.get("patientId") as string | null) || undefined });
   }
 
   const days = new Map<string, string[]>();
@@ -234,7 +324,17 @@ function ChooseTime({ api, language, zone, moving, needsName, onDone, onBack }: 
       <h2 ref={heading} tabIndex={-1}>
         {moving ? texts.move : texts.book}
       </h2>
-      {moving && <Summary appointment={moving} zone={zone} language={language} />}
+      {moving && <Summary appointment={moving} zone={zone} language={language} patient={family.length > 0 ? moving.patientName : null} />}
+      {!moving && family.length > 0 && (
+        <SelectField label={texts.forWhom} name="patientId" defaultValue="">
+          <option value="">{texts.myself}</option>
+          {family.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.fullName}
+            </option>
+          ))}
+        </SelectField>
+      )}
       {!moving && (
         <SelectField
           label={texts.doctor}

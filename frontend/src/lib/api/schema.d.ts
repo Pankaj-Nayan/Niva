@@ -246,6 +246,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-tools/patients/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a family member reached through a registered number
+         * @description Only after the holder of the number agreed. 400 if nobody is registered with the number; 409 when it reaches too many.
+         */
+        post: operations["registerFamilyMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-tools/patients/find-or-create": {
         parameters: {
             query?: never;
@@ -255,7 +275,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Find a patient by phone, or register a new one */
+        /**
+         * Find a patient by phone, or register a new one
+         * @description With the family members the number reaches: book for one of them with their id.
+         */
         post: operations["findOrCreatePatient"];
         delete?: never;
         options?: never;
@@ -1060,7 +1083,7 @@ export interface paths {
         get: operations["appointments"];
         put?: never;
         /**
-         * Book an appointment for myself
+         * Book an appointment for myself or my family
          * @description With an Idempotency-Key, repeating the request returns the first booking. 409 if the time is taken or 5 appointments are booked already.
          */
         post: operations["book"];
@@ -1178,6 +1201,26 @@ export interface paths {
         get: operations["slots"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a family member
+         * @description Somebody without a number of their own, such as a child or a parent, whom the hospital then reaches through mine. Needs my consent and my own registration (400 before my first appointment); 409 when the number reaches too many.
+         */
+        post: operations["addMyFamilyMember"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1373,6 +1416,30 @@ export interface paths {
         get: operations["export"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a patient's family
+         * @description The patient whose number reaches the family first, then the family members it reaches.
+         */
+        get: operations["family"];
+        put?: never;
+        /**
+         * Register a family member
+         * @description A patient without a number of their own, such as a child or an elderly parent, reached through the number of this patient. Needs the consent of this patient. 400 for a patient who is a family member already; 409 when the number reaches too many.
+         */
+        post: operations["addFamilyMember"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2034,6 +2101,24 @@ export interface components {
             /** @enum {string} */
             recordType: "PATIENT" | "APPOINTMENT" | "CONVERSATION";
         };
+        AddFamilyMemberRequest: {
+            /** @description The holder of the number agreed */
+            consent: boolean;
+            fullName: string;
+            /** @description The registered number that reaches the family member */
+            phone: string;
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
+        AddMyFamilyMemberRequest: {
+            /** @description I agree that the hospital reaches them through my number */
+            consent: boolean;
+            /** Format: date */
+            dateOfBirth?: string;
+            fullName: string;
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
         AppointmentMessagesResponse: {
             doctorName: string;
             /** Format: uuid */
@@ -2076,6 +2161,11 @@ export interface components {
             id: string;
             /** Format: date-time */
             localStart: string;
+            /**
+             * Format: uuid
+             * @description The patient or one of the family members
+             */
+            patientId: string;
             /** Format: date-time */
             startAt: string;
             /** @enum {string} */
@@ -2125,6 +2215,11 @@ export interface components {
             doctorId: string;
             /** @description Needed for the first appointment */
             fullName?: string;
+            /**
+             * Format: uuid
+             * @description A family member; without it, the appointment is for me
+             */
+            patientId?: string;
             reason?: string;
             /** Format: date-time */
             startAt: string;
@@ -2474,6 +2569,36 @@ export interface components {
             startDate: string;
             startTime: string;
         };
+        FamilyMemberRequest: {
+            /** @description The patient agreed that this family member is reached through their number */
+            consent: boolean;
+            /** Format: date */
+            dateOfBirth?: string;
+            fullName: string;
+            /** @enum {string} */
+            gender?: "FEMALE" | "MALE" | "OTHER";
+            /**
+             * @description Of messages; without it, the hospital's language
+             * @enum {string}
+             */
+            language?: "ENGLISH" | "HINDI" | "KANNADA";
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
+        FamilyMemberResponse: {
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
+        FamilyMemberTool: {
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
+        };
         FindAppointmentsRequest: {
             phone: string;
         };
@@ -2613,6 +2738,12 @@ export interface components {
             doctorName: string;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Whom it is for: me or a family member
+             */
+            patientId: string;
+            patientName: string;
             /** Format: date-time */
             startAt: string;
             /** @enum {string} */
@@ -2621,6 +2752,8 @@ export interface components {
             token: components["schemas"]["MyTokenResponse"];
         };
         MyCareResponse: {
+            /** @description Family members the number reaches */
+            family: components["schemas"]["FamilyMemberResponse"][];
             past: components["schemas"]["MyAppointmentResponse"][];
             /** @description Null if nobody is registered with the number yet: the first booking then needs a name */
             patientName: string;
@@ -2791,24 +2924,35 @@ export interface components {
             /** @description Administrative notes, not medical information */
             notes?: string;
             /**
-             * @description Numbers without country code get the default one
+             * @description Numbers without country code get the default one. Needed, except for a family member reached through another number; one who gets their own number leaves the family.
              * @example +919876543210
              */
-            phone: string;
+            phone?: string;
         };
         PatientResponse: {
+            /** @description Where messages go: the patient's own number or their guardian's */
+            contactPhone: string;
             /** Format: date */
             dateOfBirth: string;
             email: string;
             fullName: string;
             /** @enum {string} */
             gender: "FEMALE" | "MALE" | "OTHER";
+            /**
+             * Format: uuid
+             * @description For a family member: the patient whose number reaches them
+             */
+            guardianId: string;
+            guardianName: string;
             /** Format: uuid */
             id: string;
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             notes: string;
+            /** @description The patient's own number; null for a family member */
             phone: string;
+            /** @enum {string} */
+            relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
         };
         PatientSearchRequest: {
             /** Format: int32 */
@@ -2834,6 +2978,8 @@ export interface components {
         PatientTool: {
             /** @description false if the phone number was already registered */
             created: boolean;
+            /** @description Family members the number reaches, without the patient */
+            family: components["schemas"]["FamilyMemberTool"][];
             /** Format: uuid */
             id: string;
         };
@@ -3357,6 +3503,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InformationTool"];
+                };
+            };
+        };
+    };
+    registerFamilyMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddFamilyMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FamilyMemberTool"];
                 };
             };
         };
@@ -4793,6 +4963,30 @@ export interface operations {
             };
         };
     };
+    addMyFamilyMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMyFamilyMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FamilyMemberResponse"];
+                };
+            };
+        };
+    };
     messages: {
         parameters: {
             query?: never;
@@ -5031,6 +5225,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PatientExport"];
+                };
+            };
+        };
+    };
+    family: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientResponse"][];
+                };
+            };
+        };
+    };
+    addFamilyMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientResponse"];
                 };
             };
         };

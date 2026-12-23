@@ -75,6 +75,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_BOOTSTRAP_ADMIN_EMAIL` / `NIVA_BOOTSTRAP_ADMIN_PASSWORD` | — | Creates the first platform admin at startup, only while no platform admin exists |
 | `NIVA_DEMO_PASSWORD` | random, printed in the log | Password of the demo accounts (`demo` profile only) |
 | `NIVA_DEFAULT_COUNTRY_CODE` | `+91` | Added to patient phone numbers entered without one |
+| `NIVA_FAMILY_SIZE` | `8` | Family members one patient's number may reach ([ADR-0024](../docs/adr/0024-family-members-under-one-number.md)) |
 | `NIVA_AUDIT_RETENTION` | `365d` | How long the log of who viewed or changed patient data is kept |
 | `NIVA_REMINDER_LEAD` | `24h` | How long before an appointment the reminder is sent |
 | `NIVA_AI_RECEPTIONIST_URL` | `http://localhost:8000` | The AI receptionist service |

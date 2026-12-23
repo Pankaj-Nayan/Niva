@@ -1,4 +1,4 @@
-import type { Language, MyAppointment } from "@/lib/api/types";
+import type { Language, MyAppointment, MyCareOverview } from "@/lib/api/types";
 
 const ENGLISH = {
   chat: "Chat",
@@ -31,12 +31,31 @@ const ENGLISH = {
   booked: "Your appointment is booked.",
   moved: "Your appointment was moved.",
   cancelled: "Your appointment is cancelled.",
+  family: "My family",
+  familyNone: "Add a child or a parent without a phone of their own, and book for them here.",
+  familyLater: "After your first appointment, you can add family members here.",
+  addFamily: "Add a family member",
+  familyName: "Their full name",
+  relation: "How they are related to me",
+  dateOfBirth: "Date of birth (optional)",
+  consent: "I agree that the hospital contacts them through my phone number.",
+  add: "Add",
+  added: "Your family member was added.",
+  forWhom: "For",
+  myself: "Me",
+  full: "No more family members can be added to this number. Please ask the hospital.",
 };
 
-export type MyCareTexts = typeof ENGLISH & { status: Record<MyAppointment["status"], string> };
+export type Relationship = NonNullable<MyCareOverview["family"][number]["relationship"]>;
+
+export type MyCareTexts = typeof ENGLISH & { status: Record<MyAppointment["status"], string>; relationships: Record<Relationship, string> };
 
 export const MY_CARE_TEXTS: Record<Language, MyCareTexts> = {
-  ENGLISH: { ...ENGLISH, status: { BOOKED: "Booked", COMPLETED: "Completed", CANCELLED: "Cancelled", NO_SHOW: "Missed" } },
+  ENGLISH: {
+    ...ENGLISH,
+    status: { BOOKED: "Booked", COMPLETED: "Completed", CANCELLED: "Cancelled", NO_SHOW: "Missed" },
+    relationships: { SPOUSE: "Spouse", CHILD: "Child", PARENT: "Parent", SIBLING: "Brother or sister", GRANDPARENT: "Grandparent", GRANDCHILD: "Grandchild", OTHER: "Other relative" },
+  },
   HINDI: {
     chat: "चैट",
     myCare: "मेरे अपॉइंटमेंट",
@@ -68,7 +87,21 @@ export const MY_CARE_TEXTS: Record<Language, MyCareTexts> = {
     booked: "आपका अपॉइंटमेंट बुक हो गया है।",
     moved: "आपके अपॉइंटमेंट का समय बदल गया है।",
     cancelled: "आपका अपॉइंटमेंट रद्द हो गया है।",
+    family: "मेरा परिवार",
+    familyNone: "ऐसे बच्चे या माता-पिता को जोड़ें जिनका अपना फ़ोन नहीं है, और यहाँ उनके लिए बुक करें।",
+    familyLater: "अपने पहले अपॉइंटमेंट के बाद आप यहाँ परिवार के सदस्य जोड़ सकते हैं।",
+    addFamily: "परिवार का सदस्य जोड़ें",
+    familyName: "उनका पूरा नाम",
+    relation: "मुझसे रिश्ता",
+    dateOfBirth: "जन्म तिथि (वैकल्पिक)",
+    consent: "मैं सहमत हूँ कि अस्पताल मेरे फ़ोन नंबर से उनसे संपर्क करे।",
+    add: "जोड़ें",
+    added: "परिवार का सदस्य जोड़ दिया गया है।",
+    forWhom: "किसके लिए",
+    myself: "मेरे लिए",
+    full: "इस नंबर पर और सदस्य नहीं जोड़े जा सकते। कृपया अस्पताल से पूछें।",
     status: { BOOKED: "बुक", COMPLETED: "पूरा हुआ", CANCELLED: "रद्द", NO_SHOW: "छूट गया" },
+    relationships: { SPOUSE: "पति/पत्नी", CHILD: "संतान", PARENT: "माता/पिता", SIBLING: "भाई/बहन", GRANDPARENT: "दादा-दादी/नाना-नानी", GRANDCHILD: "पोता-पोती/नाती-नातिन", OTHER: "अन्य रिश्तेदार" },
   },
   KANNADA: {
     chat: "ಚಾಟ್",
@@ -101,6 +134,20 @@ export const MY_CARE_TEXTS: Record<Language, MyCareTexts> = {
     booked: "ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಆಗಿದೆ.",
     moved: "ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಮಯ ಬದಲಾಗಿದೆ.",
     cancelled: "ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದಾಗಿದೆ.",
+    family: "ನನ್ನ ಕುಟುಂಬ",
+    familyNone: "ಸ್ವಂತ ಫೋನ್ ಇಲ್ಲದ ಮಗು ಅಥವಾ ಪೋಷಕರನ್ನು ಸೇರಿಸಿ, ಮತ್ತು ಅವರಿಗಾಗಿ ಇಲ್ಲಿ ಬುಕ್ ಮಾಡಿ.",
+    familyLater: "ನಿಮ್ಮ ಮೊದಲ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ನಂತರ ಇಲ್ಲಿ ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಬಹುದು.",
+    addFamily: "ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ",
+    familyName: "ಅವರ ಪೂರ್ಣ ಹೆಸರು",
+    relation: "ನನ್ನೊಂದಿಗೆ ಸಂಬಂಧ",
+    dateOfBirth: "ಹುಟ್ಟಿದ ದಿನಾಂಕ (ಐಚ್ಛಿಕ)",
+    consent: "ಆಸ್ಪತ್ರೆ ನನ್ನ ಫೋನ್ ಸಂಖ್ಯೆಯ ಮೂಲಕ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಲು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.",
+    add: "ಸೇರಿಸಿ",
+    added: "ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಲಾಗಿದೆ.",
+    forWhom: "ಯಾರಿಗಾಗಿ",
+    myself: "ನನಗಾಗಿ",
+    full: "ಈ ಸಂಖ್ಯೆಗೆ ಇನ್ನಷ್ಟು ಸದಸ್ಯರನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಆಸ್ಪತ್ರೆಯನ್ನು ಕೇಳಿ.",
     status: { BOOKED: "ಬುಕ್ ಆಗಿದೆ", COMPLETED: "ಮುಗಿದಿದೆ", CANCELLED: "ರದ್ದಾಗಿದೆ", NO_SHOW: "ತಪ್ಪಿಹೋಗಿದೆ" },
+    relationships: { SPOUSE: "ಪತಿ/ಪತ್ನಿ", CHILD: "ಮಗು", PARENT: "ತಂದೆ/ತಾಯಿ", SIBLING: "ಸಹೋದರ/ಸಹೋದರಿ", GRANDPARENT: "ಅಜ್ಜ/ಅಜ್ಜಿ", GRANDCHILD: "ಮೊಮ್ಮಗು", OTHER: "ಇತರ ಸಂಬಂಧಿ" },
   },
 };

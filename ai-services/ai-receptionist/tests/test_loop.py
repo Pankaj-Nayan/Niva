@@ -15,6 +15,10 @@ BOOKING = {
 }
 
 
+HOLDER = "5f0c6a8e-1d2b-4c3d-8e9f-0a1b2c3d4e5f"
+MEMBER = "6a1d7b9f-2e3c-4d4e-9f0a-1b2c3d4e5f60"
+
+
 @pytest.fixture
 def llm() -> Scripted:
     return Scripted()
@@ -95,6 +99,53 @@ async def test_a_changed_appointment_needs_a_new_lookup(
     await caller.say("move it")
     [result] = llm.seen[-1][-1].tool_results
     assert "NOT_OFFERED" in result.content  # the times seen before the booking are stale
+
+
+async def test_a_family_member_is_registered_when_the_caller_agrees(
+    caller: Caller, llm: Scripted, backend: FakeBackend
+) -> None:
+    backend.patients["9123456789"] = HOLDER
+    child = BOOKING | {"patient_name": "Anu Kumar", "family_member": "CHILD"}
+    llm.script = [calls(SLOTS), calls(call("book_appointment", **child))]
+    question = await caller.say("book for my daughter Anu Kumar, phone 9123456789")
+    assert question["reply"].startswith(
+        "Anu Kumar will be registered as your family member, and the hospital will reach them through your "
+        "number 9123456789. Please confirm: book Dr. Rao"
+    )
+    assert not backend.calls("/patients/family")  # nothing before the caller agrees
+
+    assert (await caller.say("yes"))["action"]["type"] == "BOOK"
+    [member] = backend.family["9123456789"]
+    assert member["relationship"] == "CHILD"
+    [appointment] = backend.appointments.values()
+    assert appointment["patientId"] == member["id"]
+
+
+async def test_a_known_family_member_is_booked_by_name(
+    caller: Caller, llm: Scripted, backend: FakeBackend
+) -> None:
+    backend.patients["9123456789"] = HOLDER
+    backend.family["9123456789"] = [{"id": MEMBER, "fullName": "Anu Kumar", "relationship": "CHILD"}]
+    llm.script = [calls(SLOTS), calls(call("book_appointment", **BOOKING | {"patient_name": "anu  KUMAR"}))]
+    await caller.say("book for Anu Kumar, phone 9123456789")
+    await caller.say("yes")
+    [appointment] = backend.appointments.values()
+    assert appointment["patientId"] == MEMBER
+
+
+async def test_a_family_member_needs_a_registered_number(
+    caller: Caller, llm: Scripted, backend: FakeBackend
+) -> None:
+    child = BOOKING | {"patient_name": "Anu Kumar", "family_member": "CHILD"}
+    llm.script = [
+        calls(SLOTS),
+        calls(call("book_appointment", **child)),
+        Message(role="assistant", text="Sorry"),
+    ]
+    await caller.say("book for my daughter Anu Kumar, phone 9123456789")
+    assert (await caller.say("yes"))["reply"] == "Sorry"
+    assert "Nobody is registered with this number yet" in llm.seen[-1][-1].text
+    assert not backend.appointments
 
 
 async def test_only_one_change_per_confirmation(caller: Caller, llm: Scripted, backend: FakeBackend) -> None:

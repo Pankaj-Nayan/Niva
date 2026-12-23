@@ -72,6 +72,54 @@
         "required" : [ "action", "actorId", "actorName", "actorType", "at", "correlationId", "id", "patientId", "patientName", "recordId", "recordType" ],
         "type" : "object"
       },
+      "AddFamilyMemberRequest" : {
+        "properties" : {
+          "consent" : {
+            "description" : "The holder of the number agreed",
+            "type" : "boolean"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "The registered number that reaches the family member",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "consent", "fullName", "phone", "relationship" ],
+        "type" : "object"
+      },
+      "AddMyFamilyMemberRequest" : {
+        "properties" : {
+          "consent" : {
+            "description" : "I agree that the hospital reaches them through my number",
+            "type" : "boolean"
+          },
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "consent", "fullName", "relationship" ],
+        "type" : "object"
+      },
       "AppointmentMessagesResponse" : {
         "properties" : {
           "doctorName" : {
@@ -172,6 +220,11 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "patientId" : {
+            "description" : "The patient or one of the family members",
+            "format" : "uuid",
+            "type" : "string"
+          },
           "startAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -181,7 +234,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "doctorId", "doctorName", "id", "localStart", "startAt", "status" ],
+        "required" : [ "doctorId", "doctorName", "id", "localStart", "patientId", "startAt", "status" ],
         "type" : "object"
       },
       "AuditResponse" : {
@@ -281,6 +334,11 @@
             "description" : "Needed for the first appointment",
             "maxLength" : 100,
             "minLength" : 0,
+            "type" : "string"
+          },
+          "patientId" : {
+            "description" : "A family member; without it, the appointment is for me",
+            "format" : "uuid",
             "type" : "string"
           },
           "reason" : {
@@ -1093,6 +1151,72 @@
         "required" : [ "allDay", "endDate", "endTime", "id", "kind", "reason", "startDate", "startTime" ],
         "type" : "object"
       },
+      "FamilyMemberRequest" : {
+        "properties" : {
+          "consent" : {
+            "description" : "The patient agreed that this family member is reached through their number",
+            "type" : "boolean"
+          },
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gender" : {
+            "enum" : [ "FEMALE", "MALE", "OTHER" ],
+            "type" : "string"
+          },
+          "language" : {
+            "description" : "Of messages; without it, the hospital's language",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "consent", "fullName", "relationship" ],
+        "type" : "object"
+      },
+      "FamilyMemberResponse" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "id", "relationship" ],
+        "type" : "object"
+      },
+      "FamilyMemberTool" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "id", "relationship" ],
+        "type" : "object"
+      },
       "FindAppointmentsRequest" : {
         "properties" : {
           "phone" : {
@@ -1438,6 +1562,14 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "patientId" : {
+            "description" : "Whom it is for: me or a family member",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
           "startAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -1451,11 +1583,18 @@
             "description" : "Only on the day of the appointment"
           }
         },
-        "required" : [ "doctorId", "doctorName", "id", "startAt", "status", "token" ],
+        "required" : [ "doctorId", "doctorName", "id", "patientId", "patientName", "startAt", "status", "token" ],
         "type" : "object"
       },
       "MyCareResponse" : {
         "properties" : {
+          "family" : {
+            "description" : "Family members the number reaches",
+            "items" : {
+              "$ref" : "#/components/schemas/FamilyMemberResponse"
+            },
+            "type" : "array"
+          },
           "past" : {
             "items" : {
               "$ref" : "#/components/schemas/MyAppointmentResponse"
@@ -1476,7 +1615,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "past", "patientName", "timeZone", "upcoming" ],
+        "required" : [ "family", "past", "patientName", "timeZone", "upcoming" ],
         "type" : "object"
       },
       "MyDevice" : {
@@ -1872,18 +2011,22 @@
             "type" : "string"
           },
           "phone" : {
-            "description" : "Numbers without country code get the default one",
+            "description" : "Numbers without country code get the default one. Needed, except for a family member reached through another number; one who gets their own number leaves the family.",
             "example" : "+919876543210",
             "maxLength" : 30,
             "minLength" : 0,
             "type" : "string"
           }
         },
-        "required" : [ "fullName", "phone" ],
+        "required" : [ "fullName" ],
         "type" : "object"
       },
       "PatientResponse" : {
         "properties" : {
+          "contactPhone" : {
+            "description" : "Where messages go: the patient's own number or their guardian's",
+            "type" : "string"
+          },
           "dateOfBirth" : {
             "format" : "date",
             "type" : "string"
@@ -1898,6 +2041,14 @@
             "enum" : [ "FEMALE", "MALE", "OTHER" ],
             "type" : "string"
           },
+          "guardianId" : {
+            "description" : "For a family member: the patient whose number reaches them",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "guardianName" : {
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1910,10 +2061,15 @@
             "type" : "string"
           },
           "phone" : {
+            "description" : "The patient's own number; null for a family member",
+            "type" : "string"
+          },
+          "relationship" : {
+            "enum" : [ "SPOUSE", "CHILD", "PARENT", "SIBLING", "GRANDPARENT", "GRANDCHILD", "OTHER" ],
             "type" : "string"
           }
         },
-        "required" : [ "dateOfBirth", "email", "fullName", "gender", "id", "language", "notes", "phone" ],
+        "required" : [ "contactPhone", "dateOfBirth", "email", "fullName", "gender", "guardianId", "guardianName", "id", "language", "notes", "phone", "relationship" ],
         "type" : "object"
       },
       "PatientSearchRequest" : {
@@ -1963,12 +2119,19 @@
             "description" : "false if the phone number was already registered",
             "type" : "boolean"
           },
+          "family" : {
+            "description" : "Family members the number reaches, without the patient",
+            "items" : {
+              "$ref" : "#/components/schemas/FamilyMemberTool"
+            },
+            "type" : "array"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           }
         },
-        "required" : [ "created", "id" ],
+        "required" : [ "created", "family", "id" ],
         "type" : "object"
       },
       "PublicHospitalResponse" : {
@@ -2920,8 +3083,39 @@
         "tags" : [ "AI tools" ]
       }
     },
+    "/api/v1/ai-tools/patients/family" : {
+      "post" : {
+        "description" : "Only after the holder of the number agreed. 400 if nobody is registered with the number; 409 when it reaches too many.",
+        "operationId" : "registerFamilyMember",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddFamilyMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FamilyMemberTool"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Register a family member reached through a registered number",
+        "tags" : [ "AI tools" ]
+      }
+    },
     "/api/v1/ai-tools/patients/find-or-create" : {
       "post" : {
+        "description" : "With the family members the number reaches: book for one of them with their id.",
         "operationId" : "findOrCreatePatient",
         "requestBody" : {
           "content" : {
@@ -4638,7 +4832,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Book an appointment for myself",
+        "summary" : "Book an appointment for myself or my family",
         "tags" : [ "My Care" ]
       }
     },
@@ -4807,6 +5001,36 @@
           }
         },
         "summary" : "List free times of a doctor",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/family" : {
+      "post" : {
+        "description" : "Somebody without a number of their own, such as a child or a parent, whom the hospital then reaches through mine. Needs my consent and my own registration (400 before my first appointment); 409 when the number reaches too many.",
+        "operationId" : "addMyFamilyMember",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddMyFamilyMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FamilyMemberResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a family member",
         "tags" : [ "My Care" ]
       }
     },
@@ -5087,6 +5311,75 @@
           }
         },
         "summary" : "Get everything stored about a patient",
+        "tags" : [ "Patients" ]
+      }
+    },
+    "/api/v1/patients/{id}/family" : {
+      "get" : {
+        "description" : "The patient whose number reaches the family first, then the family members it reaches.",
+        "operationId" : "family",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatientResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a patient's family",
+        "tags" : [ "Patients" ]
+      },
+      "post" : {
+        "description" : "A patient without a number of their own, such as a child or an elderly parent, reached through the number of this patient. Needs the consent of this patient. 400 for a patient who is a family member already; 409 when the number reaches too many.",
+        "operationId" : "addFamilyMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Register a family member",
         "tags" : [ "Patients" ]
       }
     },

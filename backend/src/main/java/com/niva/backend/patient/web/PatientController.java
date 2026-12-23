@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.niva.backend.audit.AccessTrail;
 import com.niva.backend.audit.AccessedRecord;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.patient.application.PatientPrivacy;
 import com.niva.backend.patient.application.PatientPrivacy.PatientData;
 import com.niva.backend.patient.application.PatientService;
@@ -21,10 +22,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
@@ -33,6 +36,8 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -91,6 +96,27 @@ class PatientController {
 		return PatientResponse.from(this.patients.update(id, request.details()));
 	}
 
+	@Operation(summary = "Register a family member",
+			description = "A patient without a number of their own, such as a child or an elderly parent, reached through "
+					+ "the number of this patient. Needs the consent of this patient. 400 for a patient who is a family "
+					+ "member already; 409 when the number reaches too many.")
+	@PostMapping("/{id}/family")
+	@ResponseStatus(HttpStatus.CREATED)
+	PatientResponse addFamilyMember(@PathVariable UUID id, @Valid @RequestBody FamilyMemberRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return PatientResponse.from(this.patients.addFamilyMember(id, request.details(), request.relationship(),
+				UUID.fromString(jwt.getSubject())));
+	}
+
+	@Operation(summary = "Get a patient's family",
+			description = "The patient whose number reaches the family first, then the family members it reaches.")
+	@GetMapping("/{id}/family")
+	List<PatientResponse> family(@PathVariable UUID id) {
+		List<Patient> family = this.patients.family(id);
+		this.trail.viewed(family.stream().map(patient -> AccessedRecord.patient(patient.getId())).toList());
+		return family.stream().map(PatientResponse::from).toList();
+	}
+
 	@Operation(summary = "Get everything stored about a patient", description = "For a patient who asks for their data: "
 			+ "the record, appointments, messages and conversations with the AI receptionist. Hospital admins only.")
 	@GetMapping("/{id}/export")
@@ -122,8 +148,9 @@ class PatientController {
 	}
 
 	record PatientRequest(@PersonalData @NotBlank @Size(max = 100) String fullName,
-			@Schema(description = "Numbers without country code get the default one", example = "+919876543210") @PersonalData @NotBlank @Size(
-					max = 30) String phone,
+			@Schema(description = "Numbers without country code get the default one. Needed, except for a family member "
+					+ "reached through another number; one who gets their own number leaves the family.",
+					example = "+919876543210") @PersonalData @Size(max = 30) String phone,
 			@Schema(description = "Used only for appointment messages") @PersonalData @Email @Size(
 					max = 320) String email,
 			@PersonalData @PastOrPresent LocalDate dateOfBirth, @PersonalData Gender gender,
@@ -143,6 +170,22 @@ class PatientController {
 
 	}
 
+	record FamilyMemberRequest(@PersonalData @NotBlank @Size(max = 100) String fullName,
+			@NotNull Relationship relationship, @PersonalData @PastOrPresent LocalDate dateOfBirth,
+			@PersonalData Gender gender, @Schema(description = "Of messages; without it, the hospital's language") Language language,
+			@Schema(description = "The patient agreed that this family member is reached through their number") @NotNull @AssertTrue Boolean consent) {
+
+		PatientDetails details() {
+			return new PatientDetails(this.fullName, null, null, this.dateOfBirth, this.gender, null, this.language);
+		}
+
+		@Override
+		public String toString() {
+			return "FamilyMemberRequest[" + this.relationship + "]";
+		}
+
+	}
+
 	record PatientSearchRequest(
 			@Schema(description = "Part of the name or phone; empty lists all") @PersonalData @Size(
 					max = 100) String query,
@@ -155,14 +198,20 @@ class PatientController {
 
 	}
 
-	record PatientResponse(UUID id, @PersonalData String fullName, @PersonalData String phone,
+	record PatientResponse(UUID id, @PersonalData String fullName,
+			@Schema(description = "The patient's own number; null for a family member") @PersonalData String phone,
 			@PersonalData String email, @PersonalData LocalDate dateOfBirth, @PersonalData Gender gender,
-			@PersonalData String notes, Language language) {
+			@PersonalData String notes, Language language,
+			@Schema(description = "Where messages go: the patient's own number or their guardian's") @PersonalData String contactPhone,
+			@Schema(description = "For a family member: the patient whose number reaches them") UUID guardianId,
+			@PersonalData String guardianName, Relationship relationship) {
 
 		static PatientResponse from(Patient patient) {
+			Patient guardian = patient.getGuardian();
 			return new PatientResponse(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
-					patient.getDateOfBirth(), patient.getGender(), patient.getNotes(),
-					patient.getLanguage());
+					patient.getDateOfBirth(), patient.getGender(), patient.getNotes(), patient.getLanguage(),
+					patient.contactPhone(), (guardian != null) ? guardian.getId() : null,
+					(guardian != null) ? guardian.getFullName() : null, patient.getRelationship());
 		}
 
 		@Override

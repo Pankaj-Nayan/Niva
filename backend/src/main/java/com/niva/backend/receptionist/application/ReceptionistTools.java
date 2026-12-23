@@ -2,6 +2,7 @@ package com.niva.backend.receptionist.application;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,8 +27,10 @@ import com.niva.backend.hospital.HospitalInfo;
 import com.niva.backend.knowledge.HospitalInformation;
 import com.niva.backend.knowledge.HospitalInformation.InformationText;
 import com.niva.backend.patient.PatientDirectory;
+import com.niva.backend.patient.PatientDirectory.Family;
 import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
 import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
 import com.niva.backend.receptionist.domain.Callback;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -141,12 +144,44 @@ public class ReceptionistTools {
 				result -> "patient " + result.patient().id() + (result.created() ? " created" : " found"));
 	}
 
+	/** The patient registered with the number and the family members it reaches. */
+	public Optional<Family> family(ToolCaller caller, String phone) {
+		requireMayUse(caller, phone);
+		return this.patients.familyByPhone(phone);
+	}
+
+	/** Registers a family member reached through a registered number, whose holder agreed to it. */
+	public PatientInfo addFamilyMember(ToolCaller caller, String phone, String fullName, Relationship relationship) {
+		return this.tools.call(caller, "add_family_member",
+				arguments("phone", mask(phone), "fullName", "***", "relationship", relationship), () -> {
+					ReceptionistSession session = requireMayUse(caller, phone);
+					Family family = this.patients.familyByPhone(phone)
+						.orElseThrow(() -> new InvalidRequestException("Nobody is registered with this number yet"));
+					Optional<PatientInfo> known = family.members()
+						.stream()
+						.skip(1)
+						.filter(member -> sameName(member.fullName(), fullName))
+						.findFirst();
+					if (known.isPresent()) {
+						return known.get(); // asked again, for another appointment
+					}
+					PatientInfo holder = family.holder();
+					// In a staff chat, the receptionist on the phone with the caller records the consent.
+					UUID consentBy = (session.getChannel() == SessionChannel.STAFF) ? session.getStartedBy() : null;
+					return this.patients.addFamilyMember(holder.id(), fullName, relationship, null, session.getLanguage(),
+							consentBy);
+				}, member -> "patient " + member.id() + " created");
+	}
+
+	/** Of everybody the number reaches. */
 	public List<AppointmentInfo> upcomingAppointments(ToolCaller caller, String phone) {
 		return this.tools.call(caller, "find_appointments", arguments("phone", mask(phone)),
 				() -> {
 					requireMayUse(caller, phone);
-					return this.patients.findByPhone(phone)
-						.map(patient -> this.appointments.upcomingOf(patient.id()))
+					return this.patients.familyByPhone(phone)
+						.map(family -> family.ids().stream().flatMap(id -> this.appointments.upcomingOf(id).stream())
+							.sorted(Comparator.comparing(AppointmentInfo::startAt))
+							.toList())
 						.orElse(List.of());
 				},
 				ReceptionistTools::count);
@@ -206,7 +241,7 @@ public class ReceptionistTools {
 	private boolean requireMayBookFor(ToolCaller caller, UUID patientId) {
 		ReceptionistSession session = conversation(caller);
 		if (session.getChannel() == SessionChannel.PATIENT && this.patients.find(patientId)
-			.filter(patient -> patient.phone() != null && patient.phone().equals(session.getVerifiedPhone()))
+			.filter(patient -> session.getVerifiedPhone().equals(patient.contactPhone()))
 			.isEmpty()) {
 			throw new ResourceNotFoundException("Patient");
 		}
@@ -220,10 +255,18 @@ public class ReceptionistTools {
 
 	private void requireBookedWith(UUID appointmentId, String phone) {
 		UUID patientId = this.appointments.get(appointmentId).patientId();
-		Optional<PatientInfo> caller = this.patients.findByPhone(phone);
-		if (caller.filter(patient -> patient.id().equals(patientId)).isEmpty()) {
+		String number = this.patients.normalizePhone(phone);
+		if (this.patients.find(patientId).filter(patient -> number.equals(patient.contactPhone())).isEmpty()) {
 			throw new ResourceNotFoundException("Appointment");
 		}
+	}
+
+	private static boolean sameName(String one, String other) {
+		return normalized(one).equals(normalized(other));
+	}
+
+	private static String normalized(String name) {
+		return String.join(" ", name.strip().toLowerCase(Locale.ROOT).split("\\s+"));
 	}
 
 	private static boolean matches(String query, String... texts) {

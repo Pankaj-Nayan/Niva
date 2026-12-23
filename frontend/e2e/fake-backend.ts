@@ -40,7 +40,9 @@ export class FakeBackend {
   cases: (Record<string, unknown> & { id: string; sessionId: string; state: string })[] = [];
   history: Record<string, Record<string, unknown>[]> = {};
   onDuty: string | null = null;
-  readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
+  readonly patients: ReturnType<typeof patient>[] = [patient("p1", "Asha Verma", "+919876543210")];
+  /** Family members reached through the number of the patient app. */
+  family: { id: string; fullName: string; relationship: string }[] = [];
 
   constructor(readonly role: Role) {}
 
@@ -53,9 +55,14 @@ export class FakeBackend {
 
   private myCare(call: string, body: Record<string, string>, url: URL): [number, unknown] {
     if (call === "GET /my-care/appointments") {
-      const mine = this.appointments.map((a) => ({ id: a.id, doctorId: "d1", doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, token: this.queue().find((t) => t.appointmentId === a.id) ?? null }));
+      const mine = this.appointments.map((a) => ({ id: a.id, doctorId: "d1", doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, token: this.queue().find((t) => t.appointmentId === a.id) ?? null, patientId: a.patientId ?? "p1", patientName: a.patientName ?? "Asha Verma" }));
       const [upcoming, past] = [true, false].map((booked) => mine.filter((a) => (a.status === "BOOKED") === booked));
-      return [200, { patientName: mine.length > 0 ? "Asha Verma" : null, timeZone: ZONE, upcoming, past }];
+      return [200, { patientName: mine.length > 0 || this.family.length > 0 ? "Asha Verma" : null, timeZone: ZONE, upcoming, past, family: this.family }];
+    }
+    if (call === "POST /my-care/family") {
+      if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
+      this.family.push({ id: `f${this.family.length}`, fullName: body.fullName ?? "", relationship: body.relationship ?? "OTHER" });
+      return [201, this.family.at(-1)];
     }
     if (call === "GET /my-care/messages") {
       const at = new Date().toISOString();
@@ -82,7 +89,8 @@ export class FakeBackend {
         return [409, {}];
       }
       this.bookings.push(body);
-      this.appointments.push({ id: `m${this.appointments.length}`, startAt: body.startAt ?? "", status: "BOOKED" });
+      const member = this.family.find((f) => f.id === body.patientId);
+      this.appointments.push({ id: `m${this.appointments.length}`, startAt: body.startAt ?? "", status: "BOOKED", patientId: member?.id, patientName: member?.fullName });
       return [200, { id: "m0" }];
     }
     const [, id, action] = /^POST \/my-care\/appointments\/(\w+)\/(reschedule|cancel)$/.exec(call) ?? [];
@@ -247,6 +255,18 @@ export class FakeBackend {
       if (found) found.status = change[2] === "cancel" ? "CANCELLED" : "COMPLETED";
       return [200, found];
     }
+    const family = /^(GET|POST) \/patients\/(\w+)\/family$/.exec(call);
+    if (family) {
+      const holder = this.patients.find((p) => p.id === family[2]);
+      if (!holder) return [404, {}];
+      if (family[1] === "POST") {
+        if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
+        const member = { ...patient(`p${this.patients.length + 1}`, body.fullName ?? "", null), contactPhone: holder.phone, guardianId: holder.id, guardianName: holder.fullName, relationship: body.relationship ?? null };
+        this.patients.push(member);
+        return [201, member];
+      }
+      return [200, [holder, ...this.patients.filter((p) => p.guardianId === holder.id)]];
+    }
     if (call === "GET /patients/p1/export") return [200, { patient: this.patients[0], records: { appointments: [] } }];
     if (call === "POST /patients/p1/anonymize") {
       if (this.appointments.some((a) => a.status === "BOOKED")) return [409, { detail: "The patient has upcoming appointments. Cancel them first." }];
@@ -378,8 +398,8 @@ export class FakeBackend {
   }
 }
 
-function patient(id: string, fullName: string, phone: string) {
-  return { id, fullName, phone, email: null, dateOfBirth: null, gender: null, notes: null };
+function patient(id: string, fullName: string, phone: string | null) {
+  return { id, fullName, phone, email: null, dateOfBirth: null, gender: null, notes: null, language: null, contactPhone: phone, guardianId: null as string | null, guardianName: null as string | null, relationship: null as string | null };
 }
 
 function slot(day: string, hour: number) {

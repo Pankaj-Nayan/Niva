@@ -61,6 +61,9 @@ class PatientConversationData implements PatientDataSource {
 
 	@Override
 	public List<ExportedConversation> export(PatientInfo patient) {
+		if (patient.phone() == null) {
+			return List.of(); // a family member: the conversations are their guardian's
+		}
 		return this.sessions.findByVerifiedPhoneOrderByStartedAt(patient.phone()).stream().map(this::export).toList();
 	}
 
@@ -85,6 +88,9 @@ class PatientConversationData implements PatientDataSource {
 
 	@Override
 	public void erase(PatientInfo patient) {
+		if (patient.phone() == null) {
+			return;
+		}
 		List<ReceptionistSession> found = this.sessions.findByVerifiedPhoneOrderByStartedAt(patient.phone());
 		if (found.isEmpty()) {
 			return;

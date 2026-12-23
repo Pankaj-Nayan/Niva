@@ -2646,6 +2646,76 @@
             },
             "description": "For a patient who asks for their data: the record, appointments, messages and conversations with the AI receptionist. Hospital admins only."
           }
+        },
+        {
+          "name": "Get a patient's family",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/family",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "family"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "The patient whose number reaches the family first, then the family members it reaches."
+          }
+        },
+        {
+          "name": "Register a family member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/family",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "family"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "A patient without a number of their own, such as a child or an elderly parent, reached through the number of this patient. Needs the consent of this patient. 400 for a patient who is a family member already; 409 when the number reaches too many.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent\": true,\n  \"dateOfBirth\": \"2027-01-05\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"language\": \"ENGLISH\",\n  \"relationship\": \"SPOUSE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
