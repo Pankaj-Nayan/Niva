@@ -10,6 +10,10 @@ import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.receptionist.domain.CallbackRepository;
 import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.ConsentRepository;
+import com.niva.backend.receptionist.domain.CareCase;
+import com.niva.backend.receptionist.domain.CareCaseRepository;
+import com.niva.backend.receptionist.domain.CareOutcome;
+import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.ReceptionistMessageRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
@@ -36,14 +40,17 @@ class PatientConversationData implements PatientDataSource {
 
 	private final ConsentRepository consents;
 
+	private final CareCaseRepository cases;
+
 	private final Clock clock;
 
 	PatientConversationData(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
-			CallbackRepository callbacks, ConsentRepository consents, Clock clock) {
+			CallbackRepository callbacks, ConsentRepository consents, CareCaseRepository cases, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.callbacks = callbacks;
 		this.consents = consents;
+		this.cases = cases;
 		this.clock = clock;
 	}
 
@@ -68,6 +75,11 @@ class PatientConversationData implements PatientDataSource {
 				this.callbacks.findBySessionIdOrderByCreatedAt(session.getId())
 					.stream()
 					.map(callback -> callback.getQuestion())
+					.toList(),
+				this.cases.findBySessionIdInOrderByOpenedAt(List.of(session.getId()))
+					.stream()
+					.map(careCase -> new ExportedCase(careCase.getOpenedAt(), careCase.getUrgency(),
+							careCase.getOutcome(), careCase.getOutcomeNote()))
 					.toList());
 	}
 
@@ -81,11 +93,21 @@ class PatientConversationData implements PatientDataSource {
 		this.messages.deleteOf(ids);
 		this.callbacks.deleteOf(ids);
 		found.forEach(session -> session.forgetCaller(this.clock.instant()));
+		this.cases.findBySessionIdInOrderByOpenedAt(ids).forEach(CareCase::forgetNote);
+	}
+
+	record ExportedCase(Instant openedAt, Urgency urgency, CareOutcome outcome, @PersonalData String outcomeNote) {
+
+		@Override
+		public String toString() {
+			return "ExportedCase[***]";
+		}
+
 	}
 
 	record ExportedConversation(Instant startedAt, Language language, Instant agreedToAiAt,
 			@PersonalData String handoffReason,
-			List<ExportedMessage> messages, @PersonalData List<String> questionsForStaff) {
+			List<ExportedMessage> messages, @PersonalData List<String> questionsForStaff, List<ExportedCase> careCases) {
 
 		@Override
 		public String toString() {

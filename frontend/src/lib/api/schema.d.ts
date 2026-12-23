@@ -561,6 +561,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/care/carers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List colleagues who can take cases
+         * @description With who is on duty.
+         */
+        get: operations["carers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List open cases
+         * @description Escalated first, then waiting, then taken; the most urgent and the oldest first. At most 100.
+         */
+        get: operations["openCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List resolved cases
+         * @description The latest first.
+         */
+        get: operations["resolvedCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a case with its history
+         * @description Who took it over, handed it on and resolved it, and when.
+         */
+        get: operations["getCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases/{id}/hand-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand the case to a colleague
+         * @description By the member of staff who has it, or a hospital admin.
+         */
+        post: operations["handOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve the case
+         * @description Only staff clear a case. Ends a conversation that waits for staff.
+         */
+        post: operations["resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/cases/{id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the case
+         * @description The assistant stops answering. 409 if somebody else has it.
+         */
+        post: operations["take"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care/duty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Go on or off duty for urgent cases */
+        put: operations["duty"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departments": {
         parameters: {
             query?: never;
@@ -2018,6 +2175,56 @@ export interface components {
             phone: string;
             reason?: string;
         };
+        Carer: {
+            displayName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            onDutySince: string;
+            /** @enum {string} */
+            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST" | "NURSE";
+        };
+        CaseDetailsResponse: {
+            careCase: components["schemas"]["CaseResponse"];
+            history: components["schemas"]["EventResponse"][];
+            /** @description What staff noted when resolving it */
+            outcomeNote: string;
+        };
+        CaseResponse: {
+            /** Format: date-time */
+            assignedAt: string;
+            /** Format: uuid */
+            assignedTo: string;
+            assignedToName: string;
+            /** @enum {string} */
+            channel: "STAFF" | "PATIENT";
+            /**
+             * Format: date-time
+             * @description Escalated if nobody has taken it by then
+             */
+            dueAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            /** Format: date-time */
+            openedAt: string;
+            /** @enum {string} */
+            outcome: "CALLED_BACK" | "SENT_TO_EMERGENCY" | "ARRIVED" | "NO_ANSWER" | "FALSE_ALARM" | "OTHER";
+            /** Format: date-time */
+            resolvedAt: string;
+            /** Format: uuid */
+            resolvedBy: string;
+            resolvedByName: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** @description English names of the warning signs, never the caller's words */
+            signs: string[];
+            /** @enum {string} */
+            state: "OPEN" | "ESCALATED" | "TAKEN" | "RESOLVED";
+            /** @enum {string} */
+            urgency: "NONE" | "MEDIUM" | "HIGH";
+        };
         ChangeLanguageRequest: {
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
@@ -2233,6 +2440,26 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        DutyRequest: {
+            onDuty: boolean;
+        };
+        EventResponse: {
+            /**
+             * Format: uuid
+             * @description Null: the system
+             */
+            actorId: string;
+            actorName: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            toUser: string;
+            toUserName: string;
+            /** @enum {string} */
+            type: "OPENED" | "RAISED" | "ESCALATED" | "TAKEN" | "HANDED_OVER" | "RESOLVED";
+            /** @enum {string} */
+            urgency: "NONE" | "MEDIUM" | "HIGH";
+        };
         ExceptionResponse: {
             allDay: boolean;
             /** Format: date */
@@ -2257,6 +2484,10 @@ export interface components {
         FreeTimeResponse: {
             /** Format: date-time */
             startAt: string;
+        };
+        HandOverRequest: {
+            /** Format: uuid */
+            userId: string;
         };
         HospitalResponse: {
             contactEmail: string;
@@ -2469,6 +2700,17 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PageResponseCaseResponse: {
+            items: components["schemas"]["CaseResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PageResponseHospitalResponse: {
             items: components["schemas"]["HospitalResponse"][];
             /** Format: int32 */
@@ -2631,6 +2873,12 @@ export interface components {
         ResetMfaRequest: {
             /** Format: email */
             email: string;
+        };
+        ResolveRequest: {
+            /** @description Optional, without clinical findings */
+            note?: string;
+            /** @enum {string} */
+            outcome: "CALLED_BACK" | "SENT_TO_EMERGENCY" | "ARRIVED" | "NO_ANSWER" | "FALSE_ALARM" | "OTHER";
         };
         ResumeRequest: {
             /**
@@ -3523,6 +3771,189 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuthResponse"];
+                };
+            };
+        };
+    };
+    carers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Carer"][];
+                };
+            };
+        };
+    };
+    openCases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaseResponse"][];
+                };
+            };
+        };
+    };
+    resolvedCases: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCaseResponse"];
+                };
+            };
+        };
+    };
+    getCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaseDetailsResponse"];
+                };
+            };
+        };
+    };
+    handOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaseResponse"];
+                };
+            };
+        };
+    };
+    resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaseResponse"];
+                };
+            };
+        };
+    };
+    take: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CaseResponse"];
+                };
+            };
+        };
+    };
+    duty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Carer"][];
                 };
             };
         };

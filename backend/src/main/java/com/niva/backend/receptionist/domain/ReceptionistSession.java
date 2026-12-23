@@ -206,6 +206,13 @@ public class ReceptionistSession {
 		return true;
 	}
 
+	/** Another member of staff answers from now on, after a case was handed over. */
+	public void passTo(UUID userId, Instant now) {
+		handOff("Taken over by staff");
+		this.takenOverBy = userId;
+		this.takenOverAt = now;
+	}
+
 	/** Ends the conversation, and with it the caller's access. */
 	public void forgetCaller(Instant now) {
 		end(now);
