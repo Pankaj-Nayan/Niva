@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
 import { Chat, SessionTag } from "@/features/chat";
+import { UrgencyTag } from "@/features/urgent";
 import { api, call } from "@/lib/api/client";
 import type { Callback, ChatSession, Language, ReceptionistSettings } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/use-session";
@@ -145,7 +146,10 @@ function Conversations({ selected, onSelect }: { selected?: string; onSelect: (i
             <li key={session.id}>
               <button type="button" aria-current={session.id === selected || undefined} onClick={() => onSelect(session.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-gentian-tint aria-[current]:bg-gentian-tint">
                 <span className="flex items-center justify-between gap-2">
-                  {formatMoment(session.lastActivityAt, zone)} <SessionTag status={session.status} />
+                  {formatMoment(session.lastActivityAt, zone)}
+                  <span className="flex gap-1">
+                    <UrgencyTag urgency={session.urgency} /> <SessionTag status={session.status} />
+                  </span>
                 </span>
                 <span className="block truncate text-sm text-ink-soft">
                   {session.channel === "PATIENT" ? "Website: " : ""}

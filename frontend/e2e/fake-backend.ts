@@ -1,6 +1,6 @@
 import type { BrowserContext, Route } from "@playwright/test";
 
-type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR";
+type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR" | "NURSE";
 type Appointment = Record<string, unknown> & { id: string; startAt: string; status: string };
 
 const ZONE = "Asia/Kolkata";
@@ -33,6 +33,9 @@ export class FakeBackend {
   resumes: Record<string, unknown>[] = [];
   otherDevices = [{ id: "dev2", name: "Android, Chrome", signedInAt: "2026-11-02T10:00:00Z", lastUsedAt: "2026-12-01T10:00:00Z", current: false }];
   private transcript: Record<string, unknown>[] = [];
+  /** Open urgent conversations, as the backend lists them. */
+  urgent: (Record<string, unknown> & { id: string })[] = [];
+  urgentStreams = 0;
   readonly patients = [patient("p1", "Asha Verma", "+919876543210")];
 
   constructor(readonly role: Role) {}
@@ -112,6 +115,11 @@ export class FakeBackend {
       return route.fulfill({ status: 204, headers });
     }
     const url = new URL(request.url());
+    if (url.pathname === "/api/v1/receptionist/urgent/stream") {
+      // A real stream stays open; this one ends at once, and the page opens it again.
+      this.urgentStreams++;
+      return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": "text/event-stream" }, body: "event:ready\ndata:{}\n\n" });
+    }
     const body = (request.postDataJSON() ?? {}) as Record<string, string>;
     const [status, json] = await this.respond(`${request.method()} ${url.pathname.replace("/api/v1", "")}`, body, url, request.headers().authorization);
     return route.fulfill({ status, headers, json });
@@ -265,6 +273,24 @@ export class FakeBackend {
       this.callbacks = this.callbacks.filter((c) => c.id !== closed[1]);
       return [200, {}];
     }
+    if (call === "GET /receptionist/urgent") return [200, this.urgent];
+    const urgent = /^(GET|POST) \/receptionist\/urgent\/(\w+)(?:\/(take-over|end))?$/.exec(call);
+    if (urgent) {
+      const found = this.urgent.find((s) => s.id === urgent[2]);
+      if (!found) return [404, {}];
+      if (urgent[3] === "take-over") Object.assign(found, { status: "HANDOFF", takenOverBy: "u1", takenOverAt: new Date().toISOString() });
+      if (urgent[3] === "end") {
+        found.status = "ENDED";
+        this.urgent = this.urgent.filter((s) => s !== found);
+      }
+      if (urgent[3]) return [200, found];
+      const at = String(found.urgencyRaisedAt);
+      const messages = [
+        { author: "CALLER", content: "मेरे पिता बेहोश हो गए हैं", source: null, createdAt: at },
+        { author: "ASSISTANT", content: "यह आपातकालीन स्थिति हो सकती है। कृपया तुरंत 112 पर कॉल करें।", source: null, createdAt: at },
+      ];
+      return [200, { session: found, messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
+    }
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];
     if (call === "GET /receptionist/settings") return [200, { enabled: true, widgetEnabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
@@ -301,7 +327,7 @@ export class FakeBackend {
 
   private session(status: string) {
     const now = new Date().toISOString();
-    return { id: "s1", channel: "STAFF", callerPhone: null, language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null };
+    return { id: "s1", channel: "STAFF", callerPhone: null, language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null, urgency: "NONE", urgencySigns: [], urgencyRaisedAt: null, takenOverBy: null, takenOverAt: null };
   }
 }
 

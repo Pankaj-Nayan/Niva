@@ -11,6 +11,7 @@ app/
 ├── conversation.py   one turn: safety checks, confirmation, tool loop
 ├── tools.py          tools offered to the model
 ├── journey.py        stage of the conversation; refuses changes not based on looked-up facts
+├── urgency.py        how urgent a message sounds (rules + small classifier); only rises, see ADR-0022
 ├── safety.py         withholds replies with medical advice or claims of changes
 ├── grounding.py      withholds replies about the hospital that no document or tool supports
 ├── backend.py        client for the backend's tool API
