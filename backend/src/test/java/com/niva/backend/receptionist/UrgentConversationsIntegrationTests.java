@@ -1,5 +1,7 @@
 package com.niva.backend.receptionist;
 
+import java.util.UUID;
+
 import com.niva.backend.shared.security.Role;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.StubAiService;
@@ -162,7 +164,7 @@ class UrgentConversationsIntegrationTests {
 		this.fixtures.get(URGENT + "/stream", null).andExpect(status().isUnauthorized());
 		// A nurse sees urgent conversations only, not all of them, nor patients and appointments.
 		this.fixtures.get(SESSIONS, this.nurse).andExpect(status().isForbidden());
-		this.fixtures.get("/api/v1/patients", this.nurse).andExpect(status().isForbidden());
+		this.fixtures.get("/api/v1/patients/" + UUID.randomUUID(), this.nurse).andExpect(status().isForbidden());
 	}
 
 	@Test
