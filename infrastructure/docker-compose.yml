@@ -91,6 +91,7 @@ services:
     restart: unless-stopped
     environment:
       NIVA_VOICE_ENABLED: ${NIVA_VOICE_ENABLED:-false}
+      NIVA_INTERNAL_API_URL: http://backend:8080 # names the hospital in the installable patient app
     depends_on:
       backend: { condition: service_healthy }
     ports:

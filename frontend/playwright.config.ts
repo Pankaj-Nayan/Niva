@@ -12,11 +12,11 @@ export default defineConfig({
   timeout: 20_000,
   use: { baseURL: url, actionTimeout: 5_000, trace: "retain-on-failure", timezoneId: "America/New_York" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /patient-login/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /patient-(login|app)/ },
     // Patients' phones: their screen size, touch and user agent. Both in Chromium, the browser CI installs,
     // so the iPhone's WebKit itself is not tested.
-    { name: "iphone-se", use: { ...devices["iPhone SE"], browserName: "chromium" }, testMatch: /patient-login/ },
-    { name: "pixel-7", use: { ...devices["Pixel 7"] }, testMatch: /patient-login/ },
+    { name: "iphone-se", use: { ...devices["iPhone SE"], browserName: "chromium" }, testMatch: /patient-(login|app)/ },
+    { name: "pixel-7", use: { ...devices["Pixel 7"] }, testMatch: /patient-(login|app)/ },
   ],
   webServer: [
     { command: "npm run start -- --port 3100", url, reuseExistingServer: false, env: { NIVA_VOICE_ENABLED: "false" } },

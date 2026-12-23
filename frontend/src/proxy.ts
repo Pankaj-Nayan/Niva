@@ -21,6 +21,8 @@ export function proxy(request: NextRequest) {
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src 'self' ${new URL(API_URL).origin}${dev ? " ws:" : ""}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -36,5 +38,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|widget.js|icon.svg).*)"],
+  matcher: ["/((?!_next/static|widget.js|care-sw.js|icon.svg).*)"],
 };
