@@ -2,6 +2,10 @@ import type { BrowserContext, Route } from "@playwright/test";
 
 type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR" | "NURSE";
 type Appointment = Record<string, unknown> & { id: string; startAt: string; status: string };
+type Reminder = {
+  id: string; patientId: string; medicine: string; instructions: string | null; times: string[]; startDate: string; endDate: string;
+  stopped: boolean; createdByName: string | null; createdAt: string; doses: { dueAt: string; takenAt: string | null }[];
+};
 
 const ZONE = "Asia/Kolkata";
 const HOURS = [9, 10, 11, 12];
@@ -43,6 +47,9 @@ export class FakeBackend {
   readonly patients: ReturnType<typeof patient>[] = [patient("p1", "Asha Verma", "+919876543210")];
   /** Family members reached through the number of the patient app. */
   family: { id: string; fullName: string; relationship: string }[] = [];
+  /** Medicine reminders, with today's doses. */
+  reminders: Reminder[] = [];
+  taken: Record<string, string>[] = [];
 
   constructor(readonly role: Role) {}
 
@@ -63,6 +70,19 @@ export class FakeBackend {
       if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
       this.family.push({ id: `f${this.family.length}`, fullName: body.fullName ?? "", relationship: body.relationship ?? "OTHER" });
       return [201, this.family.at(-1)];
+    }
+    if (call === "GET /my-care/medicines") {
+      const names = new Map([["p1", "Asha Verma"], ...this.family.map((f): [string, string] => [f.id, f.fullName])]);
+      const current = this.reminders.filter((r) => !r.stopped).map(({ id, patientId, medicine, instructions, endDate, doses }) => ({ id, patientId, patientName: names.get(patientId) ?? null, medicine, instructions, endDate, doses }));
+      return [200, { timeZone: ZONE, reminders: current }];
+    }
+    const marking = /^POST \/my-care\/medicines\/(\w+)\/taken$/.exec(call);
+    if (marking) {
+      const dose = this.reminders.find((r) => r.id === marking[1])?.doses.find((d) => d.dueAt === body.dueAt);
+      if (!dose) return [400, { detail: "There is no such dose" }];
+      this.taken.push(body);
+      dose.takenAt ??= new Date().toISOString();
+      return [204, undefined];
     }
     if (call === "GET /my-care/messages") {
       const at = new Date().toISOString();
@@ -217,6 +237,26 @@ export class FakeBackend {
     }
     if (call === "POST /auth/password") return body.currentPassword === "correct-password" ? this.issue() : [400, { detail: "The current password is wrong" }];
     if (call === "GET /hospital") return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
+    if (call === "POST /medicine-reminders/patients/lookup") {
+      const holder = this.patients.find((p) => p.phone === body.phone);
+      return [200, holder ? [{ id: holder.id, fullName: holder.fullName, relationship: null }, ...this.family] : []];
+    }
+    if (call === "GET /medicine-reminders") return [200, this.reminders.filter((r) => r.patientId === url.searchParams.get("patientId"))];
+    if (call === "POST /medicine-reminders") {
+      const input = body as unknown as { patientId: string; medicine: string; instructions?: string; times: string[]; startDate: string; endDate: string };
+      if (input.times.length === 0) return [400, { detail: "Give from 1 to 6 times of the day" }];
+      const today = dayInZone(new Date().toISOString());
+      const doses = input.startDate === today ? input.times.map((time) => ({ dueAt: new Date(`${today}T${time}:00+05:30`).toISOString(), takenAt: null })) : [];
+      this.reminders.unshift({ id: `r${this.reminders.length}`, ...input, instructions: input.instructions ?? null, stopped: false, createdByName: "Nurse Lata", createdAt: new Date().toISOString(), doses });
+      return [201, this.reminders[0]];
+    }
+    const stopping = /^POST \/medicine-reminders\/(\w+)\/stop$/.exec(call);
+    if (stopping) {
+      const reminder = this.reminders.find((r) => r.id === stopping[1]);
+      if (!reminder) return [404, {}];
+      reminder.stopped = true;
+      return [200, reminder];
+    }
     if (call === "PUT /hospital/language") {
       this.language = body.language ?? "";
       return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];

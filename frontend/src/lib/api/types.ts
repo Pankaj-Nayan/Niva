@@ -45,5 +45,11 @@ export type PatientChatReply = Nullable<Schemas["PatientChatResponse"], "source"
 export type PatientToken = Schemas["PatientTokenResponse"];
 export type PatientConversation = Omit<Schemas["ConversationResponse"], "messages"> & { messages: Nullable<Schemas["ConversationMessage"], "source">[] };
 export type MyDevice = Schemas["MyDevice"];
+export type MedicineDose = Nullable<Schemas["DoseResponse"], "takenAt">;
+export type MedicineReminder = Omit<Nullable<Schemas["ReminderResponse"], "instructions" | "createdByName">, "doses"> & { doses: MedicineDose[] };
+export type MedicinePatient = Nullable<Schemas["PatientChoice"], "relationship">;
+export type MyDose = Nullable<Schemas["MyDoseResponse"], "takenAt">;
+export type MyMedicine = Omit<Nullable<Schemas["MyMedicineResponse"], "instructions" | "patientName">, "doses"> & { doses: MyDose[] };
+export type MyMedicines = { timeZone: string; reminders: MyMedicine[] };
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

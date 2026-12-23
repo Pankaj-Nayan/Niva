@@ -7,6 +7,7 @@ export const PAGES: readonly Page[] = [
   { href: "/hospitals", label: "Hospitals", roles: ["PLATFORM_ADMIN"] },
   { href: "/urgent", label: "Care queue", roles: ["NURSE"] },
   { href: "/schedule", label: "My schedule", roles: ["DOCTOR"] },
+  { href: "/medicines", label: "Medicines", roles: ["DOCTOR", "NURSE"] },
   { href: "/appointments", label: "Appointments", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/patients", label: "Patients", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/assistant", label: "AI receptionist", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
