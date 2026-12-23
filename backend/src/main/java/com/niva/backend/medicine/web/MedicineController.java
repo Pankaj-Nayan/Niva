@@ -86,7 +86,9 @@ class MedicineController {
 	@Operation(summary = "List a patient's reminders", description = "The latest first, with the doses of the past week.")
 	@GetMapping
 	List<ReminderResponse> reminders(@RequestParam UUID patientId) {
-		return respond(this.reminders.ofPatient(patientId));
+		List<Reminder> found = this.reminders.ofPatient(patientId);
+		this.trail.viewed(AccessedRecord.patient(patientId));
+		return respond(found);
 	}
 
 	@Operation(summary = "Add a reminder", description = "From today or later, for at most 366 days, 1 to 6 times a "

@@ -128,10 +128,14 @@ class MedicineRemindersIntegrationTests {
 	@Test
 	void onlyDoctorsAndNursesSeeOrEnterReminders() throws Exception {
 		LocalDate today = now().toLocalDate();
-		for (Session session : new Session[] { this.clinic.admin(), this.clinic.receptionist(), patient(this.phone) }) {
+		for (Session session : new Session[] { this.clinic.admin(), this.clinic.receptionist() }) {
 			add(session, this.holder, LocalTime.of(8, 0), today, 1).andExpect(status().isForbidden());
 			this.fixtures.get(REMINDERS + "?patientId=" + this.holder, session).andExpect(status().isForbidden());
 		}
+		// A patient's token isn't a staff login at all.
+		Session patient = patient(this.phone);
+		add(patient, this.holder, LocalTime.of(8, 0), today, 1).andExpect(status().isUnauthorized());
+		this.fixtures.get(REMINDERS + "?patientId=" + this.holder, patient).andExpect(status().isUnauthorized());
 	}
 
 	@Test

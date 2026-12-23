@@ -76,10 +76,12 @@ public class MedicineReminders {
 		this.clock = clock;
 	}
 
-	/** All of a patient's reminders, the latest first, with the doses of the past week. For staff. */
+	/**
+	 * All of a patient's reminders, the latest first, with the doses of the past week. For staff: the caller
+	 * records the view, outside this read-only transaction.
+	 */
 	public List<Reminder> ofPatient(UUID patientId) {
 		requirePatient(patientId);
-		this.trail.viewed(AccessedRecord.patient(patientId));
 		Instant now = this.clock.instant();
 		return withDoses(this.reminders.findByPatientIdOrderByCreatedAtDesc(patientId), now.minus(HISTORY), now);
 	}
