@@ -1,9 +1,9 @@
 """The tools offered to the model. Looking things up runs at once; changes become a pending action."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -15,6 +15,7 @@ from app.journey import Journey
 from app.language import Language, format_time, say
 from app.llm.base import PROPOSED, Message, Tool, ToolCall, ToolResult
 from app.session import PendingBooking, PendingCancel, PendingReschedule
+from app.urgency import Urgency
 
 Phone = Annotated[str, Field(min_length=5, max_length=30, description="As given by the caller")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
@@ -117,6 +118,15 @@ class HandOffToStaff(_Arguments):
     reason: str = Field(max_length=200, description="Short, for the staff, without personal data")
 
 
+class RaiseUrgency(_Arguments):
+    """Tell staff that the caller may need help soon. HIGH ends the automatic conversation."""
+
+    level: Literal["MEDIUM", "HIGH"]
+    sign: str = Field(
+        min_length=2, max_length=60, description="Short English name of the warning sign, no personal data"
+    )
+
+
 _TOOLS: dict[str, type[_Arguments]] = {
     "find_departments": FindDepartments,
     "find_doctors": FindDoctors,
@@ -130,6 +140,7 @@ _TOOLS: dict[str, type[_Arguments]] = {
     "answer_from_document": AnswerFromDocument,
     "request_callback": RequestCallback,
     "hand_off_to_staff": HandOffToStaff,
+    "raise_urgency": RaiseUrgency,
 }
 
 
@@ -172,8 +183,12 @@ class CallbackRequest(BaseModel):
     question: str
 
 
+class Emergency(BaseModel):
+    """Raised to HIGH: staff take over."""
+
+
 # Each ends the turn, except a second proposal, which is refused.
-Outcome = Proposal | Handoff | SourcedAnswer | CallbackRequest
+Outcome = Proposal | Handoff | SourcedAnswer | CallbackRequest | Emergency
 
 
 class ToolBox:
@@ -189,6 +204,7 @@ class ToolBox:
         verified_phone: str | None = None,
         journey: Journey | None = None,
         history: list[Message] | None = None,
+        raise_urgency: Callable[[Urgency, list[str]], object] | None = None,
     ) -> None:
         self.definitions = DEFINITIONS if verified_phone is None else _WITHOUT_PHONE
         self._verified_phone = verified_phone
@@ -196,6 +212,7 @@ class ToolBox:
         self._zone = ZoneInfo(time_zone)
         self._journey = journey if journey is not None else Journey()
         self._history = history if history is not None else []
+        self._raise_urgency = raise_urgency
 
     async def run(self, call: ToolCall) -> tuple[ToolResult, Outcome | None]:
         """Problems are reported to the model, which can correct itself or tell the caller."""
@@ -218,6 +235,10 @@ class ToolBox:
             return _result(call, str(e), error=True), None
         except BackendUnavailable:
             return _result(call, "The appointment system is not reachable right now", error=True), None
+        if isinstance(outcome, Emergency):
+            return _result(call, "Done. Staff take over."), outcome
+        if call.name == "raise_urgency":
+            return _result(call, "Noted. Staff can see that this may be urgent. Go on helping."), None
         if isinstance(outcome, SourcedAnswer | CallbackRequest):
             return _result(call, "Done. The system tells the caller."), outcome
         if isinstance(outcome, BaseModel):
@@ -262,6 +283,11 @@ class ToolBox:
                 )
             case HandOffToStaff():
                 return Handoff(reason=arguments.reason)
+            case RaiseUrgency():
+                level = Urgency(arguments.level)
+                if self._raise_urgency is not None:
+                    self._raise_urgency(level, [arguments.sign.strip()])
+                return Emergency() if level is Urgency.HIGH else {}
         raise AssertionError("unreachable")
 
     async def _answer_from_document(self, arguments: AnswerFromDocument) -> SourcedAnswer:

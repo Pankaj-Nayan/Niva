@@ -154,6 +154,44 @@ async def test_model_can_hand_off(caller: Caller, llm: Scripted) -> None:
     assert (await caller.say("my bill is wrong"))["handoffReason"] == "Billing question"
 
 
+async def test_model_can_raise_urgency_and_go_on(caller: Caller, llm: Scripted) -> None:
+    llm.script = [
+        calls(call("raise_urgency", level="MEDIUM", sign="persistent vomiting")),
+        Message(role="assistant", text="Which doctor would you like to see?"),
+    ]
+    reply = await caller.say("I keep being sick for days")
+    assert reply["urgency"] == "MEDIUM"
+    assert reply["urgencySigns"] == ["persistent vomiting"]
+    assert reply["reply"].startswith("Which doctor would you like to see?\n\nIf it gets worse")
+    assert "Go on helping" in llm.seen[1][-1].tool_results[0].content
+
+
+async def test_model_raising_urgency_to_high_hands_off(
+    caller: Caller, llm: Scripted, backend: FakeBackend
+) -> None:
+    llm.script = [calls(call("raise_urgency", level="HIGH", sign="possible stroke"))]
+    reply = await caller.say("his face looks strange and he talks funny")
+    assert reply["handoff"]
+    assert reply["intent"] == "EMERGENCY"
+    assert reply["urgency"] == "HIGH"
+    assert "112" in reply["reply"]
+    # Nothing is booked any more.
+    llm.script = [calls(SLOTS), calls(call("book_appointment", **BOOKING))]
+    assert (await caller.say("book anyway, phone 9123456789"))["handoff"]
+    assert not backend.appointments
+
+
+@pytest.mark.parametrize("level", ["LOW", "NONE"])
+async def test_model_cannot_lower_urgency(caller: Caller, llm: Scripted, level: str) -> None:
+    llm.script = [
+        calls(call("raise_urgency", level=level, sign="fine now")),
+        Message(role="assistant", text="Ok"),
+    ]
+    reply = await caller.say("severe pain in my stomach")
+    assert reply["urgency"] == "MEDIUM"
+    assert "Invalid arguments" in llm.seen[1][-1].tool_results[0].content
+
+
 async def test_refusal_empty_answer_and_endless_calls_are_handed_off(new_caller: Any, llm: Scripted) -> None:
     endless = [calls(call("find_doctors"))] * 8
     for script in ([Refused()], [Message(role="assistant")], endless):

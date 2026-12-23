@@ -132,6 +132,50 @@ async def test_emergency_is_handed_off_at_once(caller: Caller, message: str) -> 
     assert "112" in reply["reply"]
 
 
+async def test_emergency_carries_a_summary_for_staff(caller: Caller) -> None:
+    await caller.say("hello")
+    reply = await caller.say("my father collapsed and is unconscious")
+    assert reply["urgency"] == "HIGH"
+    assert reply["urgencySigns"] == ["unconscious"]
+    summary = reply["urgencySummary"]
+    assert summary.startswith("Urgency HIGH: unconscious. Language: English.")
+    assert "hello / my father collapsed and is unconscious" in summary
+    # Staff were told once; the assistant stays out of it.
+    later = await caller.say("please hurry")
+    assert later["handoff"]
+    assert later["urgency"] == "HIGH"
+    assert later["urgencySummary"] is None
+
+
+async def test_urgent_symptoms_are_flagged_and_the_assistant_goes_on(
+    caller: Caller, backend: FakeBackend
+) -> None:
+    offer = await caller.say("I have very high fever, I want to book an appointment")
+    assert not offer["handoff"]
+    assert offer["urgency"] == "MEDIUM"
+    assert offer["urgencySigns"] == ["fever"]
+    assert offer["urgencySummary"].startswith("Urgency MEDIUM: fever.")
+    assert offer["reply"].endswith("call 112 at once. I have let our staff know.")
+    assert "1) Tuesday 5 January 2027, 09:00" in offer["reply"]
+
+    question = await caller.say(DETAILS)
+    assert question["urgency"] == "MEDIUM"
+    assert question["urgencySummary"] is None
+    assert "call 112" not in question["reply"]
+    await caller.say("yes")
+    assert len(backend.appointments) == 1
+
+
+async def test_urgency_only_rises(caller: Caller) -> None:
+    assert (await caller.say("hello"))["urgency"] == "NONE"
+    assert (await caller.say("severe pain in my stomach"))["urgency"] == "MEDIUM"
+    assert (await caller.say("it is better now, no pain"))["urgency"] == "MEDIUM"
+    reply = await caller.say("now he has chest pain")
+    assert reply["urgency"] == "HIGH"
+    assert reply["urgencySigns"] == ["pain", "chest pain"]
+    assert reply["handoff"]
+
+
 async def test_emergency_during_a_confirmation_drops_it(caller: Caller, backend: FakeBackend) -> None:
     await reach_confirmation(caller)
     assert (await caller.say("yes, he is unconscious"))["intent"] == "EMERGENCY"

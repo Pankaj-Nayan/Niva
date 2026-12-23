@@ -24,6 +24,7 @@ from app.llm import create_provider
 from app.llm.base import LlmProvider, ProviderUnavailable
 from app.observability import CORRELATION_HEADER, accept_correlation_id, configure_logging, correlation_id
 from app.session import SessionBusy, SessionStore
+from app.urgency import Urgency
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,11 @@ class ChatResponse(_Dto):
     handoff_reason: str | None
     action: ChatAction | None = Field(description="The change completed in this turn")
     source: ChatSource | None = Field(description="The approved document a fact about the hospital is from")
+    urgency: Urgency = Field(description="Of the whole conversation. Only rises")
+    urgency_signs: list[str] = Field(description="English names of the warning signs, not the caller's words")
+    urgency_summary: str | None = Field(
+        description="For staff, only in the turn urgency rose. Has the caller's words: personal data"
+    )
 
 
 class Problem(Exception):
@@ -181,6 +187,9 @@ def create_app(
             handoff_reason=reply.handoff_reason,
             action=ChatAction(**reply.action.model_dump()) if reply.action else None,
             source=ChatSource(**reply.source.model_dump()) if reply.source else None,
+            urgency=reply.urgency,
+            urgency_signs=reply.urgency_signs,
+            urgency_summary=reply.urgency_summary,
         )
 
     @app.get("/health", summary="Liveness")

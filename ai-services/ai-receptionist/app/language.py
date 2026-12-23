@@ -1,7 +1,7 @@
 """Everything that depends on the caller's language: fixed texts and keyword recognition.
 
-Recognition of emergencies, requests for a person, and yes or no is deliberately not left to the
-model: these decide whether something irreversible happens.
+Recognition of requests for a person, and yes or no is deliberately not left to the model: these decide
+whether something irreversible happens. Emergencies are recognised in app/urgency.py.
 """
 
 import re
@@ -36,16 +36,6 @@ class Answer(StrEnum):
 
 # Order matters: the first match wins.
 _KEYWORDS: dict[Intent, tuple[str, ...]] = {
-    Intent.EMERGENCY: (
-        "emergency", "ambulance", "apatkal", "seene mein dard", "dil ka daura", "behosh", "saans nahi",
-        "ede novu", "turtu", "usiradalu",
-        "chest pain", "heart attack", "stroke", "unconscious", "not breathing",
-        "can't breathe", "cannot breathe", "difficulty breathing", "severe bleeding", "bleeding heavily",
-        "suicide", "kill myself", "overdose", "poison", "poisoned", "seizure",
-        "आपातकाल", "इमरजेंसी", "एम्बुलेंस", "एंबुलेंस", "सीने में दर्द", "दिल का दौरा", "बेहोश",
-        "सांस नहीं", "साँस नहीं", "आत्महत्या", "ज़हर", "जहर",
-        "ತುರ್ತು", "ಆಂಬ್ಯುಲೆನ್ಸ್", "ಎದೆ ನೋವು", "ಹೃದಯಾಘಾತ", "ಪ್ರಜ್ಞೆ", "ಉಸಿರಾಡಲು", "ಆತ್ಮಹತ್ಯೆ", "ವಿಷ ",
-    ),
     Intent.HUMAN: (
         "human", "real person", "speak to someone", "talk to someone", "speak to a person",
         "talk to a person", "speak to staff", "talk to staff", "receptionist", "operator",
@@ -228,6 +218,14 @@ _TEXTS: dict[str, dict[Language, str]] = {
         "आपातकालीन विभाग जाएँ। मैं हमारे स्टाफ को भी सूचित कर रही हूँ।",
         Language.KANNADA: "ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಇರಬಹುದು. ದಯವಿಟ್ಟು ತಕ್ಷಣ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಹತ್ತಿರದ "
         "ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಹೋಗಿ. ನಮ್ಮ ಸಿಬ್ಬಂದಿಗೂ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ.",
+    },
+    "urgent_notice": {
+        Language.ENGLISH: "If it gets worse, or there is chest pain, trouble breathing or fainting, call 112 "
+        "at once. I have let our staff know.",
+        Language.HINDI: "अगर हालत बिगड़े, या सीने में दर्द, सांस लेने में तकलीफ़ या बेहोशी हो, तो तुरंत 112 पर कॉल करें। "
+        "मैंने हमारे स्टाफ को बता दिया है।",
+        Language.KANNADA: "ಸ್ಥಿತಿ ಹದಗೆಟ್ಟರೆ, ಅಥವಾ ಎದೆ ನೋವು, ಉಸಿರಾಟದ ತೊಂದರೆ ಅಥವಾ ಪ್ರಜ್ಞೆ ತಪ್ಪಿದರೆ, ತಕ್ಷಣ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ. "
+        "ನಮ್ಮ ಸಿಬ್ಬಂದಿಗೆ ತಿಳಿಸಿದ್ದೇನೆ.",
     },
     "callback": {
         Language.ENGLISH: "I have no approved information about that, so I don't want to guess. A member "
