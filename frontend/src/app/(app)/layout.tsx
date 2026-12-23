@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { Button, Loading } from "@/components/ui";
-import { homeOf, mayOpen, pagesFor, ROLE_NAMES } from "@/lib/auth/roles";
+import { UrgentAlerts } from "@/features/urgent";
+import { homeOf, mayOpen, pagesFor, ROLE_NAMES, URGENT_CARE } from "@/lib/auth/roles";
 import { logout, refresh } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/use-session";
 import { useHospital } from "@/lib/queries";
@@ -47,6 +48,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </a>
       <Sidebar user={session.user} path={path} />
       <main id="content" className="min-w-0 px-4 py-6 md:px-8">
+        {URGENT_CARE.includes(session.user.role) && <UrgentAlerts onUrgentPage={path === "/urgent"} />}
         {children}
       </main>
     </div>
