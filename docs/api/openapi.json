@@ -300,6 +300,128 @@
         "required" : [ "accessToken", "expiresIn", "tokenType", "user" ],
         "type" : "object"
       },
+      "BankRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "district" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "openAllDay" : {
+            "type" : "boolean"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "verifiedOn" : {
+            "description" : "When the source last verified the entry",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "district", "name", "verifiedOn" ],
+        "type" : "object"
+      },
+      "BankResponse" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openAllDay" : {
+            "type" : "boolean"
+          },
+          "phone" : {
+            "description" : "The bank's public number",
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "verifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "type" : "object"
+      },
+      "BloodBankResponse" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openAllDay" : {
+            "type" : "boolean"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "verifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "type" : "object"
+      },
+      "BloodSearchResponse" : {
+        "properties" : {
+          "banks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BloodBankResponse"
+            },
+            "type" : "array"
+          },
+          "donors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DonorChoiceResponse"
+            },
+            "type" : "array"
+          },
+          "otherDonors" : {
+            "description" : "Donors of the group whom only the hospital calls",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "banks", "donors", "otherDonors" ],
+        "type" : "object"
+      },
       "BookAppointmentRequest" : {
         "properties" : {
           "doctorId" : {
@@ -1075,6 +1197,106 @@
         "required" : [ "id", "title", "topic", "updatedAt" ],
         "type" : "object"
       },
+      "DonorChoiceResponse" : {
+        "properties" : {
+          "district" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "district", "firstName", "id" ],
+        "type" : "object"
+      },
+      "DonorContactResponse" : {
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ],
+        "type" : "object"
+      },
+      "DonorRequest" : {
+        "properties" : {
+          "bloodGroup" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          },
+          "consent" : {
+            "description" : "The donor agreed to be asked for blood",
+            "type" : "boolean"
+          },
+          "district" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sharePhone" : {
+            "description" : "The donor agrees that callers with a verified number get it",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bloodGroup", "consent", "district", "fullName", "phone" ],
+        "type" : "object"
+      },
+      "DonorResponse" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "bloodGroup" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          },
+          "consentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "self" : {
+            "description" : "Registered by the donor, not by staff",
+            "type" : "boolean"
+          },
+          "sharePhone" : {
+            "type" : "boolean"
+          },
+          "timesShared" : {
+            "description" : "How often callers got the number",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "active", "bloodGroup", "consentAt", "district", "fullName", "id", "phone", "self", "sharePhone", "timesShared" ],
+        "type" : "object"
+      },
       "DoseResponse" : {
         "properties" : {
           "dueAt" : {
@@ -1337,6 +1559,26 @@
           }
         },
         "required" : [ "name", "timeZone", "today" ],
+        "type" : "object"
+      },
+      "ImportRequest" : {
+        "properties" : {
+          "banks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BankRequest"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "source" : {
+            "description" : "The file the list comes from, such as \"State blood bank directory, Dec 2026\"",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "banks", "source" ],
         "type" : "object"
       },
       "InformationTitleTool" : {
@@ -1676,6 +1918,28 @@
           }
         },
         "required" : [ "current", "id", "lastUsedAt", "name", "signedInAt" ],
+        "type" : "object"
+      },
+      "MyDonorResponse" : {
+        "properties" : {
+          "bloodGroup" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "registered" : {
+            "type" : "boolean"
+          },
+          "sharePhone" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bloodGroup", "district", "fullName", "registered", "sharePhone" ],
         "type" : "object"
       },
       "MyDoseResponse" : {
@@ -2252,6 +2516,38 @@
         "required" : [ "created", "family", "id" ],
         "type" : "object"
       },
+      "PublicBank" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openAllDay" : {
+            "type" : "boolean"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "verifiedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "type" : "object"
+      },
       "PublicHospitalResponse" : {
         "properties" : {
           "countryCodes" : {
@@ -2300,6 +2596,34 @@
           }
         },
         "required" : [ "ahead", "appointmentId", "calledAt", "doctorId", "number", "status" ],
+        "type" : "object"
+      },
+      "RegisterDonorRequest" : {
+        "properties" : {
+          "bloodGroup" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          },
+          "consent" : {
+            "description" : "I agree to be asked for blood",
+            "type" : "boolean"
+          },
+          "district" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sharePhone" : {
+            "description" : "Callers with a verified number may get my number",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bloodGroup", "consent", "district", "fullName" ],
         "type" : "object"
       },
       "ReminderRequest" : {
@@ -3875,6 +4199,149 @@
         "tags" : [ "Authentication" ]
       }
     },
+    "/api/v1/blood/banks" : {
+      "get" : {
+        "description" : "By district, as the imported source lists them.",
+        "operationId" : "bloodBanks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BankResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List blood banks",
+        "tags" : [ "Blood Finder" ]
+      },
+      "put" : {
+        "description" : "Replaces the list with that of a verified source file, such as the state's directory. Each entry has the day the source last verified it. At most 500.",
+        "operationId" : "importBloodBanks",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BankResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Import blood banks",
+        "tags" : [ "Blood Finder" ]
+      }
+    },
+    "/api/v1/blood/donors" : {
+      "get" : {
+        "description" : "Withdrawn donors last. Their numbers are for the hospital to call them.",
+        "operationId" : "donors",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "bloodGroup",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DonorResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List donors",
+        "tags" : [ "Blood Finder" ]
+      },
+      "post" : {
+        "description" : "With the donor's consent, given to the member of staff. A number registered already is updated.",
+        "operationId" : "registerDonor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DonorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonorResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Register a donor",
+        "tags" : [ "Blood Finder" ]
+      }
+    },
+    "/api/v1/blood/donors/{id}/withdraw" : {
+      "post" : {
+        "description" : "Nobody is told about the donor any more.",
+        "operationId" : "withdrawDonor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Withdraw a donor",
+        "tags" : [ "Blood Finder" ]
+      }
+    },
     "/api/v1/care/carers" : {
       "get" : {
         "description" : "With who is on duty.",
@@ -5218,6 +5685,132 @@
         "tags" : [ "My Care" ]
       }
     },
+    "/api/v1/my-care/blood" : {
+      "get" : {
+        "description" : "Blood banks of the hospital's list, and volunteer donors of the group: first names of those who agreed to share their number, and how many more only the hospital calls.",
+        "operationId" : "bloodSearch",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "bloodGroup",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "district",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BloodSearchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find blood",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/blood/donor" : {
+      "get" : {
+        "description" : "Registered false when I am not a donor.",
+        "operationId" : "myDonorRegistration",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyDonorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my donor registration",
+        "tags" : [ "My Care" ]
+      },
+      "put" : {
+        "description" : "With my verified number, or change my details. Needs my consent; sharing my number with callers is a choice of its own.",
+        "operationId" : "registerAsDonor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterDonorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyDonorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Register as a blood donor",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/blood/donor/withdraw" : {
+      "post" : {
+        "description" : "Nobody is told about me any more.",
+        "operationId" : "withdrawAsDonor",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Stop being a blood donor",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/blood/donors/{id}/contact" : {
+      "post" : {
+        "description" : "Only of donors who agreed to share it. A few a day per number and per donor (429 after that); the same donor again within a day doesn't count.",
+        "operationId" : "bloodDonorContact",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonorContactResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a donor's number",
+        "tags" : [ "My Care" ]
+      }
+    },
     "/api/v1/my-care/devices" : {
       "get" : {
         "operationId" : "list_11",
@@ -6087,6 +6680,38 @@
         "security" : [ ],
         "summary" : "Name and language of a hospital that offers the chat",
         "tags" : [ "Patient chat" ]
+      }
+    },
+    "/api/v1/public/hospitals/{slug}/blood-banks" : {
+      "get" : {
+        "description" : "No login needed. Each entry has its source and the day it was last verified.",
+        "operationId" : "publicBloodBanks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicBank"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "List a hospital's blood banks",
+        "tags" : [ "Blood Finder" ]
       }
     },
     "/api/v1/public/hospitals/{slug}/session/end" : {

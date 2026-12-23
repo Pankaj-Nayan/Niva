@@ -101,6 +101,11 @@ niva:
   patient:
     default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
     family-size: ${NIVA_FAMILY_SIZE:8} # family members one number may reach, against misuse
+  blood:
+    # Against misuse of donors' numbers: how many a verified number may get a day, and how many
+    # callers may get one donor's number a day.
+    reveals-per-requester: ${NIVA_BLOOD_REVEALS_PER_REQUESTER:5}
+    reveals-per-donor: ${NIVA_BLOOD_REVEALS_PER_DONOR:3}
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
     sms-sender: ${NIVA_SMS_SENDER:none} # none | twilio | log (development only)

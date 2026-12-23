@@ -21,6 +21,11 @@ import com.niva.backend.appointment.Appointments;
 import com.niva.backend.appointment.BookingCommand;
 import com.niva.backend.appointment.DayQueue;
 import com.niva.backend.appointment.QueueTicket;
+import com.niva.backend.blood.BloodFinder;
+import com.niva.backend.blood.BloodFinder.Donor;
+import com.niva.backend.blood.BloodFinder.NewDonor;
+import com.niva.backend.blood.BloodFinder.Search;
+import com.niva.backend.blood.BloodGroup;
 import com.niva.backend.department.DepartmentDirectory;
 import com.niva.backend.department.DepartmentInfo;
 import com.niva.backend.doctor.DoctorAvailability;
@@ -85,6 +90,8 @@ public class MyCare {
 
 	private final MedicineReminders medicines;
 
+	private final BloodFinder blood;
+
 	private final PatientChat limits;
 
 	private final Clock clock;
@@ -92,7 +99,7 @@ public class MyCare {
 	MyCare(ReceptionistChat chat, PatientDirectory patients, Appointments appointments, PatientBookings bookings,
 			DayQueue queue, DoctorDirectory doctors, DoctorAvailability availability, DepartmentDirectory departments,
 			HospitalDirectory hospitals, SentMessages sentMessages, RateLimiter rateLimiter, MedicineReminders medicines,
-			ReceptionistProperties properties, Clock clock) {
+			BloodFinder blood, ReceptionistProperties properties, Clock clock) {
 		this.chat = chat;
 		this.patients = patients;
 		this.appointments = appointments;
@@ -105,6 +112,7 @@ public class MyCare {
 		this.sentMessages = sentMessages;
 		this.rateLimiter = rateLimiter;
 		this.medicines = medicines;
+		this.blood = blood;
 		this.limits = properties.patientChat();
 		this.clock = clock;
 	}
@@ -244,6 +252,34 @@ public class MyCare {
 			.map(Family::ids)
 			.orElse(List.of());
 		this.medicines.taken(reminderId, family, dueAt);
+	}
+
+	/** Blood banks and donors of a group, apart from the caller. */
+	public Search bloodSearch(UUID sessionId, BloodGroup group, String district) {
+		ReceptionistSession session = access(sessionId);
+		return this.blood.search(group, district, session.getVerifiedPhone());
+	}
+
+	/** A donor's number, if the donor agreed to share it. */
+	public String bloodDonorContact(UUID sessionId, UUID donorId) {
+		ReceptionistSession session = access(sessionId);
+		return this.blood.contact(donorId, session.getVerifiedPhone());
+	}
+
+	public Optional<Donor> myDonorRegistration(UUID sessionId) {
+		return this.blood.donorOf(access(sessionId).getVerifiedPhone());
+	}
+
+	/** The caller registers as a donor with the verified number, or changes the details. */
+	public Donor registerAsDonor(UUID sessionId, String fullName, BloodGroup group, String district,
+			boolean sharePhone) {
+		ReceptionistSession session = change(sessionId);
+		return this.blood.registerSelf(session.getVerifiedPhone(),
+				new NewDonor(fullName, null, group, district, sharePhone));
+	}
+
+	public void withdrawAsDonor(UUID sessionId) {
+		this.blood.withdrawSelf(access(sessionId).getVerifiedPhone());
 	}
 
 	public void reschedule(UUID sessionId, UUID appointmentId, Instant startAt) {
