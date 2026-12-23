@@ -35,6 +35,11 @@ public interface ReceptionistSessionRepository extends JpaRepository<Receptionis
 
 	List<ReceptionistSession> findByVerifiedPhoneOrderByStartedAt(String verifiedPhone);
 
+	/** Open conversations that sound urgent: the most urgent first, then the oldest. */
+	@Query("select s from ReceptionistSession s where s.urgency <> Urgency.NONE and s.status <> SessionStatus.ENDED "
+			+ "order by case when s.urgency = Urgency.HIGH then 0 else 1 end, s.urgencyRaisedAt, s.id")
+	List<ReceptionistSession> findOpenUrgent(Pageable pageable);
+
 	/** Without patients who are only signed in and have not written anything. */
 	@Query("select s from ReceptionistSession s where (:status is null or s.status = :status) "
 			+ "and (s.channel <> SessionChannel.PATIENT or s.messageCount > 0)")

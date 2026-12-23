@@ -126,6 +126,7 @@ class DemoDataInitializer implements ApplicationRunner {
 					परामर्श शुल्क 500 रुपये है।
 					ಸಮಾಲೋಚನೆ ಶುಲ್ಕ 500 ರೂಪಾಯಿ.""");
 			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);
+			user("nurse@demo.test", "Asha Nair", Role.NURSE, this.hospital);
 			byte[] doctorLogin = user("doctor@demo.test", "Dr. Meera Rao", Role.DOCTOR, this.hospital);
 
 			byte[] general = department("General Medicine", "Fever, cough, colds, stomach problems and check-ups");

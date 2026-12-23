@@ -16,6 +16,7 @@ import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.SessionChannel;
 import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
@@ -99,9 +100,7 @@ class ReceptionistController {
 	SessionDetailsResponse get(@PathVariable UUID id) {
 		ReceptionistSession session = this.chat.get(id);
 		this.trail.viewed(AccessedRecord.conversation(id));
-		return new SessionDetailsResponse(SessionResponse.from(session),
-				this.chat.transcript(id).stream().map(MessageResponse::from).toList(),
-				this.chat.consent(id).map(ConsentResponse::from).orElse(null));
+		return SessionDetailsResponse.of(session, this.chat);
 	}
 
 	@Operation(summary = "End a conversation", description = "Also marks a handed-over conversation as dealt with.")
@@ -145,11 +144,12 @@ class ReceptionistController {
 			@Schema(description = "The assistant asked for a yes or no") boolean awaitingConfirmation,
 			SessionStatus status,
 			@Schema(description = "Appointment booked, moved or cancelled by this message") UUID changedAppointmentId,
-			@Schema(description = "Approved document the answer comes from; null if it needs none") MessageSource source) {
+			@Schema(description = "Approved document the answer comes from; null if it needs none") MessageSource source,
+			@Schema(description = "Of the whole conversation; only rises. HIGH: staff take over") Urgency urgency) {
 
 		static ChatResponse from(ChatTurn turn) {
 			return new ChatResponse(turn.reply(), turn.intent(), turn.awaitingConfirmation(), turn.status(),
-					turn.changedAppointmentId(), turn.source());
+					turn.changedAppointmentId(), turn.source(), turn.urgency());
 		}
 
 		@Override
@@ -163,12 +163,18 @@ class ReceptionistController {
 			@Schema(description = "Verified number of a patient on the website, null for staff conversations") @PersonalData String callerPhone,
 			Language language, SessionStatus status, String lastIntent,
 			String handoffReason, int messageCount, UUID startedBy, Instant startedAt, Instant lastActivityAt,
-			Instant endedAt) {
+			Instant endedAt, @Schema(description = "Only rises. HIGH: staff take over") Urgency urgency,
+			@Schema(description = "English names of the warning signs, never the caller's words") List<String> urgencySigns,
+			Instant urgencyRaisedAt,
+			@Schema(description = "The member of staff who answers instead of the assistant") UUID takenOverBy,
+			Instant takenOverAt) {
 
 		static SessionResponse from(ReceptionistSession session) {
 			return new SessionResponse(session.getId(), session.getChannel(), session.getVerifiedPhone(), session.getLanguage(), session.getStatus(),
 					session.getLastIntent(), session.getHandoffReason(), session.getMessageCount(),
-					session.getStartedBy(), session.getStartedAt(), session.getLastActivityAt(), session.getEndedAt());
+					session.getStartedBy(), session.getStartedAt(), session.getLastActivityAt(), session.getEndedAt(),
+					session.getUrgency(), session.urgencySignList(), session.getUrgencyRaisedAt(),
+					session.getTakenOverBy(), session.getTakenOverAt());
 		}
 
 		@Override
@@ -179,7 +185,22 @@ class ReceptionistController {
 	}
 
 	record SessionDetailsResponse(SessionResponse session, List<MessageResponse> messages,
-			@Schema(description = "Null if the caller hasn't agreed to the AI") ConsentResponse consent) {
+			@Schema(description = "Null if the caller hasn't agreed to the AI") ConsentResponse consent,
+			@Schema(description = "For staff, written when urgency rose: the signs, the language and the caller's "
+					+ "last messages") @PersonalData String urgencySummary) {
+
+		static SessionDetailsResponse of(ReceptionistSession session, ReceptionistChat chat) {
+			UUID id = session.getId();
+			return new SessionDetailsResponse(SessionResponse.from(session),
+					chat.transcript(id).stream().map(MessageResponse::from).toList(),
+					chat.consent(id).map(ConsentResponse::from).orElse(null), session.getUrgencySummary());
+		}
+
+		@Override
+		public String toString() {
+			return "SessionDetailsResponse[***]";
+		}
+
 	}
 
 	record ConsentResponse(Instant agreedAt, String noticeVersion,

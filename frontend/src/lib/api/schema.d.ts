@@ -1674,6 +1674,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptionist/urgent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List open urgent conversations
+         * @description HIGH first, then the longest waiting. At most 50.
+         */
+        get: operations["listUrgent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/urgent/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an urgent conversation with its summary and transcript */
+        get: operations["getUrgent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/urgent/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the conversation as dealt with
+         * @description Ends it.
+         */
+        post: operations["endUrgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/urgent/{id}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the conversation over from the assistant
+         * @description The assistant stops answering. 409 if somebody else took it over or it has ended.
+         */
+        post: operations["takeOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff": {
         parameters: {
             query?: never;
@@ -1970,6 +2047,11 @@ export interface components {
             source: components["schemas"]["MessageSource"];
             /** @enum {string} */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
+            /**
+             * @description Of the whole conversation; only rises. HIGH: staff take over
+             * @enum {string}
+             */
+            urgency: "NONE" | "MEDIUM" | "HIGH";
         };
         ConfirmCodeRequest: {
             code: string;
@@ -2223,7 +2305,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST";
+            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST" | "NURSE";
             /** @enum {string} */
             status: "PENDING" | "EXPIRED" | "ACCEPTED" | "REVOKED";
         };
@@ -2236,10 +2318,10 @@ export interface components {
             /** Format: email */
             email: string;
             /**
-             * @description DOCTOR or RECEPTIONIST
+             * @description DOCTOR, RECEPTIONIST or NURSE
              * @enum {string}
              */
-            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST";
+            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST" | "NURSE";
         };
         LoginRequest: {
             /** Format: email */
@@ -2572,6 +2654,8 @@ export interface components {
             consent: components["schemas"]["ConsentResponse"];
             messages: components["schemas"]["MessageResponse"][];
             session: components["schemas"]["SessionResponse"];
+            /** @description For staff, written when urgency rose: the signs, the language and the caller's last messages */
+            urgencySummary: string;
         };
         SessionResponse: {
             /** @description Verified number of a patient on the website, null for staff conversations */
@@ -2596,6 +2680,22 @@ export interface components {
             startedBy: string;
             /** @enum {string} */
             status: "ACTIVE" | "HANDOFF" | "ENDED";
+            /** Format: date-time */
+            takenOverAt: string;
+            /**
+             * Format: uuid
+             * @description The member of staff who answers instead of the assistant
+             */
+            takenOverBy: string;
+            /**
+             * @description Only rises. HIGH: staff take over
+             * @enum {string}
+             */
+            urgency: "NONE" | "MEDIUM" | "HIGH";
+            /** Format: date-time */
+            urgencyRaisedAt: string;
+            /** @description English names of the warning signs, never the caller's words */
+            urgencySigns: string[];
         };
         SettingsDto: {
             enabled: boolean;
@@ -2635,7 +2735,7 @@ export interface components {
             /** @description Logs in with a second step */
             mfaEnabled: boolean;
             /** @enum {string} */
-            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST";
+            role: "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "DOCTOR" | "RECEPTIONIST" | "NURSE";
             /** @enum {string} */
             status: "ACTIVE" | "DISABLED";
         };
@@ -5137,6 +5237,92 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SettingsDto"];
+                };
+            };
+        };
+    };
+    listUrgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionResponse"][];
+                };
+            };
+        };
+    };
+    getUrgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionDetailsResponse"];
+                };
+            };
+        };
+    };
+    endUrgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    takeOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionResponse"];
                 };
             };
         };

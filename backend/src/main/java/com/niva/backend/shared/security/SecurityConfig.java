@@ -2,6 +2,7 @@ package com.niva.backend.shared.security;
 
 import java.util.List;
 
+import jakarta.servlet.DispatcherType;
 import com.niva.backend.shared.tenancy.TenantContextFilter;
 import com.niva.backend.shared.web.CorrelationIdFilter;
 import com.niva.backend.shared.web.ProblemResponses;
@@ -114,7 +115,10 @@ class SecurityConfig {
 			.logout(logout -> logout.disable())
 			.requestCache(cache -> cache.disable())
 			.authorizeHttpRequests(auth -> {
-				auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
+				// Ends a stream of server-sent events whose request was already authorized.
+				auth.dispatcherTypeMatchers(DispatcherType.ASYNC)
+					.permitAll()
+					.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
 					.permitAll()
 					.requestMatchers("/api/v1/public/**") // for visitors of a hospital's website
 					.permitAll()

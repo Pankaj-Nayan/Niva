@@ -2,6 +2,7 @@ package com.niva.backend.receptionist.application;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 import com.niva.backend.receptionist.domain.MessageSource;
@@ -84,12 +85,17 @@ class AiReceptionistClient {
 
 	}
 
+	/**
+	 * @param urgency of the whole conversation, NONE, MEDIUM or HIGH
+	 * @param urgencySummary for staff, only in the turn urgency rose; has the caller's words
+	 */
 	record AiReply(String reply, String intent, boolean awaitingConfirmation, boolean handoff, String handoffReason,
-			AiAction action, MessageSource source) {
+			AiAction action, MessageSource source, String urgency, List<String> urgencySigns,
+			@PersonalData String urgencySummary) {
 
 		@Override
 		public String toString() {
-			return "AiReply[intent=" + this.intent + "]";
+			return "AiReply[handoff=" + this.handoff + "]";
 		}
 
 	}

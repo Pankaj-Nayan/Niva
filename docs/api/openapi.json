@@ -488,9 +488,14 @@
           "status" : {
             "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
             "type" : "string"
+          },
+          "urgency" : {
+            "description" : "Of the whole conversation; only rises. HIGH: staff take over",
+            "enum" : [ "NONE", "MEDIUM", "HIGH" ],
+            "type" : "string"
           }
         },
-        "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "source", "status" ],
+        "required" : [ "awaitingConfirmation", "changedAppointmentId", "intent", "reply", "source", "status", "urgency" ],
         "type" : "object"
       },
       "ConfirmCodeRequest" : {
@@ -1087,7 +1092,7 @@
             "type" : "string"
           },
           "role" : {
-            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE" ],
             "type" : "string"
           },
           "status" : {
@@ -1112,8 +1117,8 @@
             "type" : "string"
           },
           "role" : {
-            "description" : "DOCTOR or RECEPTIONIST",
-            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "description" : "DOCTOR, RECEPTIONIST or NURSE",
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE" ],
             "type" : "string"
           }
         },
@@ -1920,9 +1925,13 @@
           },
           "session" : {
             "$ref" : "#/components/schemas/SessionResponse"
+          },
+          "urgencySummary" : {
+            "description" : "For staff, written when urgency rose: the signs, the language and the caller's last messages",
+            "type" : "string"
           }
         },
-        "required" : [ "consent", "messages", "session" ],
+        "required" : [ "consent", "messages", "session", "urgencySummary" ],
         "type" : "object"
       },
       "SessionResponse" : {
@@ -1972,9 +1981,34 @@
           "status" : {
             "enum" : [ "ACTIVE", "HANDOFF", "ENDED" ],
             "type" : "string"
+          },
+          "takenOverAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "takenOverBy" : {
+            "description" : "The member of staff who answers instead of the assistant",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "urgency" : {
+            "description" : "Only rises. HIGH: staff take over",
+            "enum" : [ "NONE", "MEDIUM", "HIGH" ],
+            "type" : "string"
+          },
+          "urgencyRaisedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "urgencySigns" : {
+            "description" : "English names of the warning signs, never the caller's words",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "callerPhone", "channel", "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status" ],
+        "required" : [ "callerPhone", "channel", "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status", "takenOverAt", "takenOverBy", "urgency", "urgencyRaisedAt", "urgencySigns" ],
         "type" : "object"
       },
       "SettingsDto" : {
@@ -2048,7 +2082,7 @@
             "type" : "boolean"
           },
           "role" : {
-            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST" ],
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE" ],
             "type" : "string"
           },
           "status" : {
@@ -5505,6 +5539,115 @@
           }
         },
         "summary" : "Change the settings",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/urgent" : {
+      "get" : {
+        "description" : "HIGH first, then the longest waiting. At most 50.",
+        "operationId" : "listUrgent",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SessionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List open urgent conversations",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/urgent/{id}" : {
+      "get" : {
+        "operationId" : "getUrgent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get an urgent conversation with its summary and transcript",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/urgent/{id}/end" : {
+      "post" : {
+        "description" : "Ends it.",
+        "operationId" : "endUrgent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark the conversation as dealt with",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/urgent/{id}/take-over" : {
+      "post" : {
+        "description" : "The assistant stops answering. 409 if somebody else took it over or it has ended.",
+        "operationId" : "takeOver",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Take the conversation over from the assistant",
         "tags" : [ "AI receptionist" ]
       }
     },

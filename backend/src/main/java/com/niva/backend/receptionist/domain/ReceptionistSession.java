@@ -2,6 +2,7 @@ package com.niva.backend.receptionist.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -29,6 +30,10 @@ import org.hibernate.type.SqlTypes;
 public class ReceptionistSession {
 
 	private static final int MAX_REASON_LENGTH = 200;
+
+	private static final int MAX_SIGNS_LENGTH = 400;
+
+	private static final int MAX_SUMMARY_LENGTH = 1200;
 
 	@Id
 	private UUID id;
@@ -72,6 +77,31 @@ public class ReceptionistSession {
 	@Column(name = "handoff_reason", length = 1200)
 	private String handoffReason;
 
+	/** Only rises. */
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, length = 20)
+	private Urgency urgency;
+
+	@Column(name = "urgency_raised_at")
+	private Instant urgencyRaisedAt;
+
+	/** English names of the warning signs, never the caller's words, separated by "; ". */
+	@Column(name = "urgency_signs", length = 400)
+	private String urgencySigns;
+
+	/** For staff, written when urgency rose. Has the caller's words. */
+	@Convert(converter = EncryptedColumns.UrgencySummary.class)
+	@Column(name = "urgency_summary")
+	private String urgencySummary;
+
+	/** The member of staff who took the conversation over from the assistant. */
+	@Column(name = "taken_over_by")
+	private UUID takenOverBy;
+
+	@Column(name = "taken_over_at")
+	private Instant takenOverAt;
+
 	@Column(name = "message_count", nullable = false)
 	private int messageCount;
 
@@ -108,6 +138,7 @@ public class ReceptionistSession {
 		session.channel = channel;
 		session.language = language;
 		session.status = SessionStatus.ACTIVE;
+		session.urgency = Urgency.NONE;
 		session.startedAt = now;
 		session.lastActivityAt = now;
 		return session;
@@ -135,11 +166,56 @@ public class ReceptionistSession {
 		}
 	}
 
+	/**
+	 * Never lowers it. The signs and the summary are kept from the time it rose.
+	 * @return whether it rose
+	 */
+	public boolean raiseUrgency(Urgency raised, List<String> signs, String summary, Instant now) {
+		if (!raised.isAbove(this.urgency)) {
+			return false;
+		}
+		this.urgency = raised;
+		this.urgencyRaisedAt = now;
+		String joined = String.join("; ", (signs != null) ? signs : List.of());
+		this.urgencySigns = joined.isEmpty() ? null : shorten(joined, MAX_SIGNS_LENGTH);
+		this.urgencySummary = (summary != null) ? shorten(summary, MAX_SUMMARY_LENGTH) : null;
+		return true;
+	}
+
+	public List<String> urgencySignList() {
+		return (this.urgencySigns != null) ? List.of(this.urgencySigns.split("; ")) : List.of();
+	}
+
+	/**
+	 * A member of staff answers from now on; the assistant no longer does.
+	 * @return false if they had already taken it over
+	 */
+	public boolean takeOver(UUID userId, Instant now) {
+		if (this.status == SessionStatus.ENDED) {
+			throw new IllegalStateException("ended");
+		}
+		if (userId.equals(this.takenOverBy)) {
+			return false;
+		}
+		if (this.takenOverBy != null) {
+			throw new IllegalStateException("taken over by somebody else");
+		}
+		handOff("Taken over by staff");
+		this.takenOverBy = userId;
+		this.takenOverAt = now;
+		return true;
+	}
+
 	/** Ends the conversation, and with it the caller's access. */
 	public void forgetCaller(Instant now) {
 		end(now);
 		this.verifiedPhone = null;
 		this.handoffReason = null;
+		this.urgencySummary = null;
+	}
+
+	private static String shorten(String text, int length) {
+		return (text.length() > length) ? text.substring(0, length) : text;
 	}
 
 	public void end(Instant now) {

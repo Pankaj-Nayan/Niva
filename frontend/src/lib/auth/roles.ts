@@ -15,7 +15,7 @@ export const PAGES: readonly Page[] = [
   { href: "/staff", label: "Staff", roles: ["HOSPITAL_ADMIN"] },
   { href: "/access-log", label: "Access log", roles: ["HOSPITAL_ADMIN"] },
   { href: "/settings", label: "Settings", roles: ["HOSPITAL_ADMIN"] },
-  { href: "/account", label: "My account", roles: ["PLATFORM_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR"] },
+  { href: "/account", label: "My account", roles: ["PLATFORM_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"] },
 ];
 
 export const ROLE_NAMES: Record<Role, string> = {
@@ -23,6 +23,7 @@ export const ROLE_NAMES: Record<Role, string> = {
   HOSPITAL_ADMIN: "Hospital admin",
   RECEPTIONIST: "Receptionist",
   DOCTOR: "Doctor",
+  NURSE: "Nurse",
 };
 
 export const pagesFor = (role: Role) => PAGES.filter((page) => page.roles.includes(role));
