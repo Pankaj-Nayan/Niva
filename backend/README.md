@@ -86,6 +86,7 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_FRONTEND_BASE_URL` | `http://localhost:3000` | Base of links in messages |
 | `NIVA_SMTP_HOST` / `NIVA_SMTP_PORT` / `NIVA_SMTP_USERNAME` / `NIVA_SMTP_PASSWORD` | `localhost` / `587` / — / — | Mail server for the `smtp` sender |
 | `NIVA_SMTP_AUTH` / `NIVA_SMTP_STARTTLS` | `true` / `true` | Disable only for a local test mail server |
+| `NIVA_CARE_HIGH_RESPONSE` / `NIVA_CARE_MEDIUM_RESPONSE` | `2m` / `15m` | An urgent case nobody has taken by then is escalated ([ADR-0023](../docs/adr/0023-care-queue.md)) |
 | `NIVA_FORWARD_HEADERS_STRATEGY` | `none` (prod) | `framework` only behind a trusted proxy that overwrites `X-Forwarded-For` |
 
 Generate a production key pair:

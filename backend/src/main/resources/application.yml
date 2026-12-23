@@ -91,6 +91,9 @@ niva:
       remember-for: ${NIVA_PATIENT_REMEMBER_FOR:30d} # after the last visit
       secure-cookie: true
       app-url: ${niva.notification.frontend-base-url}
+    care: # urgent cases nobody takes by then are escalated
+      high-response: ${NIVA_CARE_HIGH_RESPONSE:2m}
+      medium-response: ${NIVA_CARE_MEDIUM_RESPONSE:15m}
   audit:
     retention: ${NIVA_AUDIT_RETENTION:365d} # who viewed or changed patient data
   appointment:
