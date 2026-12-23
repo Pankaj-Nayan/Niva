@@ -28,5 +28,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0021](0021-ai-changes-rest-on-looked-up-facts.md) | The AI receptionist's changes rest on looked-up facts, and its replies are checked | Accepted |
 | [0022](0022-urgent-conversations-reach-staff-at-once.md) | Urgent conversations reach staff at once, and only staff end them | Accepted |
 | [0023](0023-care-queue.md) | Urgent conversations become cases that only staff move on and close | Accepted |
+| [0024](0024-family-members-under-one-number.md) | Family members are reached through one verified number, with consent | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

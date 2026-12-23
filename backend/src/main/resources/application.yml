@@ -100,6 +100,7 @@ niva:
     reminder-lead: ${NIVA_REMINDER_LEAD:24h}
   patient:
     default-country-code: ${NIVA_DEFAULT_COUNTRY_CODE:+91}
+    family-size: ${NIVA_FAMILY_SIZE:8} # family members one number may reach, against misuse
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
     sms-sender: ${NIVA_SMS_SENDER:none} # none | twilio | log (development only)
