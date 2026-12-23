@@ -16,6 +16,9 @@ public final class Access {
 
 	public static final String DOCTOR = "hasRole('DOCTOR')";
 
+	/** Those alerted when a conversation with the AI receptionist sounds urgent. */
+	public static final String URGENT_CARE = "hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'NURSE')";
+
 	private Access() {
 	}
 

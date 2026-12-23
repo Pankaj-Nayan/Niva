@@ -24,6 +24,7 @@ import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.ReceptionistSettingsRepository;
 import com.niva.backend.receptionist.domain.SessionChannel;
 import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.ratelimit.RateLimiter;
 import com.niva.backend.shared.tenancy.TenantContext;
@@ -32,6 +33,7 @@ import com.niva.backend.shared.web.InvalidRequestException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 import com.niva.backend.shared.web.TooManyRequestsException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -63,11 +65,14 @@ public class ReceptionistChat {
 
 	private final TransactionTemplate transactions;
 
+	private final ApplicationEventPublisher events;
+
 	private final Clock clock;
 
 	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
 			ConsentRepository consents, PatientDeviceRepository devices, ReceptionistSettingsRepository settings, HospitalDirectory hospitals,
-			AiReceptionistClient ai, RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions, Clock clock) {
+			AiReceptionistClient ai, RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions,
+			ApplicationEventPublisher events, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.consents = consents;
@@ -78,6 +83,7 @@ public class ReceptionistChat {
 		this.rateLimiter = rateLimiter;
 		this.properties = properties;
 		this.transactions = transactions;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -270,9 +276,41 @@ public class ReceptionistChat {
 	public ReceptionistSession end(UUID sessionId) {
 		return this.transactions.execute(status -> {
 			ReceptionistSession session = get(sessionId);
+			boolean urgent = session.getUrgency() != Urgency.NONE && session.getStatus() != SessionStatus.ENDED;
 			session.end(this.clock.instant());
+			if (urgent) {
+				changed(session);
+			}
 			return session;
 		});
+	}
+
+	/** Open conversations that sound urgent, the most urgent first. */
+	@Transactional(readOnly = true)
+	public List<ReceptionistSession> urgent(int limit) {
+		return this.sessions.findOpenUrgent(Pageable.ofSize(limit));
+	}
+
+	/** The assistant stops; the member of staff answers the caller. 409 if somebody else was quicker. */
+	@Transactional
+	public ReceptionistSession takeOver(UUID sessionId, UUID userId) {
+		ReceptionistSession session = get(sessionId);
+		if (session.getStatus() == SessionStatus.ENDED) {
+			throw new ConflictException("This conversation has ended");
+		}
+		if (session.getTakenOverBy() != null && !session.getTakenOverBy().equals(userId)) {
+			throw new ConflictException("Somebody else has already taken over this conversation");
+		}
+		if (session.takeOver(userId, this.clock.instant())) {
+			changed(session);
+		}
+		return session;
+	}
+
+	/** Staff are told after the commit, see {@link UrgentAlerts}. Carries no personal data. */
+	private void changed(ReceptionistSession session) {
+		this.events.publishEvent(new UrgentConversationChanged(session.getHospitalId(), session.getId(),
+				session.getUrgency(), session.getStatus()));
 	}
 
 	@Transactional(readOnly = true)
@@ -302,6 +340,9 @@ public class ReceptionistChat {
 		if (reply.handoff()) {
 			session.handOff((reply.handoffReason() != null) ? reply.handoffReason() : "Not specified");
 		}
+		if (session.raiseUrgency(Urgency.parse(reply.urgency()), reply.urgencySigns(), reply.urgencySummary(), now)) {
+			changed(session);
+		}
 		ReceptionistMessage question = ReceptionistMessage.of(session, MessageAuthor.CALLER, text, null,
 				received);
 		ReceptionistMessage answer = ReceptionistMessage.of(session, MessageAuthor.ASSISTANT, reply.reply(),
@@ -310,7 +351,7 @@ public class ReceptionistChat {
 			this.messages.saveAll(List.of(question, answer));
 		}
 		return new ChatTurn(reply.reply(), reply.intent(), reply.awaitingConfirmation(), session.getStatus(),
-				(reply.action() != null) ? reply.action().appointmentId() : null, reply.source());
+				(reply.action() != null) ? reply.action().appointmentId() : null, reply.source(), session.getUrgency());
 	}
 
 	private ReceptionistSettings requireEnabled() {
@@ -336,7 +377,7 @@ public class ReceptionistChat {
 	 * @param source where a fact about the hospital comes from, or null
 	 */
 	public record ChatTurn(String reply, String intent, boolean awaitingConfirmation, SessionStatus status,
-			UUID changedAppointmentId, MessageSource source) {
+			UUID changedAppointmentId, MessageSource source, Urgency urgency) {
 
 		@Override
 		public String toString() {

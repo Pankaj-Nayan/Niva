@@ -143,11 +143,13 @@ def main():
     check("backend rejects other origins", status == 403)
     check("actuator exposes no environment", http("GET", f"{API}/actuator/env")[0] in (401, 404))
 
-    platform, admin, reception, doctor = map(login, ("platform", "admin", "reception", "doctor"))
+    platform, admin, reception, doctor, nurse = map(login, ("platform", "admin", "reception", "doctor", "nurse"))
     check("all demo accounts can log in", True)
     api("GET", "/staff", token=reception, expect=403)
     api("GET", "/patients/" + str(uuid.uuid4()), token=platform, expect=403)
-    check("roles are enforced", len(api("GET", "/staff", token=admin)) == 3)
+    api("GET", "/patients/" + str(uuid.uuid4()), token=nurse, expect=403)
+    api("GET", "/receptionist/urgent", token=nurse)
+    check("roles are enforced", len(api("GET", "/staff", token=admin)) == 4)
 
     # By API: book, book again with the same key, take a used slot, move, cancel
     me = api("GET", "/doctors/me", token=doctor)

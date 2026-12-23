@@ -235,7 +235,7 @@ public class InviteService implements InviteTokens {
 
 		PLATFORM(List.of(Role.HOSPITAL_ADMIN)),
 
-		HOSPITAL(List.of(Role.DOCTOR, Role.RECEPTIONIST));
+		HOSPITAL(List.of(Role.DOCTOR, Role.RECEPTIONIST, Role.NURSE));
 
 		private final List<Role> invitableRoles;
 

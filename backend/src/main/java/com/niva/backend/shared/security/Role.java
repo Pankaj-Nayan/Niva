@@ -18,7 +18,10 @@ public enum Role {
 	DOCTOR,
 
 	/** Front-desk staff of one hospital: patients and appointments. */
-	RECEPTIONIST;
+	RECEPTIONIST,
+
+	/** Nurse of one hospital: takes over urgent conversations of the AI receptionist. */
+	NURSE;
 
 	public boolean isTenantScoped() {
 		return this != PLATFORM_ADMIN;

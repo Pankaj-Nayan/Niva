@@ -13,6 +13,7 @@ import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
 import com.niva.backend.receptionist.domain.SessionStatus;
+import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.ServiceTokens;
@@ -195,7 +196,7 @@ class PatientChatController {
 
 		static PatientChatResponse from(ChatTurn turn) {
 			return new PatientChatResponse(turn.reply(), turn.awaitingConfirmation(), turn.status(),
-					"EMERGENCY".equals(turn.intent()), turn.source());
+					"EMERGENCY".equals(turn.intent()) || turn.urgency() == Urgency.HIGH, turn.source());
 		}
 
 		@Override

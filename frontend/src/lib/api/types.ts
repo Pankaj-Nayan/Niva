@@ -5,7 +5,7 @@ type Schemas = components["schemas"];
 /** The specification doesn't say which response properties can be null, so it is noted here. */
 type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
-export type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR";
+export type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTOR" | "NURSE";
 
 export type User = Omit<Nullable<Schemas["UserResponse"], "hospitalId">, "role"> & { role: Role };
 export type Hospital = Schemas["HospitalResponse"];

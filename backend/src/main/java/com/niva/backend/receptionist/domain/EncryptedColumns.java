@@ -17,6 +17,14 @@ final class EncryptedColumns {
 
 	}
 
+	static class UrgencySummary extends EncryptedText {
+
+		UrgencySummary(Encryption encryption) {
+			super(encryption, "receptionist_sessions.urgency_summary");
+		}
+
+	}
+
 	static class Content extends EncryptedText {
 
 		Content(Encryption encryption) {

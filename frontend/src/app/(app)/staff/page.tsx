@@ -98,7 +98,7 @@ export default function StaffPage() {
 }
 
 function InviteDialog({ onClose }: { onClose: () => void }) {
-  const [role, setRole] = useState<"DOCTOR" | "RECEPTIONIST">("RECEPTIONIST");
+  const [role, setRole] = useState<"DOCTOR" | "RECEPTIONIST" | "NURSE">("RECEPTIONIST");
   const departments = useDepartments();
   const client = useQueryClient();
   const invite = useMutation({
@@ -116,6 +116,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
         <SelectField label="Role" name="role" value={role} onChange={(e) => setRole(e.target.value as typeof role)} error={invite.error}>
           <option value="RECEPTIONIST">Receptionist</option>
           <option value="DOCTOR">Doctor</option>
+          <option value="NURSE">Nurse</option>
         </SelectField>
         {role === "DOCTOR" && (
           <SelectField label="Department" name="departmentId" error={invite.error} hint="Creates the doctor's profile there. Without one, add the profile under Doctors.">
