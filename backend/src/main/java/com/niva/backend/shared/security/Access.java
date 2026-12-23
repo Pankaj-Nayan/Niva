@@ -19,6 +19,9 @@ public final class Access {
 	/** Those alerted when a conversation with the AI receptionist sounds urgent. */
 	public static final String URGENT_CARE = "hasAnyRole('HOSPITAL_ADMIN', 'RECEPTIONIST', 'NURSE')";
 
+	/** Clinical staff, who enter what a patient was told to take. */
+	public static final String MEDICINE = "hasAnyRole('DOCTOR', 'NURSE')";
+
 	private Access() {
 	}
 

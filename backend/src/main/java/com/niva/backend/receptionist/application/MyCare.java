@@ -28,6 +28,9 @@ import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.doctor.Slot;
 import com.niva.backend.hospital.HospitalDirectory;
+import com.niva.backend.medicine.MedicineReminders;
+import com.niva.backend.medicine.MedicineReminders.Reminder;
+import com.niva.backend.medicine.MedicineReminders.Today;
 import com.niva.backend.notification.SentMessages;
 import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.patient.PatientDirectory;
@@ -80,13 +83,16 @@ public class MyCare {
 
 	private final RateLimiter rateLimiter;
 
+	private final MedicineReminders medicines;
+
 	private final PatientChat limits;
 
 	private final Clock clock;
 
 	MyCare(ReceptionistChat chat, PatientDirectory patients, Appointments appointments, PatientBookings bookings,
 			DayQueue queue, DoctorDirectory doctors, DoctorAvailability availability, DepartmentDirectory departments,
-			HospitalDirectory hospitals, SentMessages sentMessages, RateLimiter rateLimiter, ReceptionistProperties properties, Clock clock) {
+			HospitalDirectory hospitals, SentMessages sentMessages, RateLimiter rateLimiter, MedicineReminders medicines,
+			ReceptionistProperties properties, Clock clock) {
 		this.chat = chat;
 		this.patients = patients;
 		this.appointments = appointments;
@@ -98,6 +104,7 @@ public class MyCare {
 		this.hospitals = hospitals;
 		this.sentMessages = sentMessages;
 		this.rateLimiter = rateLimiter;
+		this.medicines = medicines;
 		this.limits = properties.patientChat();
 		this.clock = clock;
 	}
@@ -217,6 +224,28 @@ public class MyCare {
 		return member;
 	}
 
+	/** Today's medicine reminders of the family the number reaches, as staff entered them. */
+	public MyMedicines medicines(UUID sessionId) {
+		ReceptionistSession session = access(sessionId);
+		Family family = this.patients.familyByPhone(session.getVerifiedPhone()).orElse(null);
+		if (family == null) {
+			return new MyMedicines(this.hospitals.current().timeZone(), List.of(), Map.of());
+		}
+		Today today = this.medicines.today(family.ids());
+		Map<UUID, String> names = new HashMap<>();
+		family.members().forEach(member -> names.put(member.id(), member.fullName()));
+		return new MyMedicines(today.zone(), today.reminders(), names);
+	}
+
+	/** Marks a dose of a reminder of the family as taken. */
+	public void medicineTaken(UUID sessionId, UUID reminderId, Instant dueAt) {
+		ReceptionistSession session = access(sessionId);
+		List<UUID> family = this.patients.familyByPhone(session.getVerifiedPhone())
+			.map(Family::ids)
+			.orElse(List.of());
+		this.medicines.taken(reminderId, family, dueAt);
+	}
+
 	public void reschedule(UUID sessionId, UUID appointmentId, Instant startAt) {
 		requireOwnFuture(change(sessionId), appointmentId);
 		this.appointments.reschedule(appointmentId, startAt);
@@ -322,6 +351,16 @@ public class MyCare {
 	}
 
 	public record DoctorChoice(UUID id, String name, String specialization, String department) {
+	}
+
+	/** @param names of the patients the reminders are for */
+	public record MyMedicines(ZoneId zone, List<Reminder> reminders, Map<UUID, String> names) {
+
+		@Override
+		public String toString() {
+			return "MyMedicines[" + this.reminders.size() + "]";
+		}
+
 	}
 
 }

@@ -37,6 +37,10 @@ include::module-patient.adoc[]
 plantuml::module-doctor.puml[,,format=svg]
 include::module-doctor.adoc[]
 
+== Medicine Reminders
+plantuml::module-medicine.puml[,,format=svg]
+include::module-medicine.adoc[]
+
 == Appointment Management
 plantuml::module-appointment.puml[,,format=svg]
 include::module-appointment.adoc[]
