@@ -20,7 +20,7 @@ from app.language import (
 )
 from app.llm.base import LlmProvider, Message, Refused
 from app.prompts import system_prompt
-from app.safety import Unsafe, unsafe
+from app.safety import Unsafe, asks_about_medicine, unsafe
 from app.session import Pending, PendingBooking, PendingCancel, PendingReschedule, Session
 from app.tools import (
     CallbackRequest,
@@ -127,6 +127,9 @@ class Conversation:
             return self._hand_off(text, "The caller asked for a person", Intent.HUMAN)
         if session.turns > self._max_turns:
             return self._hand_off(text, "The conversation got too long", session.intent)
+        if session.pending is None and asks_about_medicine(text):
+            # Answered by this service, not by the model: doses come only from the doctor.
+            return self._say(text, say("medicine_question", session.language))
 
         note = None
         if session.pending is not None:

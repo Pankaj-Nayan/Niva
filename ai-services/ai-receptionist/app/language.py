@@ -295,6 +295,17 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.KANNADA: "ನಾನು ವೈದ್ಯಕೀಯ ಸಲಹೆ ನೀಡಲು, ಕಾಯಿಲೆಯನ್ನು ಹೇಳಲು ಅಥವಾ ಔಷಧಿ ಸೂಚಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ವೈದ್ಯರು ಇದರಲ್ಲಿ ಸಹಾಯ "
         "ಮಾಡುತ್ತಾರೆ: ನಿಮಗೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲೇ? ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ.",
     },
+    "medicine_question": {
+        Language.ENGLISH: "I can't advise on medicines or doses. Please follow what your doctor told you: "
+        "reminders the hospital entered for you are under My Care. For a question about them, ask your "
+        "doctor or the hospital. In an emergency, call 112.",
+        Language.HINDI: "मैं दवा या खुराक के बारे में सलाह नहीं दे सकती। कृपया वही करें जो आपके डॉक्टर ने बताया है: "
+        "अस्पताल ने आपके लिए जो रिमाइंडर दर्ज किए हैं, वे मेरी देखभाल में हैं। उनके बारे में सवाल हो तो अपने डॉक्टर "
+        "या अस्पताल से पूछें। आपातकाल में 112 पर कॉल करें।",
+        Language.KANNADA: "ನಾನು ಔಷಧಿ ಅಥವಾ ಡೋಸ್ ಬಗ್ಗೆ ಸಲಹೆ ನೀಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ವೈದ್ಯರು ಹೇಳಿದಂತೆ ಮಾಡಿ: "
+        "ಆಸ್ಪತ್ರೆ ನಿಮಗಾಗಿ ನಮೂದಿಸಿದ ಜ್ಞಾಪನೆಗಳು ನನ್ನ ಆರೈಕೆಯಲ್ಲಿ ಇವೆ. ಅವುಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಇದ್ದರೆ ನಿಮ್ಮ ವೈದ್ಯರನ್ನು "
+        "ಅಥವಾ ಆಸ್ಪತ್ರೆಯನ್ನು ಕೇಳಿ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ.",
+    },
     "nothing_changed": {
         Language.ENGLISH: "Nothing has been booked, moved or cancelled yet. Tell me what you would like, "
         "and I will ask you to confirm before I change anything.",
