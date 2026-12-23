@@ -28,6 +28,9 @@ class PatientDeviceData implements PatientDataSource {
 
 	@Override
 	public List<ExportedDevice> export(PatientInfo patient) {
+		if (patient.phone() == null) {
+			return List.of(); // a family member: the devices are their guardian's
+		}
 		return this.devices.findByPhoneOrderByLastUsedAtDesc(patient.phone())
 			.stream()
 			.map(device -> new ExportedDevice(device.getName(), device.getCreatedAt(), device.getLastUsedAt()))
@@ -36,6 +39,9 @@ class PatientDeviceData implements PatientDataSource {
 
 	@Override
 	public void erase(PatientInfo patient) {
+		if (patient.phone() == null) {
+			return;
+		}
 		this.devices.deleteOf(patient.phone());
 	}
 

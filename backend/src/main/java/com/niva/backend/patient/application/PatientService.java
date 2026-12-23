@@ -2,18 +2,22 @@ package com.niva.backend.patient.application;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.niva.backend.audit.AccessAction;
 import com.niva.backend.audit.AccessTrail;
 import com.niva.backend.audit.AccessedRecord;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.patient.domain.Gender;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.patient.domain.PatientRepository;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.web.ConflictException;
+import com.niva.backend.shared.web.InvalidRequestException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,12 +39,16 @@ public class PatientService {
 
 	private final AccessTrail trail;
 
+	private final int familySize;
+
 	private final Clock clock;
 
-	PatientService(PatientRepository patients, PhoneNumbers phoneNumbers, AccessTrail trail, Clock clock) {
+	PatientService(PatientRepository patients, PhoneNumbers phoneNumbers, AccessTrail trail,
+			PatientProperties properties, Clock clock) {
 		this.patients = patients;
 		this.phoneNumbers = phoneNumbers;
 		this.trail = trail;
+		this.familySize = properties.familySize();
 		this.clock = clock;
 	}
 
@@ -76,9 +84,44 @@ public class PatientService {
 		return save(get(id), details, AccessAction.CHANGED);
 	}
 
+	/**
+	 * Registers a patient who is reached through the number of {@code guardianId}, with the consent of its holder.
+	 * @param consentBy staff who recorded the consent; null if the caller gave it after verifying the number
+	 */
+	@Transactional
+	public Patient addFamilyMember(UUID guardianId, PatientDetails details, Relationship relationship, UUID consentBy) {
+		Patient guardian = this.patients.findByIdForUpdate(guardianId) // counted once at a time
+			.filter(found -> !found.isAnonymized())
+			.orElseThrow(() -> new ResourceNotFoundException("Patient"));
+		if (guardian.isFamilyMember()) {
+			throw new InvalidRequestException("Add family members to the patient whose phone number reaches them");
+		}
+		if (this.patients.findByGuardianAndAnonymizedAtIsNullOrderByFullName(guardian).size() >= this.familySize) {
+			throw new ConflictException("No more than " + this.familySize + " family members can share a number");
+		}
+		Patient member = Patient.create(this.clock.instant());
+		member.joinFamily(guardian, relationship, consentBy, this.clock.instant());
+		return save(member, details.withoutPhone(), AccessAction.CREATED);
+	}
+
+	/** The holder of the number that reaches the patient, then the family members it reaches. */
+	@Transactional(readOnly = true)
+	public List<Patient> family(UUID id) {
+		Patient patient = get(id);
+		Patient holder = (patient.getGuardian() != null) ? patient.getGuardian() : patient;
+		List<Patient> family = new ArrayList<>();
+		family.add(holder);
+		family.addAll(this.patients.findByGuardianAndAnonymizedAtIsNullOrderByFullName(holder));
+		return family;
+	}
+
 	private Patient save(Patient patient, PatientDetails details, AccessAction action) {
-		String phone = this.phoneNumbers.normalize(details.phone());
-		boolean taken = this.patients.findByPhone(phone)
+		boolean noPhone = details.phone() == null || details.phone().isBlank();
+		if (noPhone && !patient.isFamilyMember()) {
+			throw new InvalidRequestException("The phone number is needed");
+		}
+		String phone = noPhone ? null : this.phoneNumbers.normalize(details.phone());
+		boolean taken = phone != null && this.patients.findByPhone(phone)
 			.filter(other -> !other.getId().equals(patient.getId()))
 			.isPresent();
 		if (taken) {
@@ -103,6 +146,11 @@ public class PatientService {
 	public record PatientDetails(@PersonalData String fullName, @PersonalData String phone, @PersonalData String email,
 			@PersonalData LocalDate dateOfBirth, @PersonalData Gender gender, @PersonalData String notes,
 			Language language) {
+
+		public PatientDetails withoutPhone() {
+			return new PatientDetails(this.fullName, null, this.email, this.dateOfBirth, this.gender, this.notes,
+					this.language);
+		}
 
 		@Override
 		public String toString() {

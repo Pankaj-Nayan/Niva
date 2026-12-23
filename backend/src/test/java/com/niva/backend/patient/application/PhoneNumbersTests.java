@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PhoneNumbersTests {
 
-	private final PhoneNumbers phoneNumbers = new PhoneNumbers(new PatientProperties("+91"));
+	private final PhoneNumbers phoneNumbers = new PhoneNumbers(new PatientProperties("+91", 8));
 
 	@ParameterizedTest
 	@ValueSource(strings = { "9876543210", "098765 43210", "+91-98765-43210", "0091 (98765) 43210" })

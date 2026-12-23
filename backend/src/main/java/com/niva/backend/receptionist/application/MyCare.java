@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -30,7 +31,9 @@ import com.niva.backend.hospital.HospitalDirectory;
 import com.niva.backend.notification.SentMessages;
 import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.patient.PatientDirectory;
+import com.niva.backend.patient.PatientDirectory.Family;
 import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.shared.ratelimit.RateLimiter;
@@ -102,27 +105,37 @@ public class MyCare {
 	public Overview overview(UUID sessionId) {
 		ReceptionistSession session = access(sessionId);
 		ZoneId zone = this.hospitals.current().timeZone();
-		PatientInfo patient = this.patients.findByPhone(session.getVerifiedPhone()).orElse(null);
-		if (patient == null) {
-			return new Overview(null, zone, List.of(), List.of());
+		Family family = this.patients.familyByPhone(session.getVerifiedPhone()).orElse(null);
+		if (family == null) {
+			return new Overview(null, zone, List.of(), List.of(), List.of());
 		}
-		List<AppointmentInfo> current = this.appointments.currentOf(patient.id());
-		List<AppointmentInfo> past = this.appointments.pastOf(patient.id(), MAX_PAST);
+		List<AppointmentInfo> current = family.ids()
+			.stream()
+			.flatMap(id -> this.appointments.currentOf(id).stream())
+			.sorted(Comparator.comparing(AppointmentInfo::startAt))
+			.toList();
+		List<AppointmentInfo> past = family.ids()
+			.stream()
+			.flatMap(id -> this.appointments.pastOf(id, MAX_PAST).stream())
+			.sorted(Comparator.comparing(AppointmentInfo::startAt).reversed())
+			.limit(MAX_PAST)
+			.toList();
 		Map<UUID, QueueTicket> tickets = ticketsOf(current, past, zone);
 		Map<UUID, DoctorInfo> doctorsById = this.doctors
 			.findAll(Stream.concat(current.stream(), past.stream()).map(AppointmentInfo::doctorId).distinct().toList());
-		return new Overview(patient.fullName(), zone, view(current, doctorsById, tickets),
-				view(past, doctorsById, tickets));
+		return new Overview(family.holder().fullName(), zone, view(current, doctorsById, tickets, family),
+				view(past, doctorsById, tickets, family), family.members().subList(1, family.members().size()));
 	}
 
 	/** Messages from the hospital by appointment, the latest message first. */
 	public Correspondence messages(UUID sessionId) {
 		ReceptionistSession session = access(sessionId);
 		ZoneId zone = this.hospitals.current().timeZone();
-		List<AppointmentInfo> mine = this.patients.findByPhone(session.getVerifiedPhone())
-			.map(patient -> Stream
-				.concat(this.appointments.currentOf(patient.id()).stream(),
-						this.appointments.pastOf(patient.id(), MAX_PAST).stream())
+		List<AppointmentInfo> mine = this.patients.familyByPhone(session.getVerifiedPhone())
+			.map(family -> family.ids()
+				.stream()
+				.flatMap(id -> Stream.concat(this.appointments.currentOf(id).stream(),
+						this.appointments.pastOf(id, MAX_PAST).stream()))
 				.toList())
 			.orElse(List.of());
 		if (mine.isEmpty()) {
@@ -159,12 +172,21 @@ public class MyCare {
 		return this.availability.freeSlots(doctorId, from, to);
 	}
 
-	/** @param fullName needed for the first appointment; ignored for a number that is registered already */
-	public UUID book(UUID sessionId, UUID doctorId, Instant startAt, String fullName, String reason,
+	/**
+	 * @param patientId one of the family the number reaches; null for the holder of the number
+	 * @param fullName needed for the first appointment; ignored for a number that is registered already
+	 */
+	public UUID book(UUID sessionId, UUID patientId, UUID doctorId, Instant startAt, String fullName, String reason,
 			String idempotencyKey) {
 		ReceptionistSession session = change(sessionId);
 		String phone = session.getVerifiedPhone();
-		PatientInfo patient = this.patients.findByPhone(phone).orElse(null);
+		Family family = this.patients.familyByPhone(phone).orElse(null);
+		PatientInfo patient = (family != null) ? family.holder() : null;
+		if (patientId != null) {
+			patient = Optional.ofNullable(family)
+				.flatMap(found -> found.member(patientId))
+				.orElseThrow(() -> new ResourceNotFoundException("Patient"));
+		}
 		if (patient == null) {
 			if (fullName == null || fullName.isBlank()) {
 				throw new InvalidRequestException("The patient's full name is needed for the first appointment");
@@ -179,6 +201,20 @@ public class MyCare {
 			.id();
 		log.info("Patient session {} booked appointment {}", sessionId, id);
 		return id;
+	}
+
+	/**
+	 * Registers a family member reached through the verified number. The caller agrees to it by verifying the number
+	 * and asking; the consent is recorded with the member.
+	 */
+	public PatientInfo addFamilyMember(UUID sessionId, String fullName, Relationship relationship, LocalDate dateOfBirth) {
+		ReceptionistSession session = change(sessionId);
+		PatientInfo holder = this.patients.findByPhone(session.getVerifiedPhone())
+			.orElseThrow(() -> new InvalidRequestException("Book your own first appointment, then add your family"));
+		PatientInfo member = this.patients.addFamilyMember(holder.id(), fullName, relationship, dateOfBirth,
+				session.getLanguage(), null);
+		log.info("Patient session {} added family member {}", sessionId, member.id());
+		return member;
 	}
 
 	public void reschedule(UUID sessionId, UUID appointmentId, Instant startAt) {
@@ -212,11 +248,10 @@ public class MyCare {
 	}
 
 	private void requireOwnFuture(ReceptionistSession session, UUID appointmentId) {
-		UUID patientId = this.patients.findByPhone(session.getVerifiedPhone())
-			.map(PatientInfo::id)
+		Family family = this.patients.familyByPhone(session.getVerifiedPhone())
 			.orElseThrow(() -> new ResourceNotFoundException("Appointment"));
 		AppointmentInfo appointment = this.appointments.get(appointmentId);
-		if (!appointment.patientId().equals(patientId)) {
+		if (family.member(appointment.patientId()).isEmpty()) {
 			throw new ResourceNotFoundException("Appointment");
 		}
 		if (!appointment.startAt().isAfter(this.clock.instant())) {
@@ -240,15 +275,20 @@ public class MyCare {
 	}
 
 	private static List<MyAppointment> view(List<AppointmentInfo> found, Map<UUID, DoctorInfo> doctors,
-			Map<UUID, QueueTicket> tickets) {
+			Map<UUID, QueueTicket> tickets, Family family) {
 		return found.stream()
 			.map(appointment -> new MyAppointment(appointment, doctors.get(appointment.doctorId()).fullName(),
-					tickets.get(appointment.id())))
+					tickets.get(appointment.id()),
+					family.member(appointment.patientId()).map(PatientInfo::fullName).orElse(null)))
 			.toList();
 	}
 
-	/** @param patientName null if nobody is registered with the number yet */
-	public record Overview(String patientName, ZoneId zone, List<MyAppointment> upcoming, List<MyAppointment> past) {
+	/**
+	 * @param patientName null if nobody is registered with the number yet
+	 * @param family family members the number reaches, without the patient
+	 */
+	public record Overview(String patientName, ZoneId zone, List<MyAppointment> upcoming, List<MyAppointment> past,
+			List<PatientInfo> family) {
 
 		@Override
 		public String toString() {
@@ -258,7 +298,8 @@ public class MyCare {
 	}
 
 	/** @param ticket null unless the appointment is today */
-	public record MyAppointment(AppointmentInfo appointment, String doctorName, QueueTicket ticket) {
+	/** @param patientName whom it is for: the patient or a family member */
+	public record MyAppointment(AppointmentInfo appointment, String doctorName, QueueTicket ticket, String patientName) {
 
 		@Override
 		public String toString() {

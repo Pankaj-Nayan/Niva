@@ -10,21 +10,26 @@ import com.niva.backend.appointment.AppointmentStatus;
 import com.niva.backend.appointment.QueueStatus;
 import com.niva.backend.appointment.QueueTicket;
 import com.niva.backend.notification.NotificationChannel;
-import com.niva.backend.notification.SentMessages;
 import com.niva.backend.notification.SentMessages.SentMessage;
-import com.niva.backend.receptionist.application.MyCare;
+import com.niva.backend.notification.SentMessages;
+import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.application.MyCare.AppointmentMessages;
 import com.niva.backend.receptionist.application.MyCare.Correspondence;
 import com.niva.backend.receptionist.application.MyCare.DoctorChoice;
 import com.niva.backend.receptionist.application.MyCare.MyAppointment;
 import com.niva.backend.receptionist.application.MyCare.Overview;
+import com.niva.backend.receptionist.application.MyCare;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.ServiceTokens;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -85,15 +90,27 @@ class MyCareController {
 			.toList();
 	}
 
-	@Operation(summary = "Book an appointment for myself", description = "With an Idempotency-Key, repeating the "
-			+ "request returns the first booking. 409 if the time is taken or 5 appointments are booked already.")
+	@Operation(summary = "Book an appointment for myself or my family", description = "With an Idempotency-Key, "
+			+ "repeating the request returns the first booking. 409 if the time is taken or 5 appointments are booked "
+			+ "already.")
 	@PostMapping("/appointments")
 	BookedResponse book(@Valid @RequestBody BookMyAppointmentRequest request,
 			@RequestHeader(name = "Idempotency-Key", required = false) @Size(max = 40) @Pattern(
 					regexp = "[A-Za-z0-9._:-]+") String idempotencyKey,
 			@AuthenticationPrincipal Jwt jwt) {
-		return new BookedResponse(this.myCare.book(sessionId(jwt), request.doctorId(), request.startAt(),
+		return new BookedResponse(this.myCare.book(sessionId(jwt), request.patientId(), request.doctorId(), request.startAt(),
 				request.fullName(), request.reason(), idempotencyKey));
+	}
+
+	@Operation(summary = "Add a family member", description = "Somebody without a number of their own, such as a child "
+			+ "or a parent, whom the hospital then reaches through mine. Needs my consent and my own registration "
+			+ "(400 before my first appointment); 409 when the number reaches too many.")
+	@PostMapping("/family")
+	@ResponseStatus(HttpStatus.CREATED)
+	FamilyMemberResponse addMyFamilyMember(@Valid @RequestBody AddMyFamilyMemberRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return FamilyMemberResponse.from(this.myCare.addFamilyMember(sessionId(jwt), request.fullName(),
+				request.relationship(), request.dateOfBirth()));
 	}
 
 	@Operation(summary = "Move my appointment", description = "To another free time of the same doctor, before it starts.")
@@ -117,12 +134,14 @@ class MyCareController {
 
 	record MyCareResponse(@Schema(description = "Null if nobody is registered with the number yet: the first booking "
 			+ "then needs a name") @PersonalData String patientName, String timeZone,
-			List<MyAppointmentResponse> upcoming, List<MyAppointmentResponse> past) {
+			List<MyAppointmentResponse> upcoming, List<MyAppointmentResponse> past,
+			@Schema(description = "Family members the number reaches") List<FamilyMemberResponse> family) {
 
 		static MyCareResponse from(Overview overview) {
 			return new MyCareResponse(overview.patientName(), overview.zone().getId(),
 					overview.upcoming().stream().map(MyAppointmentResponse::from).toList(),
-					overview.past().stream().map(MyAppointmentResponse::from).toList());
+					overview.past().stream().map(MyAppointmentResponse::from).toList(),
+					overview.family().stream().map(FamilyMemberResponse::from).toList());
 		}
 
 		@Override
@@ -133,12 +152,20 @@ class MyCareController {
 	}
 
 	record MyAppointmentResponse(UUID id, UUID doctorId, String doctorName, Instant startAt, AppointmentStatus status,
-			@Schema(description = "Only on the day of the appointment") MyTokenResponse token) {
+			@Schema(description = "Only on the day of the appointment") MyTokenResponse token,
+			@Schema(description = "Whom it is for: me or a family member") UUID patientId,
+			@PersonalData String patientName) {
 
 		static MyAppointmentResponse from(MyAppointment mine) {
 			AppointmentInfo appointment = mine.appointment();
 			return new MyAppointmentResponse(appointment.id(), appointment.doctorId(), mine.doctorName(),
-					appointment.startAt(), appointment.status(), MyTokenResponse.from(mine.ticket()));
+					appointment.startAt(), appointment.status(), MyTokenResponse.from(mine.ticket()),
+					appointment.patientId(), mine.patientName());
+		}
+
+		@Override
+		public String toString() {
+			return "MyAppointmentResponse[" + this.id + "]";
 		}
 
 	}
@@ -184,7 +211,33 @@ class MyCareController {
 	record FreeTimeResponse(Instant startAt) {
 	}
 
-	record BookMyAppointmentRequest(@NotNull UUID doctorId, @NotNull Instant startAt,
+	record FamilyMemberResponse(UUID id, @PersonalData String fullName, Relationship relationship) {
+
+		static FamilyMemberResponse from(PatientInfo member) {
+			return new FamilyMemberResponse(member.id(), member.fullName(), member.relationship());
+		}
+
+		@Override
+		public String toString() {
+			return "FamilyMemberResponse[" + this.id + "]";
+		}
+
+	}
+
+	record AddMyFamilyMemberRequest(@PersonalData @NotBlank @Size(max = 100) String fullName,
+			@NotNull Relationship relationship, @PersonalData @PastOrPresent LocalDate dateOfBirth,
+			@Schema(description = "I agree that the hospital reaches them through my number") @NotNull @AssertTrue Boolean consent) {
+
+		@Override
+		public String toString() {
+			return "AddMyFamilyMemberRequest[" + this.relationship + "]";
+		}
+
+	}
+
+	record BookMyAppointmentRequest(
+			@Schema(description = "A family member; without it, the appointment is for me") UUID patientId,
+			@NotNull UUID doctorId, @NotNull Instant startAt,
 			@Schema(description = "Needed for the first appointment") @PersonalData @Size(
 					max = 100) String fullName,
 			@PersonalData @Size(max = 200) String reason) {

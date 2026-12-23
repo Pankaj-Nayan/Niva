@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import com.niva.backend.appointment.AppointmentInfo;
@@ -13,10 +14,14 @@ import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.doctor.Slot;
 import com.niva.backend.hospital.HospitalInfo;
 import com.niva.backend.knowledge.HospitalInformation.InformationText;
+import com.niva.backend.patient.PatientDirectory.Family;
 import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
+import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.domain.Callback;
 import com.niva.backend.shared.privacy.PersonalData;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -98,10 +103,37 @@ final class AiToolDtos {
 
 	}
 
-	record PatientTool(UUID id, @Schema(description = "false if the phone number was already registered") boolean created) {
+	record PatientTool(UUID id, @Schema(description = "false if the phone number was already registered") boolean created,
+			@Schema(description = "Family members the number reaches, without the patient") List<FamilyMemberTool> family) {
 
-		static PatientTool from(FindOrCreateResult result) {
-			return new PatientTool(result.patient().id(), result.created());
+		static PatientTool from(FindOrCreateResult result, Family family) {
+			return new PatientTool(result.patient().id(), result.created(),
+					(family != null) ? family.members().stream().skip(1).map(FamilyMemberTool::from).toList() : List.of());
+		}
+
+	}
+
+	record FamilyMemberTool(UUID id, @PersonalData String fullName, Relationship relationship) {
+
+		static FamilyMemberTool from(PatientInfo member) {
+			return new FamilyMemberTool(member.id(), member.fullName(), member.relationship());
+		}
+
+		@Override
+		public String toString() {
+			return "FamilyMemberTool[" + this.id + "]";
+		}
+
+	}
+
+	record AddFamilyMemberRequest(
+			@Schema(description = "The registered number that reaches the family member") @PersonalData @NotBlank @Size(max = 30) String phone,
+			@PersonalData @NotBlank @Size(max = 100) String fullName, @NotNull Relationship relationship,
+			@Schema(description = "The holder of the number agreed") @NotNull @AssertTrue Boolean consent) {
+
+		@Override
+		public String toString() {
+			return "AddFamilyMemberRequest[" + this.relationship + "]";
 		}
 
 	}
@@ -144,11 +176,11 @@ final class AiToolDtos {
 
 	}
 
-	record AppointmentTool(UUID id, UUID doctorId, String doctorName, Instant startAt, LocalDateTime localStart,
+	record AppointmentTool(UUID id, @Schema(description = "The patient or one of the family members") UUID patientId, UUID doctorId, String doctorName, Instant startAt, LocalDateTime localStart,
 			AppointmentStatus status) {
 
 		static AppointmentTool from(AppointmentInfo appointment, DoctorInfo doctor, ZoneId zone) {
-			return new AppointmentTool(appointment.id(), appointment.doctorId(), doctor.fullName(),
+			return new AppointmentTool(appointment.id(), appointment.patientId(), appointment.doctorId(), doctor.fullName(),
 					appointment.startAt(), LocalDateTime.ofInstant(appointment.startAt(), zone), appointment.status());
 		}
 

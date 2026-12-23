@@ -209,7 +209,7 @@ class AppointmentController {
 		static AppointmentResponse from(AppointmentInfo appointment, PatientInfo patient, DoctorInfo doctor,
 				DepartmentInfo department) {
 			return new AppointmentResponse(appointment.id(), appointment.patientId(), patient.fullName(),
-					patient.phone(), appointment.doctorId(), doctor.fullName(), appointment.departmentId(),
+					patient.contactPhone(), appointment.doctorId(), doctor.fullName(), appointment.departmentId(),
 					department.name(), appointment.startAt(), appointment.endAt(), appointment.status(),
 					appointment.source(), appointment.reason(), appointment.cancelReason());
 		}

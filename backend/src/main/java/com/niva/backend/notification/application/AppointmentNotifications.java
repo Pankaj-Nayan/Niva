@@ -16,12 +16,16 @@ import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.shared.i18n.Language;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** Messages to patients: by e-mail if the address is known, otherwise by SMS. */
 @Component
 class AppointmentNotifications {
+
+	private static final Logger log = LoggerFactory.getLogger(AppointmentNotifications.class);
 
 	private static final Map<Language, DateTimeFormatter> WHEN = Arrays.stream(Language.values())
 		.collect(Collectors.toMap(Function.identity(),
@@ -50,8 +54,12 @@ class AppointmentNotifications {
 		String doctor = this.doctors.find(event.doctorId()).orElseThrow().fullName();
 		Language language = (patient.language() != null) ? patient.language() : hospital.language();
 		boolean byEmail = patient.email() != null;
+		if (!byEmail && patient.contactPhone() == null) {
+			log.info("Appointment {}: the patient can't be reached, no message", event.appointmentId());
+			return; // a family member whose guardian's data was deleted
+		}
 		this.outbox.enqueue(event.hospitalId(), byEmail ? NotificationChannel.EMAIL : NotificationChannel.SMS,
-				templateFor(event.type()), language, byEmail ? patient.email() : patient.phone(), event.appointmentId(),
+				templateFor(event.type()), language, byEmail ? patient.email() : patient.contactPhone(), event.appointmentId(),
 				Map.of("hospital", hospital.name(), "patient", patient.fullName(), "doctor", doctor, "when",
 						WHEN.get(language).format(event.startAt().atZone(hospital.timeZone()))));
 	}

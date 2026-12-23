@@ -10,7 +10,8 @@ public final class PatientRecords {
 
 	public static PatientInfo toInfo(Patient patient) {
 		return new PatientInfo(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
-				patient.getLanguage(), patient.isAnonymized());
+				patient.getLanguage(), patient.isAnonymized(), patient.contactPhone(),
+				(patient.getGuardian() != null) ? patient.getGuardian().getId() : null, patient.getRelationship());
 	}
 
 }

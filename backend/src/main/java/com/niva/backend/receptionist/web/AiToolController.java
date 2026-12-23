@@ -11,6 +11,7 @@ import com.niva.backend.appointment.AppointmentInfo;
 import com.niva.backend.appointment.Appointments.BookingResult;
 import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.hospital.HospitalDirectory;
+import com.niva.backend.patient.PatientDirectory.FindOrCreateResult;
 import com.niva.backend.receptionist.application.AuditedTools.ToolCaller;
 import com.niva.backend.receptionist.application.ReceptionistTools;
 import com.niva.backend.receptionist.web.AiToolDtos.AppointmentTool;
@@ -21,6 +22,8 @@ import com.niva.backend.receptionist.web.AiToolDtos.CancelToolRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.DepartmentTool;
 import com.niva.backend.receptionist.web.AiToolDtos.DoctorTool;
 import com.niva.backend.receptionist.web.AiToolDtos.FindAppointmentsRequest;
+import com.niva.backend.receptionist.web.AiToolDtos.AddFamilyMemberRequest;
+import com.niva.backend.receptionist.web.AiToolDtos.FamilyMemberTool;
 import com.niva.backend.receptionist.web.AiToolDtos.FindOrCreatePatientRequest;
 import com.niva.backend.receptionist.web.AiToolDtos.HospitalTool;
 import com.niva.backend.receptionist.web.AiToolDtos.InformationTitleTool;
@@ -46,6 +49,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Guarded by its own security filter chain, see {@code SecurityConfig}. */
@@ -114,11 +118,25 @@ class AiToolController {
 		return this.tools.slots(caller(jwt), doctorId, from, to).stream().map(slot -> SlotTool.from(slot, zone)).toList();
 	}
 
-	@Operation(summary = "Find a patient by phone, or register a new one")
+	@Operation(summary = "Find a patient by phone, or register a new one",
+			description = "With the family members the number reaches: book for one of them with their id.")
 	@PostMapping("/patients/find-or-create")
 	PatientTool findOrCreatePatient(@Valid @RequestBody FindOrCreatePatientRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		return PatientTool.from(this.tools.findOrCreatePatient(caller(jwt), request.fullName(), request.phone()));
+		ToolCaller caller = caller(jwt);
+		FindOrCreateResult result = this.tools.findOrCreatePatient(caller, request.fullName(), request.phone());
+		return PatientTool.from(result, this.tools.family(caller, request.phone()).orElse(null));
+	}
+
+	@Operation(summary = "Register a family member reached through a registered number",
+			description = "Only after the holder of the number agreed. 400 if nobody is registered with the number; "
+					+ "409 when it reaches too many.")
+	@PostMapping("/patients/family")
+	@ResponseStatus(HttpStatus.CREATED)
+	FamilyMemberTool registerFamilyMember(@Valid @RequestBody AddFamilyMemberRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return FamilyMemberTool.from(
+				this.tools.addFamilyMember(caller(jwt), request.phone(), request.fullName(), request.relationship()));
 	}
 
 	@Operation(summary = "Upcoming appointments booked with a phone number")
