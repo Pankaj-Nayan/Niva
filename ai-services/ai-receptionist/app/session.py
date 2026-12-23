@@ -14,6 +14,7 @@ from app.auth import Principal
 from app.journey import Journey
 from app.language import Intent, Language
 from app.llm.base import Message
+from app.urgency import Urgency
 
 
 class SessionBusy(Exception):
@@ -66,6 +67,9 @@ class Session(BaseModel):
     pending: Pending | None = None
     handed_off: str | None = None
     journey: Journey = Field(default_factory=Journey)
+    urgency: Urgency = Urgency.NONE
+    """Only rises."""
+    urgency_signs: list[str] = []
 
 
 class SessionStore:

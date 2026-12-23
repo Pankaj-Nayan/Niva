@@ -1,4 +1,4 @@
-"""One turn of a conversation: safety checks, pending confirmation, then the tool-calling loop."""
+"""One turn of a conversation: urgency and safety checks, pending confirmation, then the tool-calling loop."""
 
 import logging
 from uuid import UUID
@@ -7,13 +7,24 @@ from pydantic import BaseModel
 
 from app.backend import Appointment, BackendRejected, BackendTools, BackendUnavailable
 from app.grounding import problem_with
-from app.language import Answer, Intent, Language, classify_answer, detect_intent, format_time, say
+from app.journey import caller_texts
+from app.language import (
+    LANGUAGE_NAMES,
+    Answer,
+    Intent,
+    Language,
+    classify_answer,
+    detect_intent,
+    format_time,
+    say,
+)
 from app.llm.base import LlmProvider, Message, Refused
 from app.prompts import system_prompt
 from app.safety import Unsafe, unsafe
 from app.session import Pending, PendingBooking, PendingCancel, PendingReschedule, Session
 from app.tools import (
     CallbackRequest,
+    Emergency,
     Handoff,
     Outcome,
     Source,
@@ -21,6 +32,7 @@ from app.tools import (
     ToolBox,
     confirmation_question,
 )
+from app.urgency import Urgency, assess, higher
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +49,10 @@ class Reply(BaseModel):
     handoff_reason: str | None = None
     action: CompletedAction | None = None
     source: Source | None = None
+    urgency: Urgency = Urgency.NONE
+    urgency_signs: list[str] = []
+    urgency_summary: str | None = None
+    """For staff, when urgency rose in this turn. Has the caller's words."""
 
 
 _NOTE_UNGROUNDED = (
@@ -58,6 +74,9 @@ _NOTE_UNSAFE = {
 # Said instead when the model repeats the problem after the note.
 _FALLBACK = {Unsafe.MEDICAL: "no_medical_advice", Unsafe.CLAIM: "nothing_changed"}
 _MAX_QUESTION = 500
+_MAX_SIGNS = 10
+_SUMMARY_MESSAGES = 3
+_SUMMARY_MESSAGE_LENGTH = 200
 
 
 async def start_session(backend: BackendTools, language: Language, phone_verified: bool = False) -> Session:
@@ -90,9 +109,18 @@ class Conversation:
     async def answer(self, text: str) -> Reply:
         session = self._session
         session.turns += 1
+        before = session.urgency
+        assessment = assess(text)
+        self._raise_urgency(assessment.urgency, assessment.signs)
+        if assessment.urgency is Urgency.HIGH:
+            reply = self._emergency(text)
+        else:
+            reply = await self._answer(text)
+        return self._with_urgency(reply, before)
+
+    async def _answer(self, text: str) -> Reply:
+        session = self._session
         detected = detect_intent(text)
-        if detected is Intent.EMERGENCY:
-            return self._hand_off(text, "Possible emergency", Intent.EMERGENCY, "emergency")
         if session.handed_off is not None:
             return self._hand_off(text, session.handed_off, session.intent)
         if detected is Intent.HUMAN:
@@ -129,7 +157,12 @@ class Conversation:
         turn_start = len(session.messages)
         corrected = False
         toolbox = ToolBox(
-            self._backend, session.time_zone, self._verified_phone, session.journey, session.messages
+            self._backend,
+            session.time_zone,
+            self._verified_phone,
+            session.journey,
+            session.messages,
+            self._raise_urgency,
         )
         for _ in range(self._max_tool_rounds):
             try:
@@ -178,6 +211,8 @@ class Conversation:
             match end:
                 case None:
                     continue
+                case Emergency():
+                    return self._emergency(None)
                 case Handoff():
                     return self._hand_off(None, end.reason, Intent.HUMAN)
                 case SourcedAnswer():
@@ -246,6 +281,44 @@ class Conversation:
             self._session.messages.append(Message(role="user", text=text))
         self._session.messages.append(Message(role="assistant", text=reply))
         return Reply(text=reply, intent=self._session.intent, awaiting_confirmation=awaiting_confirmation)
+
+    def _raise_urgency(self, urgency: Urgency, signs: list[str]) -> None:
+        """Never lowers it."""
+        session = self._session
+        if urgency is Urgency.NONE:
+            return
+        session.urgency = higher(session.urgency, urgency)
+        new = [sign for sign in signs if sign not in session.urgency_signs]
+        session.urgency_signs = (session.urgency_signs + new)[:_MAX_SIGNS]
+
+    def _with_urgency(self, reply: Reply, before: Urgency) -> Reply:
+        session = self._session
+        reply.urgency = session.urgency
+        reply.urgency_signs = list(session.urgency_signs)
+        if session.urgency is before:
+            return reply
+        log.info("urgency raised: %s %s", session.urgency, session.urgency_signs)
+        reply.urgency_summary = self._summary()
+        if session.urgency is Urgency.MEDIUM and reply.handoff_reason is None:
+            reply.text = f"{reply.text}\n\n{say('urgent_notice', session.language)}"
+            last = session.messages[-1] if session.messages else None
+            if last is not None and last.role == "assistant":
+                last.text = reply.text
+        return reply
+
+    def _summary(self) -> str:
+        """Written by code, not by the model, so that it can't leave out what the caller said."""
+        session = self._session
+        said = caller_texts(session.messages)[-_SUMMARY_MESSAGES:]
+        quoted = " / ".join(text[:_SUMMARY_MESSAGE_LENGTH] for text in said)
+        signs = ", ".join(session.urgency_signs) or "raised by the assistant"
+        return (
+            f"Urgency {session.urgency}: {signs}. Language: {LANGUAGE_NAMES[session.language]}. "
+            f"The caller wrote: {quoted}"
+        )
+
+    def _emergency(self, text: str | None) -> Reply:
+        return self._hand_off(text, "Possible emergency", Intent.EMERGENCY, "emergency")
 
     def _hand_off(self, text: str | None, reason: str, intent: Intent, key: str = "handoff") -> Reply:
         log.info("handoff: intent=%s", intent)
