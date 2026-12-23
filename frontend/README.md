@@ -31,6 +31,10 @@ the patient chat and is read at the start. The frontend and
 the backend must be on the same site (`app.example.com` and `api.example.com`), because the session cookie is
 `SameSite=Strict`, and the backend must list the frontend's origin in `NIVA_CORS_ALLOWED_ORIGINS`.
 
+Patients can install a hospital's services (`/care/{hospital}`) as an app ([ADR-0025](../docs/adr/0025-installable-patient-app.md)).
+The service worker (`public/care-sw.js`) is registered only by a production build. `NIVA_INTERNAL_API_URL` is the
+backend as this server reaches it, used for the app's name; without it, `NEXT_PUBLIC_API_URL`.
+
 ## Check it
 
 ```bash
