@@ -15,6 +15,22 @@ export type CareTexts = {
   messages: { none: string; now: string; kind: Record<Message["kind"], string>; outcome: Record<Message["outcome"], string>; channel: Record<Message["channel"], string> };
   blood: { urgent: string; explain: string; open: string; confirm: string };
   devices: { title: string; none: string; current: string; lastUsed: string; signOut: string; signOutHere: string; signedOut: string };
+  app: {
+    install: string;
+    installHint: string;
+    iphoneHint: string;
+    iphoneSignIn: string;
+    today: string;
+    tomorrow: string;
+    token: string;
+    ahead: string;
+    next: string;
+    yourTurn: string;
+    open: string;
+    notify: string;
+    notifyOn: string;
+    newMessages: (count: number) => string;
+  };
 };
 
 export const CARE_TEXTS: Record<Language, CareTexts> = {
@@ -46,6 +62,22 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       signOut: "Sign out",
       signOutHere: "Sign out on this phone",
       signedOut: "That phone is signed out.",
+    },
+    app: {
+      install: "Install the app",
+      installHint: "Open these services from your home screen, like an app.",
+      iphoneHint: "To put it on your home screen: tap Share, then Add to Home Screen.",
+      iphoneSignIn: "The first time you open it from the home screen, confirm your number once more.",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      token: "Token",
+      ahead: "Patients before you:",
+      next: "You are next. Please stay near the doctor's room.",
+      yourTurn: "It is your turn. Please go to the doctor now.",
+      open: "All my appointments",
+      notify: "Tell me on this phone when it is my turn",
+      notifyOn: "This phone tells you when it is your turn, while the app is open.",
+      newMessages: (count: number) => (count === 1 ? "1 new" : `${count} new`),
     },
     blood: {
       urgent: "Heavy bleeding or an accident?",
@@ -83,6 +115,22 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       signOutHere: "इस फ़ोन पर साइन आउट करें",
       signedOut: "वह फ़ोन साइन आउट हो गया है।",
     },
+    app: {
+      install: "ऐप इंस्टॉल करें",
+      installHint: "इन सेवाओं को ऐप की तरह अपनी होम स्क्रीन से खोलें।",
+      iphoneHint: "होम स्क्रीन पर रखने के लिए: शेयर पर टैप करें, फिर Add to Home Screen चुनें।",
+      iphoneSignIn: "होम स्क्रीन से पहली बार खोलने पर अपना नंबर एक बार फिर पुष्टि करें।",
+      today: "आज",
+      tomorrow: "कल",
+      token: "टोकन",
+      ahead: "आपसे पहले मरीज़:",
+      next: "अगली बारी आपकी है। कृपया डॉक्टर के कमरे के पास रहें।",
+      yourTurn: "आपकी बारी आ गई है। कृपया अभी डॉक्टर के पास जाएँ।",
+      open: "मेरे सभी अपॉइंटमेंट",
+      notify: "मेरी बारी आने पर इस फ़ोन पर बताएँ",
+      notifyOn: "ऐप खुला रहने पर यह फ़ोन आपकी बारी आने पर बताएगा।",
+      newMessages: (count: number) => `${count} नए`,
+    },
     blood: {
       urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
       explain: "Niva अभी खुद रक्त नहीं खोज सकता। भारत सरकार के e-RaktKosh पर ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी मिलती है।",
@@ -118,6 +166,22 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       signOut: "ಸೈನ್ ಔಟ್ ಮಾಡಿ",
       signOutHere: "ಈ ಫೋನ್‌ನಲ್ಲಿ ಸೈನ್ ಔಟ್ ಮಾಡಿ",
       signedOut: "ಆ ಫೋನ್ ಸೈನ್ ಔಟ್ ಆಗಿದೆ.",
+    },
+    app: {
+      install: "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+      installHint: "ಈ ಸೇವೆಗಳನ್ನು ಆ್ಯಪ್‌ನಂತೆ ನಿಮ್ಮ ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ ತೆರೆಯಿರಿ.",
+      iphoneHint: "ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸೇರಿಸಲು: ಶೇರ್ ಒತ್ತಿ, ನಂತರ Add to Home Screen ಆಯ್ಕೆಮಾಡಿ.",
+      iphoneSignIn: "ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ ಮೊದಲ ಬಾರಿ ತೆರೆದಾಗ ನಿಮ್ಮ ಸಂಖ್ಯೆಯನ್ನು ಮತ್ತೊಮ್ಮೆ ಖಚಿತಪಡಿಸಿ.",
+      today: "ಇಂದು",
+      tomorrow: "ನಾಳೆ",
+      token: "ಟೋಕನ್",
+      ahead: "ನಿಮಗಿಂತ ಮೊದಲು ಇರುವ ರೋಗಿಗಳು:",
+      next: "ಮುಂದಿನ ಸರದಿ ನಿಮ್ಮದು. ದಯವಿಟ್ಟು ವೈದ್ಯರ ಕೊಠಡಿಯ ಬಳಿ ಇರಿ.",
+      yourTurn: "ಈಗ ನಿಮ್ಮ ಸರದಿ. ದಯವಿಟ್ಟು ಈಗ ವೈದ್ಯರ ಬಳಿ ಹೋಗಿ.",
+      open: "ನನ್ನ ಎಲ್ಲಾ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು",
+      notify: "ನನ್ನ ಸರದಿ ಬಂದಾಗ ಈ ಫೋನ್‌ನಲ್ಲಿ ತಿಳಿಸಿ",
+      notifyOn: "ಆ್ಯಪ್ ತೆರೆದಿರುವಾಗ ನಿಮ್ಮ ಸರದಿ ಬಂದರೆ ಈ ಫೋನ್ ತಿಳಿಸುತ್ತದೆ.",
+      newMessages: (count: number) => `${count} ಹೊಸದು`,
     },
     blood: {
       urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",
