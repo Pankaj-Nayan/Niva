@@ -68,6 +68,15 @@ public class UrgentAlerts {
 		}
 	}
 
+	@TransactionalEventListener(fallbackExecution = true)
+	void on(CareCaseChanged change) {
+		Map<String, Object> data = Map.of("caseId", change.caseId(), "sessionId", change.sessionId(), "state",
+				change.state(), "urgency", change.urgency());
+		for (SseEmitter emitter : List.copyOf(this.streams.getOrDefault(change.hospitalId(), Set.of()))) {
+			send(emitter, SseEmitter.event().name("case").data(data, MediaType.APPLICATION_JSON));
+		}
+	}
+
 	/** Keeps proxies from closing a quiet stream, and finds streams whose page is gone. */
 	@Scheduled(fixedDelay = 25_000)
 	void heartbeat() {

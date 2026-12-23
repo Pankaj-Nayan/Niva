@@ -417,6 +417,118 @@
         "required" : [ "phone" ],
         "type" : "object"
       },
+      "Carer" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "onDutySince" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "PLATFORM_ADMIN", "HOSPITAL_ADMIN", "DOCTOR", "RECEPTIONIST", "NURSE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "onDutySince", "role" ],
+        "type" : "object"
+      },
+      "CaseDetailsResponse" : {
+        "properties" : {
+          "careCase" : {
+            "$ref" : "#/components/schemas/CaseResponse"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EventResponse"
+            },
+            "type" : "array"
+          },
+          "outcomeNote" : {
+            "description" : "What staff noted when resolving it",
+            "type" : "string"
+          }
+        },
+        "required" : [ "careCase", "history", "outcomeNote" ],
+        "type" : "object"
+      },
+      "CaseResponse" : {
+        "properties" : {
+          "assignedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "assignedTo" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "assignedToName" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "enum" : [ "STAFF", "PATIENT" ],
+            "type" : "string"
+          },
+          "dueAt" : {
+            "description" : "Escalated if nobody has taken it by then",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "language" : {
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "openedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "CALLED_BACK", "SENT_TO_EMERGENCY", "ARRIVED", "NO_ANSWER", "FALSE_ALARM", "OTHER" ],
+            "type" : "string"
+          },
+          "resolvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "resolvedBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "resolvedByName" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "signs" : {
+            "description" : "English names of the warning signs, never the caller's words",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "enum" : [ "OPEN", "ESCALATED", "TAKEN", "RESOLVED" ],
+            "type" : "string"
+          },
+          "urgency" : {
+            "enum" : [ "NONE", "MEDIUM", "HIGH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "assignedAt", "assignedTo", "assignedToName", "channel", "dueAt", "id", "language", "openedAt", "outcome", "resolvedAt", "resolvedBy", "resolvedByName", "sessionId", "signs", "state", "urgency" ],
+        "type" : "object"
+      },
       "ChangeLanguageRequest" : {
         "properties" : {
           "language" : {
@@ -905,6 +1017,48 @@
         "required" : [ "id", "title", "topic", "updatedAt" ],
         "type" : "object"
       },
+      "DutyRequest" : {
+        "properties" : {
+          "onDuty" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "onDuty" ],
+        "type" : "object"
+      },
+      "EventResponse" : {
+        "properties" : {
+          "actorId" : {
+            "description" : "Null: the system",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "toUser" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "toUserName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "OPENED", "RAISED", "ESCALATED", "TAKEN", "HANDED_OVER", "RESOLVED" ],
+            "type" : "string"
+          },
+          "urgency" : {
+            "enum" : [ "NONE", "MEDIUM", "HIGH" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "actorId", "actorName", "at", "toUser", "toUserName", "type", "urgency" ],
+        "type" : "object"
+      },
       "ExceptionResponse" : {
         "properties" : {
           "allDay" : {
@@ -974,6 +1128,16 @@
           }
         },
         "required" : [ "startAt" ],
+        "type" : "object"
+      },
+      "HandOverRequest" : {
+        "properties" : {
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "userId" ],
         "type" : "object"
       },
       "HospitalResponse" : {
@@ -1496,6 +1660,34 @@
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
         "type" : "object"
       },
+      "PageResponseCaseResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CaseResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
       "PageResponseHospitalResponse" : {
         "properties" : {
           "items" : {
@@ -1878,6 +2070,22 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "ResolveRequest" : {
+        "properties" : {
+          "note" : {
+            "description" : "Optional, without clinical findings",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "CALLED_BACK", "SENT_TO_EMERGENCY", "ARRIVED", "NO_ANSWER", "FALSE_ALARM", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome" ],
         "type" : "object"
       },
       "ResumeRequest" : {
@@ -3265,6 +3473,262 @@
         "security" : [ ],
         "summary" : "Rotate the refresh token",
         "tags" : [ "Authentication" ]
+      }
+    },
+    "/api/v1/care/carers" : {
+      "get" : {
+        "description" : "With who is on duty.",
+        "operationId" : "carers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Carer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List colleagues who can take cases",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases" : {
+      "get" : {
+        "description" : "Escalated first, then waiting, then taken; the most urgent and the oldest first. At most 100.",
+        "operationId" : "openCases",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CaseResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List open cases",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases/resolved" : {
+      "get" : {
+        "description" : "The latest first.",
+        "operationId" : "resolvedCases",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List resolved cases",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases/{id}" : {
+      "get" : {
+        "description" : "Who took it over, handed it on and resolved it, and when.",
+        "operationId" : "getCase",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get a case with its history",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases/{id}/hand-over" : {
+      "post" : {
+        "description" : "By the member of staff who has it, or a hospital admin.",
+        "operationId" : "handOver",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandOverRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hand the case to a colleague",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases/{id}/resolve" : {
+      "post" : {
+        "description" : "Only staff clear a case. Ends a conversation that waits for staff.",
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Resolve the case",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/cases/{id}/take" : {
+      "post" : {
+        "description" : "The assistant stops answering. 409 if somebody else has it.",
+        "operationId" : "take",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Take the case",
+        "tags" : [ "Care queue" ]
+      }
+    },
+    "/api/v1/care/duty" : {
+      "put" : {
+        "operationId" : "duty",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DutyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Carer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Go on or off duty for urgent cases",
+        "tags" : [ "Care queue" ]
       }
     },
     "/api/v1/departments" : {

@@ -5,6 +5,8 @@
 |Bean references
 |* `c.n.b.h.HospitalDirectory` (in Hospital Management)
 * `c.n.b.s.ratelimit.RateLimiter` (in Shared)
+* `c.n.b.i.StaffDirectory` (in Identity and Access Management)
+* `c.n.b.a.StaffNames` (in Access Trail)
 * `c.n.b.p.PatientDirectory` (in Patient Management)
 * `c.n.b.a.Appointments` (in Appointment Management)
 * `c.n.b.a.DayQueue` (in Appointment Management)

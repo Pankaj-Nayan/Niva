@@ -5,12 +5,12 @@ type Page = { href: string; label: string; roles: readonly Role[] };
 /** Every page behind the login, in menu order. The backend enforces the same rules on its data. */
 export const PAGES: readonly Page[] = [
   { href: "/hospitals", label: "Hospitals", roles: ["PLATFORM_ADMIN"] },
-  { href: "/urgent", label: "Urgent", roles: ["NURSE"] },
+  { href: "/urgent", label: "Care queue", roles: ["NURSE"] },
   { href: "/schedule", label: "My schedule", roles: ["DOCTOR"] },
   { href: "/appointments", label: "Appointments", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/patients", label: "Patients", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/assistant", label: "AI receptionist", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
-  { href: "/urgent", label: "Urgent", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
+  { href: "/urgent", label: "Care queue", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/doctors", label: "Doctors", roles: ["HOSPITAL_ADMIN"] },
   { href: "/departments", label: "Departments", roles: ["HOSPITAL_ADMIN"] },
   { href: "/information", label: "Information", roles: ["HOSPITAL_ADMIN"] },

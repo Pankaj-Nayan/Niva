@@ -25,7 +25,21 @@ public record ReceptionistProperties(
 		@DefaultValue("100s") Duration aiTimeout,
 		@DefaultValue("20") int messagesPerMinute,
 		@DefaultValue("30m") Duration sessionIdle,
-		@DefaultValue PatientChat patientChat) {
+		@DefaultValue PatientChat patientChat,
+		@DefaultValue Care care) {
+
+	/**
+	 * @param highResponse a HIGH case nobody has taken is escalated after this long
+	 * @param mediumResponse the same for MEDIUM
+	 */
+	public record Care(@DefaultValue("2m") Duration highResponse, @DefaultValue("15m") Duration mediumResponse) {
+
+		public Duration responseTime(com.niva.backend.receptionist.domain.Urgency urgency) {
+			return (urgency == com.niva.backend.receptionist.domain.Urgency.HIGH) ? this.highResponse
+					: this.mediumResponse;
+		}
+
+	}
 
 	/**
 	 * Limits of the public chat. They bound what strangers can cost a hospital in SMS and model use.

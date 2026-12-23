@@ -67,12 +67,14 @@ public class ReceptionistChat {
 
 	private final ApplicationEventPublisher events;
 
+	private final CareQueue care;
+
 	private final Clock clock;
 
 	ReceptionistChat(ReceptionistSessionRepository sessions, ReceptionistMessageRepository messages,
 			ConsentRepository consents, PatientDeviceRepository devices, ReceptionistSettingsRepository settings, HospitalDirectory hospitals,
 			AiReceptionistClient ai, RateLimiter rateLimiter, ReceptionistProperties properties, TransactionTemplate transactions,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, CareQueue care, Clock clock) {
 		this.sessions = sessions;
 		this.messages = messages;
 		this.consents = consents;
@@ -84,6 +86,7 @@ public class ReceptionistChat {
 		this.properties = properties;
 		this.transactions = transactions;
 		this.events = events;
+		this.care = care;
 		this.clock = clock;
 	}
 
@@ -304,6 +307,7 @@ public class ReceptionistChat {
 		if (session.takeOver(userId, this.clock.instant())) {
 			changed(session);
 		}
+		this.care.conversationTakenOver(sessionId, userId);
 		return session;
 	}
 
@@ -342,6 +346,7 @@ public class ReceptionistChat {
 		}
 		if (session.raiseUrgency(Urgency.parse(reply.urgency()), reply.urgencySigns(), reply.urgencySummary(), now)) {
 			changed(session);
+			this.care.urgencyRose(session, now);
 		}
 		ReceptionistMessage question = ReceptionistMessage.of(session, MessageAuthor.CALLER, text, null,
 				received);

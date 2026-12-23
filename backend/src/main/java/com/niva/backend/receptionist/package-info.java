@@ -11,12 +11,13 @@
  * <p>
  * Owns: {@code ai_audit_log}, {@code receptionist_sessions},
  * {@code receptionist_messages}, {@code receptionist_settings},
- * {@code receptionist_callbacks} (all tenant-owned). It never
+ * {@code receptionist_callbacks}, {@code care_cases}, {@code care_case_events}, {@code care_duty}
+ * (all tenant-owned). It never
  * writes other modules' data directly. It goes through their APIs, so all business rules apply.
  */
 @ApplicationModule(displayName = "AI Receptionist",
-		allowedDependencies = { "shared", "audit", "hospital", "department", "doctor", "patient", "appointment",
-				"knowledge", "notification" })
+		allowedDependencies = { "shared", "audit", "hospital", "identity", "department", "doctor", "patient",
+				"appointment", "knowledge", "notification" })
 package com.niva.backend.receptionist;
 
 import org.springframework.modulith.ApplicationModule;

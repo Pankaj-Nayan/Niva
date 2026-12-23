@@ -25,6 +25,14 @@ final class EncryptedColumns {
 
 	}
 
+	static class OutcomeNote extends EncryptedText {
+
+		OutcomeNote(Encryption encryption) {
+			super(encryption, "care_cases.outcome_note");
+		}
+
+	}
+
 	static class Content extends EncryptedText {
 
 		Content(Encryption encryption) {
