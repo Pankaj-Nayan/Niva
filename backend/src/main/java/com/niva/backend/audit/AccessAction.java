@@ -24,6 +24,9 @@ public enum AccessAction {
 	/** From the waiting room. */
 	CALLED,
 
-	ANONYMIZED
+	ANONYMIZED,
+
+	/** A masked phone number or date of birth was shown in full, with a reason. */
+	REVEALED
 
 }

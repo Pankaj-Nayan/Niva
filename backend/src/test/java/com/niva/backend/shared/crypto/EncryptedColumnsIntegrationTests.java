@@ -54,9 +54,12 @@ class EncryptedColumnsIntegrationTests {
 			.andExpect(jsonPath("$.reason").value("Chest pain since Monday"))
 			.andExpect(jsonPath("$.cancelReason").value("Went to a cardiologist"));
 
+		this.fixtures.post(this.patient + "/reveal", this.clinic.receptionist(), "{\"reason\":\"CONFIRMING_IDENTITY\"}")
+			.andExpect(jsonPath("$.dateOfBirth").value("1990-02-28"));
 		this.fixtures.get(this.patient, this.clinic.receptionist())
 			.andExpect(jsonPath("$.email").value("asha@example.test"))
-			.andExpect(jsonPath("$.dateOfBirth").value("1990-02-28"))
+			.andExpect(jsonPath("$.dateOfBirth").isEmpty())
+			.andExpect(jsonPath("$.birthYear").value(1990))
 			.andExpect(jsonPath("$.gender").value("FEMALE"))
 			.andExpect(jsonPath("$.notes").value("ವ್ಹೀಲ್‌ಚೇರ್ needed"));
 

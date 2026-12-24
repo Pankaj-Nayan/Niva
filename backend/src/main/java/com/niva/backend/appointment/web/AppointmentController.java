@@ -20,6 +20,7 @@ import com.niva.backend.doctor.DoctorDirectory;
 import com.niva.backend.doctor.DoctorInfo;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientInfo;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import com.niva.backend.shared.security.CurrentUser;
@@ -202,14 +203,15 @@ class AppointmentController {
 	}
 
 	record AppointmentResponse(UUID id, UUID patientId, @PersonalData String patientName,
-			@PersonalData String patientPhone, UUID doctorId, String doctorName, UUID departmentId,
+			@Schema(description = "Masked: only the last four digits; reveal through the patient") @PersonalData String patientPhone,
+			UUID doctorId, String doctorName, UUID departmentId,
 			String departmentName, Instant startAt, Instant endAt, AppointmentStatus status, AppointmentSource source,
 			@PersonalData String reason, @PersonalData String cancelReason) {
 
 		static AppointmentResponse from(AppointmentInfo appointment, PatientInfo patient, DoctorInfo doctor,
 				DepartmentInfo department) {
 			return new AppointmentResponse(appointment.id(), appointment.patientId(), patient.fullName(),
-					patient.contactPhone(), appointment.doctorId(), doctor.fullName(), appointment.departmentId(),
+					Masks.phone(patient.contactPhone()), appointment.doctorId(), doctor.fullName(), appointment.departmentId(),
 					department.name(), appointment.startAt(), appointment.endAt(), appointment.status(),
 					appointment.source(), appointment.reason(), appointment.cancelReason());
 		}

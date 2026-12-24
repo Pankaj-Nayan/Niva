@@ -55,7 +55,9 @@ class AccessLogController {
 	PageResponse<AccessEntryResponse> search(@RequestParam(required = false) UUID patientId,
 			@Schema(description = "Account of a staff member, or a conversation") @RequestParam(
 					required = false) UUID actorId,
-			@RequestParam(required = false) AccessAction action, @RequestParam(required = false) Instant from,
+			@RequestParam(required = false) AccessAction action,
+			@Schema(description = "Of a REVEALED entry") @RequestParam(required = false) RevealReason reason,
+			@RequestParam(required = false) Instant from,
 			@Schema(description = "Exclusive") @RequestParam(required = false) Instant to,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
@@ -64,7 +66,7 @@ class AccessLogController {
 		if (!start.isBefore(end)) {
 			throw new InvalidRequestException("The period must end after it starts");
 		}
-		Page<AccessEntry> found = this.entries.search(start, end, patientId, actorId, action,
+		Page<AccessEntry> found = this.entries.search(start, end, patientId, actorId, action, reason,
 				PageRequest.of(page, size, Sort.by("createdAt", "id").descending()));
 		Map<UUID, String> staffNames = this.staff.namesOf(found.stream()
 			.filter(entry -> entry.getActorType() == Actor.Type.STAFF)
@@ -76,7 +78,7 @@ class AccessLogController {
 		return PageResponse.of(found, entry -> new AccessEntryResponse(entry.getId(), entry.getCreatedAt(),
 				entry.getActorType(), entry.getActorId(), name(staffNames, entry.getActorId()), entry.getAction(),
 				entry.getRecordType(), entry.getRecordId(), entry.getPatientId(), name(patientNames, entry.getPatientId()),
-				entry.getCorrelationId()));
+				entry.getReason(), entry.getCorrelationId()));
 	}
 
 	private static String name(Map<UUID, String> names, UUID id) {
@@ -87,6 +89,7 @@ class AccessLogController {
 			@Schema(description = "Account of staff; conversation of a patient or the AI receptionist") UUID actorId,
 			@Schema(description = "Only for staff") String actorName, AccessAction action, AccessedRecord.Type recordType,
 			UUID recordId, UUID patientId, @PersonalData String patientName,
+			@Schema(description = "Why a masked phone number or date of birth was shown; only for REVEALED") RevealReason reason,
 			@Schema(description = "Finds the request in the application's logs") String correlationId) {
 
 		@Override

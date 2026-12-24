@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.niva.backend.audit.AccessTrail;
 import com.niva.backend.audit.AccessedRecord;
+import com.niva.backend.audit.RevealReason;
 import com.niva.backend.patient.Relationship;
 import com.niva.backend.patient.application.PatientPrivacy;
 import com.niva.backend.patient.application.PatientPrivacy.PatientData;
@@ -15,6 +16,7 @@ import com.niva.backend.patient.application.PatientService.PatientDetails;
 import com.niva.backend.patient.domain.Gender;
 import com.niva.backend.patient.domain.Patient;
 import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import com.niva.backend.shared.web.PageResponse;
@@ -79,7 +81,7 @@ class PatientController {
 		Page<Patient> found = this.patients.search(request.query(), (request.page() != null) ? request.page() : 0,
 				(request.size() != null) ? request.size() : 20);
 		this.trail.viewed(found.stream().map(patient -> AccessedRecord.patient(patient.getId())).toList());
-		return PageResponse.of(found, PatientResponse::from);
+		return PageResponse.of(found, PatientResponse::masked);
 	}
 
 	@Operation(summary = "Get a patient")
@@ -87,7 +89,16 @@ class PatientController {
 	PatientResponse get(@PathVariable UUID id) {
 		Patient patient = this.patients.get(id);
 		this.trail.viewed(AccessedRecord.patient(id));
-		return PatientResponse.from(patient);
+		return PatientResponse.masked(patient);
+	}
+
+	@Operation(summary = "Show a patient's phone numbers and date of birth",
+			description = "Staff see them masked elsewhere. Every reveal is written to the access log with its reason.")
+	@PostMapping("/{id}/reveal")
+	RevealedPatient revealPatient(@PathVariable UUID id, @Valid @RequestBody RevealRequest request) {
+		Patient patient = this.patients.get(id);
+		this.trail.revealed(AccessedRecord.patient(id), request.reason());
+		return new RevealedPatient(patient.getPhone(), patient.contactPhone(), patient.getDateOfBirth());
 	}
 
 	@Operation(summary = "Update a patient")
@@ -114,7 +125,7 @@ class PatientController {
 	List<PatientResponse> family(@PathVariable UUID id) {
 		List<Patient> family = this.patients.family(id);
 		this.trail.viewed(family.stream().map(patient -> AccessedRecord.patient(patient.getId())).toList());
-		return family.stream().map(PatientResponse::from).toList();
+		return family.stream().map(PatientResponse::masked).toList();
 	}
 
 	@Operation(summary = "Get everything stored about a patient", description = "For a patient who asks for their data: "
@@ -198,20 +209,50 @@ class PatientController {
 
 	}
 
-	record PatientResponse(UUID id, @PersonalData String fullName,
-			@Schema(description = "The patient's own number; null for a family member") @PersonalData String phone,
-			@PersonalData String email, @PersonalData LocalDate dateOfBirth, @PersonalData Gender gender,
-			@PersonalData String notes, Language language,
-			@Schema(description = "Where messages go: the patient's own number or their guardian's") @PersonalData String contactPhone,
-			@Schema(description = "For a family member: the patient whose number reaches them") UUID guardianId,
-			@PersonalData String guardianName, Relationship relationship) {
+	record RevealRequest(@NotNull RevealReason reason) {
+	}
 
+	record RevealedPatient(@Schema(description = "Null for a family member") @PersonalData String phone,
+			@PersonalData String contactPhone, @PersonalData LocalDate dateOfBirth) {
+
+		@Override
+		public String toString() {
+			return "RevealedPatient[***]";
+		}
+
+	}
+
+	record PatientResponse(UUID id, @PersonalData String fullName,
+			@Schema(description = "The patient's own number; null for a family member. Masked unless just entered: "
+					+ "only the last four digits") @PersonalData String phone,
+			@PersonalData String email,
+			@Schema(description = "Null while masked") @PersonalData LocalDate dateOfBirth,
+			@Schema(description = "Also while masked") @PersonalData Integer birthYear, @PersonalData Gender gender,
+			@PersonalData String notes, Language language,
+			@Schema(description = "Where messages go: the patient's own number or their guardian's; masked like phone") @PersonalData String contactPhone,
+			@Schema(description = "For a family member: the patient whose number reaches them") UUID guardianId,
+			@PersonalData String guardianName, Relationship relationship,
+			@Schema(description = "Phone numbers and date of birth are hidden; reveal them with a reason") boolean masked) {
+
+		/** What staff see without revealing anything. */
+		static PatientResponse masked(Patient patient) {
+			return of(patient, true);
+		}
+
+		/** For staff who just entered the details, and for the patient's own copy. */
 		static PatientResponse from(Patient patient) {
+			return of(patient, false);
+		}
+
+		private static PatientResponse of(Patient patient, boolean masked) {
 			Patient guardian = patient.getGuardian();
-			return new PatientResponse(patient.getId(), patient.getFullName(), patient.getPhone(), patient.getEmail(),
-					patient.getDateOfBirth(), patient.getGender(), patient.getNotes(), patient.getLanguage(),
-					patient.contactPhone(), (guardian != null) ? guardian.getId() : null,
-					(guardian != null) ? guardian.getFullName() : null, patient.getRelationship());
+			LocalDate born = patient.getDateOfBirth();
+			return new PatientResponse(patient.getId(), patient.getFullName(),
+					masked ? Masks.phone(patient.getPhone()) : patient.getPhone(), patient.getEmail(),
+					masked ? null : born, (born != null) ? born.getYear() : null, patient.getGender(), patient.getNotes(),
+					patient.getLanguage(), masked ? Masks.phone(patient.contactPhone()) : patient.contactPhone(),
+					(guardian != null) ? guardian.getId() : null, (guardian != null) ? guardian.getFullName() : null,
+					patient.getRelationship(), masked);
 		}
 
 		@Override

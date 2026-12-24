@@ -520,6 +520,49 @@
           }
         },
         {
+          "name": "Show the number to call back",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/callbacks/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "callbacks",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Masked elsewhere. Every reveal is written to the access log with its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "List conversations",
           "request": {
             "method": "GET",
@@ -685,6 +728,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"message\": \"<message>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show the caller's verified number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/sessions/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "sessions",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Masked elsewhere. Every reveal is written to the access log with its reason. Also for nurses, who call back urgent callers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -893,6 +979,11 @@
                 {
                   "key": "action",
                   "value": "VIEWED",
+                  "disabled": true
+                },
+                {
+                  "key": "reason",
+                  "value": "CALLING_PATIENT",
                   "disabled": true
                 },
                 {
@@ -3310,6 +3401,48 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"consent\": true,\n  \"dateOfBirth\": \"2027-01-05\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"language\": \"ENGLISH\",\n  \"relationship\": \"SPOUSE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show a patient's phone numbers and date of birth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Staff see them masked elsewhere. Every reveal is written to the access log with its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

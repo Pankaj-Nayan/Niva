@@ -110,7 +110,9 @@ def patient_chat(reception):
     check("a question without a document gets no answer", say(question)["source"] is None)
     tasks = api("GET", "/receptionist/callbacks?size=100", token=reception)["items"]
     task = next((t for t in tasks if t["question"] == question), None)
-    check("it becomes a task for staff, with the number", task and task["phone"] == phone, tasks)
+    check("it becomes a task for staff, with the number masked", task and task["phone"].endswith(phone[-4:]) and phone not in task["phone"], tasks)
+    shown = api("POST", f"/receptionist/callbacks/{task['id']}/reveal", {"reason": "CALLING_PATIENT"}, reception)
+    check("staff reveal the number with a reason", shown["phone"] == phone)
     api("POST", f"/receptionist/callbacks/{task['id']}/close", token=reception)
 
     doctor = next(d for d in api("GET", "/my-care/doctors", token=token) if d["name"] == "Dr. Meera Rao")

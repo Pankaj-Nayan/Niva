@@ -62,4 +62,8 @@ class AccessEntry {
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(length = 30)
+	private RevealReason reason;
+
 }

@@ -25,7 +25,7 @@
       "AccessEntryResponse" : {
         "properties" : {
           "action" : {
-            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED" ],
             "type" : "string"
           },
           "actorId" : {
@@ -60,6 +60,11 @@
           "patientName" : {
             "type" : "string"
           },
+          "reason" : {
+            "description" : "Why a masked phone number or date of birth was shown; only for REVEALED",
+            "enum" : [ "CALLING_PATIENT", "CONFIRMING_IDENTITY", "BOOKING", "UPDATING_DETAILS", "OTHER" ],
+            "type" : "string"
+          },
           "recordId" : {
             "format" : "uuid",
             "type" : "string"
@@ -69,7 +74,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "action", "actorId", "actorName", "actorType", "at", "correlationId", "id", "patientId", "patientName", "recordId", "recordType" ],
+        "required" : [ "action", "actorId", "actorName", "actorType", "at", "correlationId", "id", "patientId", "patientName", "reason", "recordId", "recordType" ],
         "type" : "object"
       },
       "AddFamilyMemberRequest" : {
@@ -182,6 +187,7 @@
             "type" : "string"
           },
           "patientPhone" : {
+            "description" : "Masked: only the last four digits; reveal through the patient",
             "type" : "string"
           },
           "reason" : {
@@ -555,7 +561,7 @@
             "type" : "string"
           },
           "phone" : {
-            "description" : "Verified number; null if staff ran the conversation",
+            "description" : "Verified number, masked: only the last four digits; null if staff ran the conversation",
             "type" : "string"
           },
           "question" : {
@@ -2513,11 +2519,17 @@
       },
       "PatientResponse" : {
         "properties" : {
+          "birthYear" : {
+            "description" : "Also while masked",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "contactPhone" : {
-            "description" : "Where messages go: the patient's own number or their guardian's",
+            "description" : "Where messages go: the patient's own number or their guardian's; masked like phone",
             "type" : "string"
           },
           "dateOfBirth" : {
+            "description" : "Null while masked",
             "format" : "date",
             "type" : "string"
           },
@@ -2547,11 +2559,15 @@
             "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
             "type" : "string"
           },
+          "masked" : {
+            "description" : "Phone numbers and date of birth are hidden; reveal them with a reason",
+            "type" : "boolean"
+          },
           "notes" : {
             "type" : "string"
           },
           "phone" : {
-            "description" : "The patient's own number; null for a family member",
+            "description" : "The patient's own number; null for a family member. Masked unless just entered: only the last four digits",
             "type" : "string"
           },
           "relationship" : {
@@ -2559,7 +2575,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "contactPhone", "dateOfBirth", "email", "fullName", "gender", "guardianId", "guardianName", "id", "language", "notes", "phone", "relationship" ],
+        "required" : [ "birthYear", "contactPhone", "dateOfBirth", "email", "fullName", "gender", "guardianId", "guardianName", "id", "language", "masked", "notes", "phone", "relationship" ],
         "type" : "object"
       },
       "PatientSearchRequest" : {
@@ -2904,6 +2920,42 @@
         "required" : [ "language" ],
         "type" : "object"
       },
+      "RevealRequest" : {
+        "properties" : {
+          "reason" : {
+            "enum" : [ "CALLING_PATIENT", "CONFIRMING_IDENTITY", "BOOKING", "UPDATING_DETAILS", "OTHER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "RevealedPatient" : {
+        "properties" : {
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "Null for a family member",
+            "type" : "string"
+          }
+        },
+        "required" : [ "contactPhone", "dateOfBirth", "phone" ],
+        "type" : "object"
+      },
+      "RevealedPhone" : {
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ],
+        "type" : "object"
+      },
       "SendCodeRequest" : {
         "properties" : {
           "language" : {
@@ -2946,7 +2998,7 @@
       "SessionResponse" : {
         "properties" : {
           "callerPhone" : {
-            "description" : "Verified number of a patient, null for staff conversations and on Telegram until the user shares it",
+            "description" : "Verified number of a patient, masked: only the last four digits. Null for staff conversations and on Telegram until the user shares it",
             "type" : "string"
           },
           "channel" : {
@@ -3448,7 +3500,17 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Of a REVEALED entry",
+          "in" : "query",
+          "name" : "reason",
+          "required" : false,
+          "schema" : {
+            "description" : "Of a REVEALED entry",
+            "enum" : [ "CALLING_PATIENT", "CONFIRMING_IDENTITY", "BOOKING", "UPDATING_DETAILS", "OTHER" ],
             "type" : "string"
           }
         }, {
@@ -6944,6 +7006,45 @@
         "tags" : [ "Patients" ]
       }
     },
+    "/api/v1/patients/{id}/reveal" : {
+      "post" : {
+        "description" : "Staff see them masked elsewhere. Every reveal is written to the access log with its reason.",
+        "operationId" : "revealPatient",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevealedPatient"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show a patient's phone numbers and date of birth",
+        "tags" : [ "Patients" ]
+      }
+    },
     "/api/v1/platform/hospitals" : {
       "get" : {
         "operationId" : "list_1",
@@ -7670,6 +7771,45 @@
         "tags" : [ "AI receptionist" ]
       }
     },
+    "/api/v1/receptionist/callbacks/{id}/reveal" : {
+      "post" : {
+        "description" : "Masked elsewhere. Every reveal is written to the access log with its reason.",
+        "operationId" : "revealCallbackPhone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevealedPhone"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the number to call back",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
     "/api/v1/receptionist/sessions" : {
       "get" : {
         "description" : "Latest activity first. HANDOFF waits for staff.",
@@ -7842,6 +7982,45 @@
           }
         },
         "summary" : "Send a message and get the answer",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/sessions/{id}/reveal" : {
+      "post" : {
+        "description" : "Masked elsewhere. Every reveal is written to the access log with its reason. Also for nurses, who call back urgent callers.",
+        "operationId" : "revealCaller",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevealedPhone"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the caller's verified number",
         "tags" : [ "AI receptionist" ]
       }
     },

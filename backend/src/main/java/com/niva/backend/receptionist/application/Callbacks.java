@@ -57,6 +57,11 @@ public class Callbacks {
 		return this.callbacks.findByStatus(status, PageRequest.of(page, size, sort));
 	}
 
+	@Transactional(readOnly = true)
+	public Callback get(UUID id) {
+		return this.callbacks.findOneById(id).orElseThrow(() -> new ResourceNotFoundException("Callback"));
+	}
+
 	@Transactional
 	public Callback close(UUID id, UUID userId) {
 		Callback callback = this.callbacks.findOneById(id)

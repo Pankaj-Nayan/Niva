@@ -23,6 +23,7 @@ import com.niva.backend.support.TestFixtures.Clinic;
 import com.niva.backend.support.TestFixtures.Session;
 import com.nimbusds.jwt.SignedJWT;
 import com.niva.backend.receptionist.application.Callbacks;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import org.awaitility.Awaitility;
@@ -119,7 +120,7 @@ class PatientChatIntegrationTests {
 
 		this.fixtures.get("/api/v1/receptionist/sessions", this.clinic.receptionist())
 			.andExpect(jsonPath("$.items[0].channel").value("PATIENT"))
-			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone))
+			.andExpect(jsonPath("$.items[0].callerPhone").value(Masks.phone(this.phone)))
 			.andExpect(jsonPath("$.items[0].startedBy").isEmpty());
 		this.fixtures.post("/api/v1/patient-chat/end", patient, null).andExpect(status().isNoContent());
 		send(patient, "hello?").andExpect(status().isConflict());
@@ -136,7 +137,21 @@ class PatientChatIntegrationTests {
 			.andExpect(jsonPath("$.emergency").value(true))
 			.andExpect(jsonPath("$.status").value("HANDOFF"));
 		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
-			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone));
+			.andExpect(jsonPath("$.items[0].callerPhone").value(Masks.phone(this.phone)));
+		// A nurse calls the caller back: the number is shown with a reason, and that is logged.
+		Session nurse = this.fixtures.sessionOf(com.niva.backend.shared.security.Role.NURSE, this.clinic.hospital().getId());
+		String session = sessionOf(patient);
+		this.fixtures.post("/api/v1/receptionist/sessions/" + session + "/reveal", nurse, "{}")
+			.andExpect(status().isBadRequest());
+		this.fixtures.post("/api/v1/receptionist/sessions/" + session + "/reveal", nurse, "{\"reason\":\"CALLING_PATIENT\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.phone").value(this.phone));
+		this.fixtures.post("/api/v1/receptionist/sessions/" + session + "/reveal", this.clinic.doctor(),
+				"{\"reason\":\"OTHER\"}")
+			.andExpect(status().isForbidden());
+		this.fixtures.get("/api/v1/access-log?action=REVEALED&reason=CALLING_PATIENT", this.clinic.admin())
+			.andExpect(jsonPath("$.items[0].recordId").value(session))
+			.andExpect(jsonPath("$.items[0].reason").value("CALLING_PATIENT"));
 	}
 
 	@Test
@@ -163,7 +178,7 @@ class PatientChatIntegrationTests {
 		String callbacks = "/api/v1/receptionist/callbacks";
 		this.fixtures.get(callbacks, this.clinic.receptionist())
 			.andExpect(jsonPath("$.totalItems").value(1))
-			.andExpect(jsonPath("$.items[0].phone").value(this.phone))
+			.andExpect(jsonPath("$.items[0].phone").value(Masks.phone(this.phone)))
 			.andExpect(jsonPath("$.items[0].language").value("HINDI"))
 			.andExpect(jsonPath("$.items[0].question").value("क्या पार्किंग है?"));
 		assertThat(this.jdbc.queryForList("select arguments from ai_audit_log where tool = 'request_callback'",

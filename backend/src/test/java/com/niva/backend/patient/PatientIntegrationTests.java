@@ -81,6 +81,39 @@ class PatientIntegrationTests {
 	}
 
 	@Test
+	void staffSeeMaskedNumbersAndBirthDatesUntilTheyRevealThemWithAReason() throws Exception {
+		String id = TestFixtures.read(create(this.receptionist, "Asha Verma", this.phone), "$.id");
+		String masked = "+••••••••" + this.phone.substring(6);
+		search(this.receptionist, this.phone).andExpect(jsonPath("$.items[0].phone").value(masked)) // still found by number
+			.andExpect(jsonPath("$.items[0].contactPhone").value(masked))
+			.andExpect(jsonPath("$.items[0].dateOfBirth").isEmpty())
+			.andExpect(jsonPath("$.items[0].birthYear").value(1990))
+			.andExpect(jsonPath("$.items[0].masked").value(true));
+		this.fixtures.get(PATIENTS + "/" + id, this.receptionist).andExpect(jsonPath("$.phone").value(masked));
+
+		String reveal = PATIENTS + "/" + id + "/reveal";
+		this.fixtures.post(reveal, this.receptionist, "{}").andExpect(status().isBadRequest());
+		this.fixtures.post(reveal, this.receptionist, "{\"reason\":\"CURIOSITY\"}").andExpect(status().isBadRequest());
+		this.fixtures.post(reveal, this.receptionist, "{\"reason\":\"BOOKING\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.phone").value("+91" + this.phone))
+			.andExpect(jsonPath("$.contactPhone").value("+91" + this.phone))
+			.andExpect(jsonPath("$.dateOfBirth").value("1990-02-28"));
+		this.fixtures.post(reveal, this.receptionist, "{\"reason\":\"BOOKING\"}").andExpect(status().isOk());
+		Session admin = this.fixtures.sessionOf(Role.HOSPITAL_ADMIN, this.hospital.getId());
+		this.fixtures.get("/api/v1/access-log?patientId=" + id + "&action=REVEALED", admin)
+			.andExpect(jsonPath("$.totalItems").value(2)) // every reveal, unlike views
+			.andExpect(jsonPath("$.items[0].reason").value("BOOKING"));
+		this.fixtures.get("/api/v1/access-log?patientId=" + id + "&reason=CALLING_PATIENT", admin)
+			.andExpect(jsonPath("$.totalItems").value(0));
+
+		Session elsewhere = this.fixtures.sessionOf(Role.RECEPTIONIST, this.fixtures.hospital().getId());
+		this.fixtures.post(reveal, elsewhere, "{\"reason\":\"BOOKING\"}").andExpect(status().isNotFound());
+		this.fixtures.post(reveal, this.fixtures.sessionOf(Role.DOCTOR, this.hospital.getId()), "{\"reason\":\"OTHER\"}")
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void doctorsAndPlatformAdminsHaveNoAccess() throws Exception {
 		for (Session session : new Session[] { this.fixtures.sessionOf(Role.DOCTOR, this.hospital.getId()),
 				this.fixtures.login(this.fixtures.platformAdmin()) }) {

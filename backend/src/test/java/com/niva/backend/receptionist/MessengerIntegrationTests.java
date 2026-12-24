@@ -24,6 +24,7 @@ import com.niva.backend.receptionist.application.ServiceTokenIssuer;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.RecordingSmsSender;
 import com.niva.backend.support.RecordingWhatsAppSender;
@@ -152,7 +153,7 @@ class MessengerIntegrationTests {
 			.isZero();
 		this.fixtures.get("/api/v1/receptionist/sessions", this.clinic.receptionist())
 			.andExpect(jsonPath("$.items[0].medium").value("WHATSAPP"))
-			.andExpect(jsonPath("$.items[0].callerPhone").value(this.phone));
+			.andExpect(jsonPath("$.items[0].callerPhone").value(Masks.phone(this.phone)));
 
 		receiveWhatsApp("SM4", "STOP");
 		assertThat(this.whatsApp.textsTo(this.phone).getLast()).startsWith("This assistant won't answer you");
