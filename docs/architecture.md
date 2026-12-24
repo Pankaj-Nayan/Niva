@@ -71,8 +71,9 @@ them on every build.
 | `audit` | Who viewed or changed patient data. Other modules report to it | `access_log` | shared | Implemented |
 | `knowledge` | Texts a hospital has approved for patients (timings, visiting rules, fees) | `knowledge_documents` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking; queue of the day | `appointments`, `queue_tokens` | shared, audit, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification, medicine | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification, medicine, blood | Implemented |
 | `medicine` | Medicine reminders entered by doctors and nurses; doses patients marked as taken | `medicine_reminders`, `medicine_doses_taken` | shared, audit, hospital, patient | Implemented |
+| `blood` | Blood Finder: blood banks imported from a verified file; volunteer donors with consent; limited, recorded number reveals | `blood_banks`, `blood_donors`, `blood_contact_reveals` | shared, hospital, patient | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -88,8 +89,9 @@ flowchart BT
     knowledge --> shared
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
-    receptionist --> appointment & doctor & department & patient & hospital & knowledge & notification & medicine
+    receptionist --> appointment & doctor & department & patient & hospital & knowledge & notification & medicine & blood
     medicine --> patient & hospital & audit
+    blood --> patient & hospital & shared
     notification --> identity & appointment & doctor & patient & hospital
 ```
 
@@ -416,8 +418,8 @@ sequenceDiagram
 
 Patients reach it at `/care/{slug}` of the web app, linked from its start page, or in a frame on the hospital's website.
 `/care/{slug}` offers four services: **Talk to Niva** (the conversation), **Messages** (what the hospital sent, and whether it
-could be sent), **My Care** (appointments and tokens) and **Blood Finder** (so far a link to the official directory). One code
-opens all of them; Blood Finder needs none.
+could be sent), **My Care** (appointments and tokens) and **Blood Finder** (the hospital's blood banks, and volunteer donors who agreed, see
+[ADR-0027](adr/0027-blood-finder.md)). One code opens all of them; the blood banks need none.
 The same token opens `/api/v1/my-care/**`, where patients see, book, move and cancel their own appointments without the
 assistant, and see their queue token on the day. If a message sounds like an emergency, the answer has `emergency: true` and the page shows the number to call in all three
 languages.

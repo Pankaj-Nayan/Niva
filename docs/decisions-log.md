@@ -268,7 +268,7 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Where the state lives | In the layout above the services | The token and the conversation stay in memory only, as before, and survive moving between services. |
 | Messages | Kind, channel, time and outcome per appointment, with the appointment's current time | The texts are deleted once sent. Showing them again would need a new copy of patient data. |
 | Messages that failed | Shown as such | A patient who waits for a message should know that none will come. |
-| Blood Finder | A link to e-RaktKosh until Niva has verified data | A search without data would mislead people in need. |
+| Blood Finder | A link to e-RaktKosh until Niva has verified data (since 2026-12-24: verified data, see ADR-0027) | A search without data would mislead people in need. |
 | Chat on hospitals' websites | Unchanged | It is small, and framed by other sites. |
 
 ## Consent to the AI receptionist (2026-12-22)

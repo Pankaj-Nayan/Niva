@@ -1,0 +1,3 @@
+name,address,district,phone,open_all_day,verified_on
+"Example District Blood Centre","1 Example Road, Example Town",Example District,0000 000 0000,yes,2026-12-01
+"Example Charitable Blood Bank","2 Sample Street",Example District,,no,2026-11-20
