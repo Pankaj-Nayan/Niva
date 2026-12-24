@@ -72,7 +72,7 @@ Never paste a key into a chat, a slide or a screen share. Developer tools never 
 | Problem | Do this |
 |---|---|
 | No internet | Mock mode needs none once the images are built. Unset the real keys in `infrastructure/.env` and `up -d` again (about a minute), or keep the stack you started in mock mode. |
-| A model key fails (quota, wrong key, the provider is down) | The chat says "The AI receptionist is not available right now. Try again." and nothing is changed. Set `NIVA_AI_LLM_PROVIDER=mock` in `infrastructure/.env` and run `docker compose -f infrastructure/docker-compose.yml --profile app up -d ai-receptionist` (seconds). Developer tools shows which model answers. |
+| A model key fails (quota, wrong key, the provider is down) | Each patient conversation goes to staff with "The assistant was not available", and the patient is told someone will call (and 112 for an emergency): show that as the safe path. To go on with the assistant, set `NIVA_AI_LLM_PROVIDER=mock` in `infrastructure/.env` and run `docker compose -f infrastructure/docker-compose.yml --profile app up -d ai-receptionist` (seconds). Staff typing for a caller see "not available, try again". |
 | The SMS code doesn't arrive | Switch to the log sender (unset `NIVA_SMS_SENDER`, `up -d backend`) and read the code from the log. |
 | WhatsApp or Telegram doesn't answer | Use the simulator in **Developer tools**: the same engine, no network. |
 | A voice call doesn't connect | Show typed chat; the same assistant answers. A call needs the browser's microphone permission and port 7880 free. |

@@ -44,6 +44,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -184,6 +185,30 @@ class PatientChatIntegrationTests {
 		this.fixtures.get("/api/v1/access-log?action=REVEALED&reason=CALLING_PATIENT", this.clinic.admin())
 			.andExpect(jsonPath("$.items[0].recordId").value(session))
 			.andExpect(jsonPath("$.items[0].reason").value("CALLING_PATIENT"));
+	}
+
+	@Test
+	void whenTheAssistantFailsTheConversationGoesToStaffWhoCallBack() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "HINDI");
+		String session = sessionOf(patient);
+		this.ai.answer(503, "{\"detail\":\"internal detail\"}"); // a wrong key, a provider down, ...
+		send(patient, "mujhe appointment chahiye").andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("HANDOFF"))
+			.andExpect(jsonPath("$.reply").value(org.hamcrest.Matchers.startsWith("सहायक अभी काम नहीं कर रहा है")))
+			.andExpect(jsonPath("$.reply").value(org.hamcrest.Matchers.containsString("112")))
+			.andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("internal"))));
+		this.fixtures.get("/api/v1/receptionist/sessions/" + session, this.clinic.receptionist())
+			.andExpect(jsonPath("$.session.status").value("HANDOFF"))
+			.andExpect(jsonPath("$.session.handoffReason").value("The assistant was not available"))
+			.andExpect(jsonPath("$.session.callerPhone").value(Masks.phone(this.phone)))
+			.andExpect(jsonPath("$.messages.length()").value(2))
+			.andExpect(jsonPath("$.messages[0].content").value("mujhe appointment chahiye"));
+		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
+			.andExpect(jsonPath("$.items[0].id").value(session));
+
+		this.ai.answer(200, StubAiService.GREETING); // back (and forgets what it received), but staff have it now
+		send(patient, "hello?").andExpect(status().isConflict());
+		assertThat(this.ai.received()).as("the assistant no longer answers this conversation").isEmpty();
 	}
 
 	@Test
