@@ -167,6 +167,28 @@ class CareQueueIntegrationTests {
 	}
 
 	@Test
+	void responseTimesCountWhatCameInAndHowQuicklyItWasTaken() throws Exception {
+		String taken = conversation(MEDIUM);
+		conversation(HIGH);
+		this.jdbc.update("update care_cases set opened_at = opened_at - interval 10 minute where session_id = uuid_to_bin(?)",
+				taken);
+		this.fixtures.post("/api/v1/receptionist/urgent/" + taken + "/take-over", this.nurse, null)
+			.andExpect(status().isOk());
+		String path = "/api/v1/receptionist/response-times";
+		this.fixtures.get(path, this.clinic.receptionist())
+			.andExpect(jsonPath("$.days").value(7))
+			.andExpect(jsonPath("$.careTaken.answered").value(1))
+			.andExpect(jsonPath("$.careTaken.waiting").value(1))
+			.andExpect(jsonPath("$.careTaken.medianSeconds").value(org.hamcrest.Matchers.greaterThanOrEqualTo(600)))
+			.andExpect(jsonPath("$.careResolved.answered").value(0))
+			.andExpect(jsonPath("$.careResolved.medianSeconds").isEmpty())
+			.andExpect(jsonPath("$.careResolved.waiting").value(2));
+		this.fixtures.get(path, this.fixtures.clinic().admin()).andExpect(jsonPath("$.careTaken.waiting").value(0));
+		this.fixtures.get(path, this.nurse).andExpect(status().isForbidden());
+		this.fixtures.get(path + "?days=31", this.clinic.admin()).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void staffGoOnAndOffDuty() throws Exception {
 		this.fixtures.call(HttpMethod.PUT, "/api/v1/care/duty", this.nurse, "{\"onDuty\":true}")
 			.andExpect(status().isOk());

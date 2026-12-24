@@ -22,6 +22,9 @@ public interface CallbackRepository extends JpaRepository<Callback, UUID> {
 
 	List<Callback> findBySessionIdOrderByCreatedAt(UUID sessionId);
 
+	@Query("select c from Callback c where c.createdAt >= :since")
+	List<Callback> findCreatedSince(@Param("since") Instant since);
+
 	@Modifying
 	@Query("delete from Callback c where c.sessionId in :sessionIds")
 	void deleteOf(@Param("sessionIds") Collection<UUID> sessionIds);

@@ -1741,6 +1741,30 @@
         "required" : [ "phone" ],
         "type" : "object"
       },
+      "MeasureResponse" : {
+        "properties" : {
+          "answered" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "medianSeconds" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "slowestTenthSeconds" : {
+            "description" : "Nine in ten were answered within this",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "waiting" : {
+            "description" : "Still waiting for an answer",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "answered", "medianSeconds", "slowestTenthSeconds", "waiting" ],
+        "type" : "object"
+      },
       "MessageResponse" : {
         "properties" : {
           "author" : {
@@ -2903,6 +2927,28 @@
           }
         },
         "required" : [ "outcome" ],
+        "type" : "object"
+      },
+      "ResponseTimesResponse" : {
+        "properties" : {
+          "callbacksClosed" : {
+            "$ref" : "#/components/schemas/MeasureResponse",
+            "description" : "From a question until somebody marked it as called back; closed questions are deleted after a while"
+          },
+          "careResolved" : {
+            "$ref" : "#/components/schemas/MeasureResponse",
+            "description" : "From opening a care case until it was resolved"
+          },
+          "careTaken" : {
+            "$ref" : "#/components/schemas/MeasureResponse",
+            "description" : "From opening a care case until somebody took it"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "callbacksClosed", "careResolved", "careTaken", "days" ],
         "type" : "object"
       },
       "ResumeRequest" : {
@@ -7830,6 +7876,38 @@
           }
         },
         "summary" : "List conversations going on now",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/response-times" : {
+      "get" : {
+        "description" : "Of the urgent care cases and questions to call back about that came in during the last days. Times in seconds; null when nothing was answered yet.",
+        "operationId" : "responseTimes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "format" : "int32",
+            "maximum" : 30,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResponseTimesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "How quickly staff answer what the assistant hands them",
         "tags" : [ "AI receptionist" ]
       }
     },

@@ -585,6 +585,34 @@
           }
         },
         {
+          "name": "How quickly staff answer what the assistant hands them",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/response-times",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "response-times"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "1",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Of the urgent care cases and questions to call back about that came in during the last days. Times in seconds; null when nothing was answered yet."
+          }
+        },
+        {
           "name": "List conversations",
           "request": {
             "method": "GET",
