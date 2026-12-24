@@ -19,6 +19,11 @@ niva:
     tool-calls-per-minute: 30
   notification:
     sender: recording # RecordingNotificationSender
+  messaging:
+    webhook-base-url: https://api.niva.test
+    twilio-auth-token: test-auth-token
+    telegram-client: simulated
+    simulator: true
   scheduling:
     enabled: false # jobs are invoked directly in tests
   security:

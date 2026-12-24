@@ -16,9 +16,16 @@ public interface WhatsAppSender {
 	 * @param to E.164
 	 * @param templateId the provider's id of the approved template
 	 * @param values the template's placeholders, numbered from 1
+	 * @param reportPath where the provider reports whether the message arrived, or null for no report
 	 * @throws NotReachableException if trying again is pointless: the message should go by SMS
 	 */
-	void send(String from, String to, String templateId, Map<String, String> values);
+	void send(String from, String to, String templateId, Map<String, String> values, String reportPath);
+
+	/**
+	 * A reply in a conversation the patient started: free text is allowed for 24 hours after their last message.
+	 * Any exception counts as not sent.
+	 */
+	void sendText(String from, String to, String text);
 
 	/** Asks the provider, now, whether the hospital's number can send. */
 	SenderCheck check(String from);
@@ -44,7 +51,10 @@ public interface WhatsAppSender {
 		UNREACHABLE,
 
 		/** Development: nothing is sent, messages are only written to the log. */
-		NOT_LIVE
+		NOT_LIVE,
+
+		/** Telegram: the bot works, but Niva has no public address that Telegram could send messages to. */
+		NO_WEBHOOK
 
 	}
 

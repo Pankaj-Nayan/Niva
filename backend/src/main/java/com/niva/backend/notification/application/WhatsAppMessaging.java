@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import com.niva.backend.notification.NotificationChannel;
+import com.niva.backend.notification.Messenger;
 import com.niva.backend.notification.WhatsAppOptIns;
 import com.niva.backend.notification.WhatsAppSender;
 import com.niva.backend.notification.WhatsAppSender.SenderCheck;
@@ -56,7 +56,7 @@ public class WhatsAppMessaging implements WhatsAppOptIns {
 
 	@Transactional(readOnly = true)
 	public Optional<MessagingChannel> settings() {
-		return this.channels.findByChannel(NotificationChannel.WHATSAPP);
+		return this.channels.findByChannel(Messenger.WHATSAPP);
 	}
 
 	/** @param number the hospital's WhatsApp number, E.164 */
@@ -67,7 +67,7 @@ public class WhatsAppMessaging implements WhatsAppOptIns {
 			throw new InvalidRequestException("Give the WhatsApp number with its country code, such as +919876543210");
 		}
 		MessagingChannel channel = settings()
-			.orElseGet(() -> MessagingChannel.create(NotificationChannel.WHATSAPP));
+			.orElseGet(() -> MessagingChannel.create(Messenger.WHATSAPP));
 		channel.configure(address, enabled, by, this.clock.instant());
 		return this.channels.save(channel);
 	}
@@ -136,7 +136,7 @@ public class WhatsAppMessaging implements WhatsAppOptIns {
 		if (this.sender.isEmpty()) {
 			return Optional.empty();
 		}
-		return this.channels.findByChannel(NotificationChannel.WHATSAPP).filter(MessagingChannel::isEnabled);
+		return this.channels.findByChannel(Messenger.WHATSAPP).filter(MessagingChannel::isEnabled);
 	}
 
 	static String hash(String phone) {

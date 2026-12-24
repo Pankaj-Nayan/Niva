@@ -7,6 +7,7 @@ import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.WhatsAppSender.SenderCheck;
 import com.niva.backend.notification.application.Outbox;
 import com.niva.backend.notification.application.Outbox.Entry;
+import com.niva.backend.notification.application.TelegramMessaging;
 import com.niva.backend.notification.application.WhatsAppMessaging;
 import com.niva.backend.notification.application.WhatsAppMessaging.Provider;
 import com.niva.backend.notification.domain.MessagingChannel;
@@ -46,9 +47,12 @@ class MessagingController {
 
 	private final Outbox outbox;
 
-	MessagingController(WhatsAppMessaging whatsApp, Outbox outbox) {
+	private final TelegramMessaging telegram;
+
+	MessagingController(WhatsAppMessaging whatsApp, Outbox outbox, TelegramMessaging telegram) {
 		this.whatsApp = whatsApp;
 		this.outbox = outbox;
+		this.telegram = telegram;
 	}
 
 	@Operation(summary = "Show the WhatsApp settings", description = "Whether the platform can send at all "
@@ -75,6 +79,33 @@ class MessagingController {
 	@PreAuthorize(Access.HOSPITAL_ADMIN)
 	WhatsAppResponse checkWhatsApp() {
 		return WhatsAppResponse.of(this.whatsApp.provider(), this.whatsApp.check());
+	}
+
+	@Operation(summary = "Show the Telegram settings", description = "The hospital's bot, never its token, and the "
+			+ "result of its last check.")
+	@GetMapping("/telegram")
+	@PreAuthorize(Access.HOSPITAL_ADMIN)
+	TelegramResponse telegramSettings() {
+		return TelegramResponse.of(this.telegram.isLive(), this.telegram.settings().orElse(null));
+	}
+
+	@Operation(summary = "Set the Telegram bot", description = "The token from BotFather. Niva checks it with Telegram "
+			+ "at once (400 if Telegram doesn't know it) and has Telegram send the bot's messages here. Patients "
+			+ "share their number in the chat before they reach their appointments.")
+	@PutMapping("/telegram")
+	@PreAuthorize(Access.HOSPITAL_ADMIN)
+	TelegramResponse configureTelegram(@Valid @RequestBody TelegramBotRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return TelegramResponse.of(this.telegram.isLive(),
+				this.telegram.configure(request.token(), request.enabled(), UUID.fromString(jwt.getSubject())));
+	}
+
+	@Operation(summary = "Check the Telegram bot now", description = "Asks Telegram whether the token works and "
+			+ "registers the webhook again. NO_WEBHOOK: Niva has no public address (NIVA_WEBHOOK_BASE_URL).")
+	@PostMapping("/telegram/check")
+	@PreAuthorize(Access.HOSPITAL_ADMIN)
+	TelegramResponse checkTelegram() {
+		return TelegramResponse.of(this.telegram.isLive(), this.telegram.check());
 	}
 
 	@Operation(summary = "List messages to patients", description = "Newest first, with masked recipients. A "
@@ -105,6 +136,31 @@ class MessagingController {
 				return new WhatsAppResponse(provider, null, false, null, null);
 			}
 			return new WhatsAppResponse(provider, channel.getAddress(), channel.isEnabled(), channel.getCheckResult(),
+					channel.getCheckedAt());
+		}
+
+	}
+
+	record TelegramBotRequest(@Schema(description = "From BotFather, such as 123456:ABC-DEF…") @NotBlank @Size(
+			max = 200) String token, boolean enabled) {
+
+		@Override
+		public String toString() {
+			return "TelegramBotRequest[***]";
+		}
+
+	}
+
+	record TelegramResponse(@Schema(description = "False: simulated, nothing reaches Telegram") boolean live,
+			@Schema(description = "Null until an admin sets the bot") String username, boolean enabled,
+			@Schema(description = "Null until the bot was checked") SenderCheck checkResult,
+			@Schema(description = "Null until the bot was checked") Instant checkedAt) {
+
+		static TelegramResponse of(boolean live, MessagingChannel channel) {
+			if (channel == null) {
+				return new TelegramResponse(live, null, false, null, null);
+			}
+			return new TelegramResponse(live, channel.getAddress(), channel.isEnabled(), channel.getCheckResult(),
 					channel.getCheckedAt());
 		}
 

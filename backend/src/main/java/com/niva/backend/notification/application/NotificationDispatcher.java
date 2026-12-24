@@ -74,11 +74,14 @@ public class NotificationDispatcher {
 
 	private final WhatsAppProperties whatsAppProperties;
 
+	private final MessagingProperties messaging;
+
 	NotificationDispatcher(NotificationRepository notifications, NotificationSender sender,
 			Optional<SmsSender> smsSender, TemplateRenderer renderer,
 			SecretLinks links, NotificationProperties properties, JsonMapper jsonMapper,
 			TransactionTemplate transactions, Clock clock, Optional<WhatsAppSender> whatsAppSender,
-			WhatsAppMessaging whatsApp, WhatsAppProperties whatsAppProperties) {
+			WhatsAppMessaging whatsApp, WhatsAppProperties whatsAppProperties, MessagingProperties messaging) {
+		this.messaging = messaging;
 		this.whatsAppSender = whatsAppSender;
 		this.whatsApp = whatsApp;
 		this.whatsAppProperties = whatsAppProperties;
@@ -107,8 +110,11 @@ public class NotificationDispatcher {
 	@Scheduled(cron = "${niva.notification.cleanup-cron:0 45 3 * * *}", zone = "UTC")
 	public void purgeFinished() {
 		Instant cutoff = this.clock.instant().minus(this.properties.retention());
-		TenantContext.runAs(TenantScope.platformWide(), () -> this.transactions
-			.executeWithoutResult(status -> this.notifications.deleteFinishedBefore(cutoff)));
+		TenantContext.runAs(TenantScope.platformWide(), () -> this.transactions.executeWithoutResult(status -> {
+			this.notifications.deleteFinishedBefore(cutoff);
+			// No report came: the values are not needed any more.
+			this.notifications.forgetValuesOfSentBefore(this.clock.instant().minus(DeliveryReports.WAIT));
+		}));
 	}
 
 	private List<Notification> claimBatch() {
@@ -189,7 +195,8 @@ public class NotificationDispatcher {
 			Map<String, String> values = Map.of("1", variables.getOrDefault("patient", ""), "2",
 					variables.getOrDefault("doctor", ""), "3", variables.getOrDefault("when", ""), "4",
 					variables.getOrDefault("hospital", ""));
-			this.whatsAppSender.orElseThrow().send(from.get(), claimed.getRecipient(), template.get(), values);
+			this.whatsAppSender.orElseThrow()
+				.send(from.get(), claimed.getRecipient(), template.get(), values, DeliveryReports.path(claimed.getId()));
 		}
 		catch (NotReachableException ex) {
 			log.warn("Notification {} can't be delivered on WhatsApp, it goes by SMS", claimed.getId());
@@ -208,14 +215,17 @@ public class NotificationDispatcher {
 			}
 			return;
 		}
-		finish(claimed.getId(), notification -> notification.markSent(this.clock.instant()));
+		// With delivery reports, the values stay until WhatsApp delivered: an undelivered message still goes by SMS.
+		// Without a report they go a day later (purgeFinished).
+		boolean reported = this.messaging.receivesWebhooks();
+		finish(claimed.getId(), notification -> notification.markSent(this.clock.instant(), reported));
 	}
 
 	/**
 	 * Queues the same message as an SMS and finishes the WhatsApp one, in one transaction.
 	 * @param failed WhatsApp was tried and failed, rather than not tried at all
 	 */
-	private void bySms(UUID id, boolean failed, String reason) {
+	void bySms(UUID id, boolean failed, String reason) {
 		this.transactions.executeWithoutResult(status -> this.notifications.findById(id).ifPresent(whatsApp -> {
 			this.notifications.save(whatsApp.bySms(whatsApp.getRecipient(), this.clock.instant()));
 			if (failed) {

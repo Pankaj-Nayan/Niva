@@ -26,7 +26,12 @@ public record ReceptionistProperties(
 		@DefaultValue("20") int messagesPerMinute,
 		@DefaultValue("30m") Duration sessionIdle,
 		@DefaultValue PatientChat patientChat,
-		@DefaultValue Care care) {
+		@DefaultValue Care care,
+		@DefaultValue Messengers messengers) {
+
+	/** @param chatRetention a WhatsApp number or Telegram chat is forgotten after so long without a message */
+	public record Messengers(@DefaultValue("180d") Duration chatRetention) {
+	}
 
 	/**
 	 * @param highResponse a HIGH case nobody has taken is escalated after this long

@@ -24,6 +24,9 @@ niva:
     whatsapp-sender: ${NIVA_WHATSAPP_SENDER:log}
     log-content: true # the log sender prints whole messages, including invite links and
     # verification codes
+  messaging:
+    telegram-client: ${NIVA_TELEGRAM_CLIENT:simulated} # http to try a real bot
+    simulator: true # Settings > Messaging simulator
   security:
     public-api-docs: true
     jwt:

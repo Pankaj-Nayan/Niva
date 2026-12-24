@@ -6,12 +6,15 @@
  * audit and human handoff.
  * <p>
  * Staff use it for callers, and patients can use it on the hospital's website after verifying their
- * phone number. A patient's conversation can only touch that patient's own appointments.
+ * phone number, or on WhatsApp and Telegram once they agreed to its notice in the chat. A patient's
+ * conversation can only touch that patient's own appointments; on Telegram, none until the user shares
+ * their own number.
  * With the same proof, patients see and change their appointments without the assistant (My Care).
  * <p>
  * Owns: {@code ai_audit_log}, {@code receptionist_sessions},
  * {@code receptionist_messages}, {@code receptionist_settings},
- * {@code receptionist_callbacks}, {@code care_cases}, {@code care_case_events}, {@code care_duty}
+ * {@code receptionist_callbacks}, {@code care_cases}, {@code care_case_events}, {@code care_duty},
+ * {@code messenger_chats}, {@code messenger_inbox}
  * (all tenant-owned). It never
  * writes other modules' data directly. It goes through their APIs, so all business rules apply.
  */

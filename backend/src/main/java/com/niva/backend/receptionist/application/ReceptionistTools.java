@@ -108,7 +108,13 @@ public class ReceptionistTools {
 
 	public Callback requestCallback(ToolCaller caller, String question) {
 		return this.tools.call(caller, "request_callback", arguments("question", "***"),
-				() -> this.callbacks.request(conversation(caller), question), callback -> "callback " + callback.getId());
+				() -> {
+					ReceptionistSession session = conversation(caller);
+					if (session.getChannel() == SessionChannel.PATIENT) {
+						requireVerified(session); // staff need a number to call back
+					}
+					return this.callbacks.request(session, question);
+				}, callback -> "callback " + callback.getId());
 	}
 
 	public List<DepartmentInfo> departments(ToolCaller caller, String query) {
@@ -227,12 +233,17 @@ public class ReceptionistTools {
 		return this.doctors.findAll(found.stream().map(AppointmentInfo::doctorId).distinct().toList());
 	}
 
-	/** Patients on the website may use the number they verified and no other, whatever the model asks for. */
+	/**
+	 * Patients on the website, WhatsApp or Telegram may use the number they verified and no other, whatever the model
+	 * asks for. On Telegram, nobody has verified a number until the user shares it.
+	 */
 	private ReceptionistSession requireMayUse(ToolCaller caller, String phone) {
 		ReceptionistSession session = conversation(caller);
-		if (session.getChannel() == SessionChannel.PATIENT
-				&& !this.patients.normalizePhone(phone).equals(session.getVerifiedPhone())) {
-			throw new InvalidRequestException("This caller can only use the phone number they verified");
+		if (session.getChannel() == SessionChannel.PATIENT) {
+			requireVerified(session);
+			if (!this.patients.normalizePhone(phone).equals(session.getVerifiedPhone())) {
+				throw new InvalidRequestException("This caller can only use the phone number they verified");
+			}
 		}
 		return session;
 	}
@@ -240,12 +251,22 @@ public class ReceptionistTools {
 	/** @return whether the patient is writing, not staff */
 	private boolean requireMayBookFor(ToolCaller caller, UUID patientId) {
 		ReceptionistSession session = conversation(caller);
-		if (session.getChannel() == SessionChannel.PATIENT && this.patients.find(patientId)
-			.filter(patient -> session.getVerifiedPhone().equals(patient.contactPhone()))
-			.isEmpty()) {
-			throw new ResourceNotFoundException("Patient");
+		if (session.getChannel() == SessionChannel.PATIENT) {
+			requireVerified(session);
+			if (this.patients.find(patientId)
+				.filter(patient -> session.getVerifiedPhone().equals(patient.contactPhone()))
+				.isEmpty()) {
+				throw new ResourceNotFoundException("Patient");
+			}
 		}
 		return session.getChannel() == SessionChannel.PATIENT;
+	}
+
+	private static void requireVerified(ReceptionistSession session) {
+		if (session.getVerifiedPhone() == null) {
+			throw new InvalidRequestException("The caller has not shared their phone number yet. Ask them to tap the "
+					+ "button that shares it; until then, help only with general questions.");
+		}
 	}
 
 	private ReceptionistSession conversation(ToolCaller caller) {

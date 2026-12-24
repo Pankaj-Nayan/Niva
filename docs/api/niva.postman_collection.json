@@ -2597,6 +2597,158 @@
           }
         },
         {
+          "name": "Write as a patient (simulator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/simulator/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "simulator",
+                "messages"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Development only, 404 otherwise. 409 if the hospital hasn't switched the messenger on. The assistant answers within seconds; read the replies with the next call.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"<from>\",\n  \"messenger\": \"WHATSAPP\",\n  \"sharedPhone\": \"<sharedPhone>\",\n  \"text\": \"<text>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read the replies to a simulated patient",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/simulator/replies?messenger=WHATSAPP&from=<from>",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "simulator",
+                "replies"
+              ],
+              "query": [
+                {
+                  "key": "messenger",
+                  "value": "WHATSAPP",
+                  "disabled": false
+                },
+                {
+                  "key": "from",
+                  "value": "<from>",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            },
+            "description": "Development only, 404 otherwise. Oldest first, the latest 50, kept in memory until the backend restarts."
+          }
+        },
+        {
+          "name": "Show the Telegram settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/telegram",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "telegram"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "The hospital's bot, never its token, and the result of its last check."
+          }
+        },
+        {
+          "name": "Set the Telegram bot",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/telegram",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "telegram"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "The token from BotFather. Niva checks it with Telegram at once (400 if Telegram doesn't know it) and has Telegram send the bot's messages here. Patients share their number in the chat before they reach their appointments.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"token\": \"<token>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Check the Telegram bot now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/telegram/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "telegram",
+                "check"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Asks Telegram whether the token works and registers the webhook again. NO_WEBHOOK: Niva has no public address (NIVA_WEBHOOK_BASE_URL)."
+          }
+        },
+        {
           "name": "Show the WhatsApp settings",
           "request": {
             "method": "GET",

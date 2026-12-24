@@ -17,6 +17,22 @@ final class EncryptedColumns {
 
 	}
 
+	static class ChannelSecret extends EncryptedText {
+
+		ChannelSecret(Encryption encryption) {
+			super(encryption, "messaging_channels.secret");
+		}
+
+	}
+
+	static class WebhookSecret extends EncryptedText {
+
+		WebhookSecret(Encryption encryption) {
+			super(encryption, "messaging_channels.webhook_secret");
+		}
+
+	}
+
 	static class Variables extends EncryptedText {
 
 		Variables(Encryption encryption) {

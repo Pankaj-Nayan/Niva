@@ -47,6 +47,11 @@ public class ReceptionistSession {
 	@Column(nullable = false, updatable = false, length = 20)
 	private SessionChannel channel;
 
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, updatable = false, length = 20)
+	private SessionMedium medium;
+
 	/** The user, for {@link SessionChannel#STAFF} only. */
 	@Column(name = "started_by", updatable = false)
 	private UUID startedBy;
@@ -132,10 +137,19 @@ public class ReceptionistSession {
 		return session;
 	}
 
+	/** @param verifiedPhone null on Telegram until the user shared their number */
+	public static ReceptionistSession startOnMessenger(SessionMedium medium, String verifiedPhone, Language language,
+			Instant now) {
+		ReceptionistSession session = startForPatient(verifiedPhone, language, null, now);
+		session.medium = medium;
+		return session;
+	}
+
 	private static ReceptionistSession start(SessionChannel channel, Language language, Instant now) {
 		ReceptionistSession session = new ReceptionistSession();
 		session.id = UUID.randomUUID();
 		session.channel = channel;
+		session.medium = SessionMedium.WEB;
 		session.language = language;
 		session.status = SessionStatus.ACTIVE;
 		session.urgency = Urgency.NONE;

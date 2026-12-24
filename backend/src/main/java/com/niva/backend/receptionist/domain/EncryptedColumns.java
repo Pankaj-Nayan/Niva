@@ -49,4 +49,28 @@ final class EncryptedColumns {
 
 	}
 
+	static class ChatAddress extends EncryptedText {
+
+		ChatAddress(Encryption encryption) {
+			super(encryption, "messenger_chats.address");
+		}
+
+	}
+
+	static class ChatPhone extends EncryptedText {
+
+		ChatPhone(Encryption encryption) {
+			super(encryption, "messenger_chats.verified_phone");
+		}
+
+	}
+
+	static class InboxContent extends EncryptedText {
+
+		InboxContent(Encryption encryption) {
+			super(encryption, "messenger_inbox.content");
+		}
+
+	}
+
 }

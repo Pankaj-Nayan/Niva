@@ -46,4 +46,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 	@Query("delete from Notification n where n.status <> NotificationStatus.PENDING and n.createdAt < :cutoff")
 	int deleteFinishedBefore(@Param("cutoff") Instant cutoff);
 
+	@Modifying
+	@Query("update Notification n set n.variables = null where n.status <> NotificationStatus.PENDING "
+			+ "and n.variables is not null and n.updatedAt < :cutoff")
+	int forgetValuesOfSentBefore(@Param("cutoff") Instant cutoff);
+
 }
