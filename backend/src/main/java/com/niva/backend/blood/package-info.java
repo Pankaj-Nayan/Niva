@@ -6,7 +6,7 @@
  * Owns: {@code blood_banks}, {@code blood_donors}, {@code blood_contact_reveals} (tenant-owned; donors
  * are personal data).
  */
-@ApplicationModule(displayName = "Blood Finder", allowedDependencies = { "shared", "hospital", "patient" })
+@ApplicationModule(displayName = "Blood Finder", allowedDependencies = { "shared", "hospital", "patient", "audit" })
 package com.niva.backend.blood;
 
 import org.springframework.modulith.ApplicationModule;

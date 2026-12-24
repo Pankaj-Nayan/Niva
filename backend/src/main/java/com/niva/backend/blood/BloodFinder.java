@@ -105,6 +105,11 @@ public class BloodFinder {
 		return forStaff(donor);
 	}
 
+	/** A donor's number, for staff who call them. The caller writes the reveal to the access log. */
+	public String donorPhone(UUID id) {
+		return this.donors.findOneById(id).map(BloodDonor::getPhone).orElseThrow(() -> new ResourceNotFoundException("Donor"));
+	}
+
 	/** The donor registered with a verified number, if any and not withdrawn. */
 	public Optional<Donor> donorOf(String verifiedPhone) {
 		return this.donors.findByPhone(verifiedPhone).filter(BloodDonor::isActive).map(this::forStaff);

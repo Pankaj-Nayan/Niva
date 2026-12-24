@@ -5,12 +5,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.niva.backend.audit.AccessTrail;
+import com.niva.backend.audit.AccessedRecord;
+import com.niva.backend.audit.RevealReason;
 import com.niva.backend.blood.BloodFinder;
 import com.niva.backend.blood.BloodFinder.Bank;
 import com.niva.backend.blood.BloodFinder.Donor;
 import com.niva.backend.blood.BloodFinder.NewBank;
 import com.niva.backend.blood.BloodFinder.NewDonor;
 import com.niva.backend.blood.BloodGroup;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,8 +51,11 @@ class BloodController {
 
 	private final BloodFinder finder;
 
-	BloodController(BloodFinder finder) {
+	private final AccessTrail trail;
+
+	BloodController(BloodFinder finder, AccessTrail trail) {
 		this.finder = finder;
+		this.trail = trail;
 	}
 
 	@Operation(summary = "List blood banks", description = "By district, as the imported source lists them.")
@@ -71,12 +78,24 @@ class BloodController {
 			.toList();
 	}
 
-	@Operation(summary = "List donors", description = "Withdrawn donors last. Their numbers are for the hospital to "
-			+ "call them.")
+	@Operation(summary = "List donors", description = "Withdrawn donors last. Numbers are masked; viewing the list is "
+			+ "written to the access log.")
 	@GetMapping("/donors")
 	@PreAuthorize(Access.FRONT_DESK)
 	List<DonorResponse> donors(@RequestParam(required = false) BloodGroup bloodGroup) {
-		return this.finder.donorsForStaff(bloodGroup).stream().map(DonorResponse::from).toList();
+		List<Donor> donors = this.finder.donorsForStaff(bloodGroup);
+		this.trail.viewed(donors.stream().map(donor -> AccessedRecord.donor(donor.id())).toList());
+		return donors.stream().map(DonorResponse::masked).toList();
+	}
+
+	@Operation(summary = "Show a donor's number", description = "To call them. Masked elsewhere. Every reveal is "
+			+ "written to the access log with its reason.")
+	@PostMapping("/donors/{id}/reveal")
+	@PreAuthorize(Access.FRONT_DESK)
+	RevealedPhone revealDonorPhone(@PathVariable UUID id, @Valid @RequestBody RevealRequest request) {
+		String phone = this.finder.donorPhone(id);
+		this.trail.revealed(AccessedRecord.donor(id), request.reason());
+		return new RevealedPhone(phone);
 	}
 
 	@Operation(summary = "Register a donor", description = "With the donor's consent, given to the member of staff. "
@@ -92,7 +111,7 @@ class BloodController {
 	@PostMapping("/donors/{id}/withdraw")
 	@PreAuthorize(Access.FRONT_DESK)
 	DonorResponse withdrawDonor(@PathVariable UUID id) {
-		return DonorResponse.from(this.finder.withdrawByStaff(id));
+		return DonorResponse.masked(this.finder.withdrawByStaff(id));
 	}
 
 	record ImportRequest(
@@ -139,13 +158,37 @@ class BloodController {
 
 	}
 
-	record DonorResponse(UUID id, @PersonalData String fullName, @PersonalData String phone, BloodGroup bloodGroup,
+	record RevealRequest(@NotNull RevealReason reason) {
+	}
+
+	record RevealedPhone(@PersonalData String phone) {
+
+		@Override
+		public String toString() {
+			return "RevealedPhone[***]";
+		}
+
+	}
+
+	record DonorResponse(UUID id, @PersonalData String fullName,
+			@Schema(description = "Masked, only the last four digits, except right after registering the donor")
+			@PersonalData String phone,
+			BloodGroup bloodGroup,
 			String district, boolean sharePhone,
 			@Schema(description = "Registered by the donor, not by staff") boolean self, Instant consentAt,
 			boolean active, @Schema(description = "How often callers got the number") long timesShared) {
 
+		/** Right after staff typed the number. */
 		static DonorResponse from(Donor donor) {
-			return new DonorResponse(donor.id(), donor.fullName(), donor.phone(), donor.bloodGroup(), donor.district(),
+			return of(donor, donor.phone());
+		}
+
+		static DonorResponse masked(Donor donor) {
+			return of(donor, Masks.phone(donor.phone()));
+		}
+
+		private static DonorResponse of(Donor donor, String phone) {
+			return new DonorResponse(donor.id(), donor.fullName(), phone, donor.bloodGroup(), donor.district(),
 					donor.sharePhone(), donor.self(), donor.consentAt(), donor.active(), donor.timesShared());
 		}
 
