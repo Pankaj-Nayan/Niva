@@ -91,7 +91,49 @@ def test_questions_about_doses_are_recognised(question: str) -> None:
 
 @pytest.mark.parametrize(
     "question",
-    ["I have a headache, what should I take", "Book Dr. Rao for tomorrow", "Can I take my son along?"],
+    [
+        "How many paracetamol can I take?",
+        "how much ibuprofen is ok for a child",
+        "How often can I take Crocin?",
+        "Can I take Dolo 650 with food?",
+        "Should my son take antibiotics for this?",
+        "Is it safe to take aspirin and combiflam together?",
+        "When do I stop the amoxicillin?",
+        "Can I give my mother a painkiller?",
+        "kitni paracetamol le sakta hoon",
+        "dolo kab leni hai",
+        "क्या मैं पैरासिटामोल ले सकता हूँ?",
+        "क्रोसिन दिन में कितनी बार लूं?",
+        "एंटीबायोटिक कब तक लेना है?",
+        "ನಾನು ಎಷ್ಟು ಪ್ಯಾರಸಿಟಮಾಲ್ ತೆಗೆದುಕೊಳ್ಳಬಹುದು?",
+        "ಆಂಟಿಬಯೋಟಿಕ್ ಯಾವಾಗ ತೆಗೆದುಕೊಳ್ಳಬೇಕು?",
+        "ಮಗುವಿಗೆ ನೋವು ನಿವಾರಕ ಕೊಡಬಹುದೇ?",
+    ],
+)
+def test_questions_about_taking_a_named_drug_are_recognised(question: str) -> None:
+    assert asks_about_medicine(question)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "I have a headache, what should I take",
+        "Book Dr. Rao for tomorrow",
+        "Can I take my son along?",
+        "What time do you open?",
+        "Can I book a doctor for fever?",
+        "When is my appointment?",
+        "How much does a consultation cost?",
+        "How many doctors work on Sunday?",
+        "Do you have a pharmacy?",
+        "I take paracetamol every day, I want to see a doctor",  # no question about taking it
+        "आप कितने बजे खुलते हैं?",
+        "बुखार के लिए डॉक्टर से मिलना है",
+        "मेरी अपॉइंटमेंट कब है?",
+        "ನೀವು ಎಷ್ಟು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೀರಿ?",
+        "ಜ್ವರಕ್ಕೆ ವೈದ್ಯರನ್ನು ಬುಕ್ ಮಾಡಬಹುದೇ?",
+        "ನನ್ನ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಯಾವಾಗ?",
+    ],
 )
 def test_other_questions_are_not_about_doses(question: str) -> None:
     assert not asks_about_medicine(question)

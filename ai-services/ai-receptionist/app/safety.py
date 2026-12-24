@@ -24,16 +24,19 @@ _UNIT = (
     r"मिलीग्राम|एमजी|एमएल|गोली|गोलियां|गोलियाँ|टैबलेट|कैप्सूल|चम्मच|बूंद|बूँद|"
     r"ಮಿಲಿಗ್ರಾಂ|ಮಿ\.ಗ್ರಾಂ|ಎಂಜಿ|ಮಾತ್ರೆ|ಮಾತ್ರೆಗಳು|ಕ್ಯಾಪ್ಸೂಲ್|ಚಮಚ|ಹನಿ)"
 )
+_DRUGS = (
+    "paracetamol", "acetaminophen", "ibuprofen", "aspirin", "crocin", "dolo", "combiflam", "antibiotic",
+    "antibiotics", "amoxicillin", "azithromycin", "cetirizine", "metformin", "painkiller", "painkillers",
+    "पैरासिटामोल", "एंटीबायोटिक", "क्रोसिन", "दर्द निवारक",
+    "ಪ್ಯಾರಸಿಟಮಾಲ್", "ಆಂಟಿಬಯೋಟಿಕ್", "ನೋವು ನಿವಾರಕ",
+)  # fmt: skip
 _DOSE = re.compile(
     rf"\d+(?:\.\d+)?\s?{_UNIT}(?![a-z])"
     r"|\b(?:once|twice|thrice|one|two|three|four|\d)\s+(?:times?\s+)?(?:a|per|every)\s+day\b"
     r"|\bevery\s+\d+\s+hours?\b"
     r"|दिन में (?:एक|दो|तीन|चार|\d) बार|ದಿನಕ್ಕೆ (?:ಒಂದು|ಎರಡು|ಮೂರು|ನಾಲ್ಕು|\d) ಬಾರಿ|"
     + _words(
-        "paracetamol", "acetaminophen", "ibuprofen", "aspirin", "crocin", "dolo", "combiflam", "antibiotic",
-        "antibiotics", "amoxicillin", "azithromycin", "cetirizine", "metformin", "painkiller", "painkillers",
-        "पैरासिटामोल", "एंटीबायोटिक", "क्रोसिन", "दर्द निवारक", "दवा लें", "दवाई लें", "दवा ले लें",
-        "ಪ್ಯಾರಸಿಟಮಾಲ್", "ಆಂಟಿಬಯೋಟಿಕ್", "ನೋವು ನಿವಾರಕ", "ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳಿ", "ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಿ",
+        *_DRUGS, "दवा लें", "दवाई लें", "दवा ले लें", "ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳಿ", "ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಿ",
     )
 )  # fmt: skip
 
@@ -102,9 +105,30 @@ _MEDICINE_QUESTION = re.compile(
 )  # fmt: skip
 
 
+_DRUG = re.compile(_words(*_DRUGS))
+# How much, how many, how often, when, or whether to take or give it. Asked with a named drug only:
+# "can I take my son along?" is no question about a medicine.
+_TAKING = re.compile(
+    r"\bhow (?:much|many|often|long)\b|\bwhen\b|\bhow soon\b"
+    r"|\b(?:can|could|should|may|must|do|does|shall)\s+(?:i|we|he|she|they|my\s+\w+)\s+"
+    r"(?:\w+\s+)?(?:take|have|give|use|eat|drink)\b"
+    r"|\b(?:is|are)\s+(?:it|they)\s+(?:ok|okay|safe|fine|alright)\b|\bsafe to\b"
+    r"|\b(?:kitni|kitna|kitne|kab|le sakt[ae]|le sakti|loon|lun|leni|lena|de sakt[ae]|de sakti)\b|"
+    + _words(
+        "कितनी", "कितना", "कितने", "कब", "ले सकता", "ले सकती", "ले सकते", "लूं", "लूँ", "लेनी", "लेना",
+        "दे सकता", "दे सकती", "दे सकते", "दूं", "दूँ", "सुरक्षित",
+        "ಎಷ್ಟು", "ಯಾವಾಗ", "ತೆಗೆದುಕೊಳ್ಳಬಹುದ", "ತೆಗೆದುಕೊಳ್ಳಬೇಕ", "ತೆಗೆದುಕೊಳ್ಳಲ", "ಕೊಡಬಹುದ", "ಕೊಡಬೇಕ",
+        "ಸುರಕ್ಷಿತ",
+    )
+)  # fmt: skip
+
+
 def asks_about_medicine(text: str) -> bool:
     """A question about doses or when to take a medicine: only the doctor's instructions answer it."""
-    return _MEDICINE_QUESTION.search(_normalize(text)) is not None
+    normalized = _normalize(text)
+    return _MEDICINE_QUESTION.search(normalized) is not None or (
+        _DRUG.search(normalized) is not None and _TAKING.search(normalized) is not None
+    )
 
 
 def _normalize(text: str) -> str:
