@@ -2,18 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { LANGUAGES } from "@/components/languages";
 import { MaskedPhone } from "@/components/reveal";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, SelectField, Tag, TextField, text } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
-import { API_URL } from "@/lib/api/config";
 import type { CareCase, CareCaseDetails, CareEvent, CareOutcome, Carer, ChatMessage, ChatSession, Urgency } from "@/lib/api/types";
-import { accessToken } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/use-session";
 import { useHospital } from "@/lib/queries";
-import { readEvents } from "@/lib/server-events";
+import { useEventStream } from "@/lib/use-event-stream";
 import { formatMoment } from "@/lib/time";
 
 type Conversation = { session: ChatSession; messages: ChatMessage[]; urgencySummary: string | null };
@@ -61,52 +59,17 @@ export function useOpenCases() {
   });
 }
 
-const wait = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-
 /**
  * Listens while a page of the workspace is open. An event only names a case or conversation, so the lists are
- * loaded again. The backend ends the stream when the access token expires; it is opened again with a fresh one.
+ * loaded again.
  */
 function useUrgentStream() {
   const client = useQueryClient();
-  useEffect(() => {
-    const stop = new AbortController();
-    void (async () => {
-      let failures = 0;
-      while (!stop.signal.aborted) {
-        try {
-          const token = await accessToken();
-          if (token === undefined) return;
-          const response = await fetch(`${API_URL}/api/v1/receptionist/urgent/stream`, {
-            headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
-            signal: stop.signal,
-          });
-          if (response.status === 403) return;
-          if (response.ok) {
-            failures = 0;
-            // "ready" too: whatever happened while the stream was closed is loaded then.
-            await readEvents(response, () => {
-              void client.invalidateQueries({ queryKey: ["care"] });
-              void client.invalidateQueries({ queryKey: ["urgent"] });
-              void client.invalidateQueries({ queryKey: ["chats"] });
-            });
-          }
-        } catch {
-          // Offline, or the page was left. Tried again below unless it was left.
-        }
-        failures += 1;
-        await wait(Math.min(30_000, 1_000 * 2 ** Math.min(failures, 5)), stop.signal);
-      }
-    })();
-    return () => stop.abort();
-  }, [client]);
+  useEventStream("/api/v1/receptionist/urgent/stream", () => {
+    void client.invalidateQueries({ queryKey: ["care"] });
+    void client.invalidateQueries({ queryKey: ["urgent"] });
+    void client.invalidateQueries({ queryKey: ["chats"] });
+  });
 }
 
 /** On every page of staff who take cases: cases nobody has taken yet. */

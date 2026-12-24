@@ -2301,6 +2301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptionist/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List conversations going on now
+         * @description Not ended and with a message within the idle time of a conversation; the latest first. At most 50.
+         */
+        get: operations["listOngoing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receptionist/sessions": {
         parameters: {
             query?: never;
@@ -7341,6 +7361,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RevealedPhone"];
+                };
+            };
+        };
+    };
+    listOngoing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionResponse"][];
                 };
             };
         };

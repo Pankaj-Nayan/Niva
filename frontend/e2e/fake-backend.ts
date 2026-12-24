@@ -52,6 +52,10 @@ export class FakeBackend {
   /** Open urgent conversations, as the backend lists them. */
   urgent: (Record<string, unknown> & { id: string })[] = [];
   urgentStreams = 0;
+  /** Conversations going on now, and what was said in them; the live page sees changes at its next event. */
+  live: (Record<string, unknown> & { id: string })[] = [];
+  liveMessages: Record<string, { author: string; content: string }[]> = {};
+  liveStreams = 0;
   /** Cases of the care queue, open and resolved. */
   cases: (Record<string, unknown> & { id: string; sessionId: string; state: string })[] = [];
   history: Record<string, Record<string, unknown>[]> = {};
@@ -222,9 +226,10 @@ export class FakeBackend {
       return route.fulfill({ status: 204, headers });
     }
     const url = new URL(request.url());
-    if (url.pathname === "/api/v1/receptionist/urgent/stream") {
+    if (url.pathname === "/api/v1/receptionist/urgent/stream" || url.pathname === "/api/v1/receptionist/live/stream") {
       // A real stream stays open; this one ends at once, and the page opens it again.
-      this.urgentStreams++;
+      if (url.pathname.includes("urgent")) this.urgentStreams++;
+      else this.liveStreams++;
       return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": "text/event-stream" }, body: "event:ready\ndata:{}\n\n" });
     }
     const body = (request.postDataJSON() ?? {}) as Record<string, string>;
@@ -430,7 +435,7 @@ export class FakeBackend {
       if (!body.reason) return [400, { detail: "Say why", errors: { reason: "must not be null" } }];
       const [, kind, id = ""] = reveal;
       const patient = this.patients.find((p) => p.id === id);
-      const phone = kind === "patients" ? patient?.phone : kind === "receptionist/callbacks" ? this.callbacks.find((c) => c.id === id)?.phone : this.urgent.find((c) => c.id === id)?.callerPhone;
+      const phone = kind === "patients" ? patient?.phone : kind === "receptionist/callbacks" ? this.callbacks.find((c) => c.id === id)?.phone : [...this.urgent, ...this.live].find((c) => c.id === id)?.callerPhone;
       if (phone === undefined) return [404, {}];
       this.reveals.push({ id, reason: String(body.reason) });
       return [200, patient && kind === "patients" ? { phone: patient.phone, contactPhone: patient.contactPhone, dateOfBirth: patient.dateOfBirth } : { phone }];
@@ -497,7 +502,7 @@ export class FakeBackend {
     if (care) return care;
     const urgent = /^(GET|POST) \/receptionist\/urgent\/(\w+)(?:\/(take-over|end))?$/.exec(call);
     if (urgent) {
-      const found = this.urgent.find((s) => s.id === urgent[2]);
+      const found = this.urgent.find((s) => s.id === urgent[2]) ?? (urgent[3] === "take-over" ? this.live.find((s) => s.id === urgent[2]) : undefined);
       if (!found) return [404, {}];
       if (urgent[3] === "take-over") Object.assign(found, { status: "HANDOFF", takenOverBy: "u1", takenOverAt: new Date().toISOString() });
       if (urgent[3] === "end") {
@@ -512,6 +517,9 @@ export class FakeBackend {
       ];
       return [200, { session: maskSession(found), messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
     }
+    if (call === "GET /receptionist/live") return [200, this.live.filter((s) => s.status !== "ENDED").map(maskSession)];
+    const watched = this.live.find((s) => call === `GET /receptionist/sessions/${s.id}`);
+    if (watched) return [200, { session: maskSession(watched), messages: (this.liveMessages[watched.id] ?? []).map((m) => ({ ...m, source: null, createdAt: new Date().toISOString() })) }];
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];
     if (call === "GET /receptionist/settings") return [200, { enabled: true, widgetEnabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
