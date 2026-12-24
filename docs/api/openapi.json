@@ -1092,6 +1092,26 @@
         "required" : [ "description", "id", "name" ],
         "type" : "object"
       },
+      "DevToolsResponse" : {
+        "properties" : {
+          "apiDocs" : {
+            "description" : "The API description is served at /v3/api-docs",
+            "type" : "boolean"
+          },
+          "services" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceResponse"
+            },
+            "type" : "array"
+          },
+          "simulators" : {
+            "description" : "Admins can write as a patient on WhatsApp and Telegram",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "apiDocs", "services", "simulators" ],
+        "type" : "object"
+      },
       "DoctorChoice" : {
         "properties" : {
           "department" : {
@@ -3016,6 +3036,32 @@
           }
         },
         "required" : [ "language", "phone" ],
+        "type" : "object"
+      },
+      "ServiceResponse" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "missingSettings" : {
+            "description" : "Names of environment variables to set; never their values",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "mode" : {
+            "enum" : [ "LIVE", "SIMULATED", "OFF", "UNREACHABLE" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "detail", "missingSettings", "mode", "name", "purpose" ],
         "type" : "object"
       },
       "SessionDetailsResponse" : {
@@ -5101,6 +5147,26 @@
         },
         "summary" : "Update, activate or deactivate a department",
         "tags" : [ "Departments" ]
+      }
+    },
+    "/api/v1/dev-tools/services" : {
+      "get" : {
+        "description" : "Asks the AI services for their health, at most a few seconds each.",
+        "operationId" : "services",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DevToolsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Which outside services are real, simulated or off",
+        "tags" : [ "Developer tools" ]
       }
     },
     "/api/v1/doctors" : {

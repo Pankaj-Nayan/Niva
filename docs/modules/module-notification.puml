@@ -17,13 +17,13 @@ top to bottom direction
 
 System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+    Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "Appointment Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.Notifications, "Notifications", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
-    Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }

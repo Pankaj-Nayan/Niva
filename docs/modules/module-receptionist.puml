@@ -17,6 +17,7 @@ top to bottom direction
 
 System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
   Container_Boundary("NivaBackendApplication.NivaBackendApplication_boundary", "NivaBackendApplication", $tags="") {
+    Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.BloodFinder, "Blood Finder", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.DoctorManagement, "Doctor Management", $techn="Module", $descr="", $tags="", $link="")
@@ -29,11 +30,11 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
     Component(NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "Department Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalInformation, "Hospital Information", $techn="Module", $descr="", $tags="", $link="")
-    Component(NivaBackendApplication.NivaBackendApplication.IdentityandAccessManagement, "Identity and Access Management", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
+Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.MedicineReminders, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.BloodFinder, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.HospitalInformation, "uses", $techn="", $tags="", $link="")
@@ -82,7 +83,6 @@ Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApp
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.AppointmentManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.DoctorManagement, "uses", $techn="", $tags="", $link="")
-Rel(NivaBackendApplication.NivaBackendApplication.AIReceptionist, NivaBackendApplication.NivaBackendApplication.DepartmentManagement, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

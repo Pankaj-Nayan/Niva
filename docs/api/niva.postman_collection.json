@@ -1930,6 +1930,33 @@
       ]
     },
     {
+      "name": "Developer tools",
+      "item": [
+        {
+          "name": "Which outside services are real, simulated or off",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dev-tools/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dev-tools",
+                "services"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Asks the AI services for their health, at most a few seconds each."
+          }
+        }
+      ]
+    },
+    {
       "name": "Doctors",
       "item": [
         {
