@@ -24,7 +24,7 @@ test("one code opens every service, and the conversation survives going back and
   await expect(page.getByText("Booking confirmed")).toBeVisible();
   await expect(page.getByText("Could not be sent by SMS")).toBeVisible();
 
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   await page.getByRole("link", { name: "Talk to Niva" }).click();
   await page.getByRole("button", { name: "I agree" }).click();
   await page.getByLabel("Your message").fill("visiting hours");
@@ -35,7 +35,7 @@ test("one code opens every service, and the conversation survives going back and
   // changes, before the router has written the history entry: wait for the address before going back.
   await page.goBack(); // the button of the phone
   await expect(page).toHaveURL("/care/city-general");
-  await page.getByRole("link", { name: "My Care" }).click();
+  await page.getByRole("navigation", { name: "Services" }).getByRole("link", { name: "My Care" }).click();
   await expect(page).toHaveURL("/care/city-general/my-care");
   await expect(page.getByText("Dr. Meera Rao")).toBeVisible();
   await page.goBack();
@@ -58,9 +58,9 @@ test("without the assistant, and when the time is up", async ({ page, context })
   await page.goto("/care/city-general/talk");
   await verify(page);
   await page.getByRole("button", { name: "Continue without the assistant" }).click();
-  await page.getByRole("link", { name: "My Care" }).click();
+  await page.getByRole("link", { name: "My Care", exact: true }).click();
   await expect(page.getByText("You have no upcoming appointments.")).toBeVisible();
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   backend.patientTokenExpired = true;
   await page.getByRole("link", { name: "Messages" }).click();
   await expect(page.getByText("Your time is up")).toBeVisible();

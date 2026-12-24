@@ -21,6 +21,7 @@ import com.niva.backend.receptionist.application.ServiceTokenIssuer;
 import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.TestFixtures;
 import com.niva.backend.support.TestFixtures.Clinic;
@@ -98,6 +99,7 @@ class MyCareIntegrationTests {
 		book(this.patient, ten, null).andExpect(status().isBadRequest()); // a name is needed
 		String id = TestFixtures.read(book(this.patient, ten, "Ravi Kumar").andExpect(status().isOk()), "$.id");
 		mine().andExpect(jsonPath("$.patientName").value("Ravi Kumar"))
+			.andExpect(jsonPath("$.phone").value(Masks.phone(this.phone))) // masked, for the profile
 			.andExpect(jsonPath("$.upcoming[0].id").value(id))
 			.andExpect(jsonPath("$.upcoming[0].token").isEmpty()); // only on the day
 		this.fixtures.get("/api/v1/appointments/" + id, this.clinic.receptionist())

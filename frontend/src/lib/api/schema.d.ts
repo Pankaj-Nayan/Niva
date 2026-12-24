@@ -3517,6 +3517,11 @@ export interface components {
             past: components["schemas"]["MyAppointmentResponse"][];
             /** @description Null if nobody is registered with the number yet: the first booking then needs a name */
             patientName: string;
+            /**
+             * @description The confirmed number, masked: only the last four digits
+             * @example +••••••••3210
+             */
+            phone: string;
             timeZone: string;
             upcoming: components["schemas"]["MyAppointmentResponse"][];
         };

@@ -50,7 +50,7 @@ test("the patient sees today's medicines on the app's start page and marks a dos
   await page.goto("/care/city-general");
   await page.getByRole("link", { name: /My Care/ }).click();
   await signIn(page);
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
 
   const medicines = page.getByRole("region", { name: "Today's medicines" });
   await expect(medicines).toContainText("As your doctor or nurse entered them.");

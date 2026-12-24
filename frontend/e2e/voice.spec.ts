@@ -57,7 +57,7 @@ async function fakeSpeech(page: Page) {
 async function open(page: Page, address: string, language: string) {
   await page.goto(address);
   await page.getByRole("button", { name: language }).click();
-  await page.locator("a[href$='/talk']").click();
+  await page.locator("a[href$='/talk']").first().click(); // the start page's own link, not the one in the bar
   await page.locator("input[type=tel]").fill("9123456789");
   await page.locator("button[type=submit]").click();
   await page.locator("input[name=code]").fill("123456");
@@ -101,7 +101,7 @@ test("a refused microphone is explained, typing and leaving the chat stop listen
   await expect(speak).toBeVisible();
   expect(await page.evaluate(() => window.fake.listening())).toBe(false);
   await speak.click();
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   await expect.poll(() => page.evaluate(() => window.fake.listening())).toBe(false);
 });
 

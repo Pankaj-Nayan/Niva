@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LANGUAGES } from "@/components/languages";
 import { Button, SelectField, TextField } from "@/components/ui";
 import { MY_CARE_TEXTS, type MyCareTexts, type Relationship } from "@/features/my-care-texts";
+import { MyProfile } from "@/features/my-profile";
 import { explain, Problem } from "@/features/patient-problem";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { call, type patientApi } from "@/lib/api/client";
@@ -21,8 +22,11 @@ type FamilyMember = MyCareOverview["family"][number];
 /** Days whose free times are shown at once. */
 const RANGE = 7;
 
+/** Where the profile at the top is shown: the patient area, with its own sign-out. */
+type Profile = { slug: string; onSignedOut: () => void };
+
 /** A patient's own appointments. `visible` is false while the chat is shown instead. */
-export function MyCare({ api, language, visible, onExpired }: Shared & { visible: boolean; onExpired: () => void }) {
+export function MyCare({ api, language, visible, onExpired, profile }: Shared & { visible: boolean; onExpired: () => void; profile?: Profile }) {
   const texts = MY_CARE_TEXTS[language];
   const client = useQueryClient();
   const [view, setView] = useState<View>({ kind: "list" });
@@ -67,6 +71,7 @@ export function MyCare({ api, language, visible, onExpired }: Shared & { visible
           {message}
         </p>
       )}
+      {profile && <MyProfile slug={profile.slug} api={api} language={language} overview={overview.data} onSignedOut={profile.onSignedOut} />}
       <section className="grid gap-3">
         <h2>{texts.upcoming}</h2>
         {upcoming.length === 0 && <p>{texts.none}</p>}

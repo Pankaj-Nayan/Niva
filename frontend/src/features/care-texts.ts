@@ -6,7 +6,10 @@ type Message = MyMessages["appointments"][number]["messages"][number];
 
 export type CareTexts = {
   title: string;
-  all: string;
+  /** The bar at the bottom of every page. */
+  nav: { label: string; home: string; chat: string; myCare: string };
+  back: string;
+  backTo: (place: string) => string;
   start: string;
   retry: string;
   withoutAssistant: string;
@@ -37,7 +40,9 @@ export type CareTexts = {
 export const CARE_TEXTS: Record<Language, CareTexts> = {
   ENGLISH: {
     title: "Services",
-    all: "All services",
+    nav: { label: "Main", home: "Home", chat: "Chat", myCare: "My care" },
+    back: "Back",
+    backTo: (place) => `Back to ${place}`,
     start: "Continue",
     retry: "Try again",
     withoutAssistant: "You can manage your appointments yourself, without the assistant.",
@@ -97,7 +102,9 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   },
   HINDI: {
     title: "सेवाएँ",
-    all: "सभी सेवाएँ",
+    nav: { label: "मुख्य", home: "होम", chat: "चैट", myCare: "मेरी देखभाल" },
+    back: "वापस",
+    backTo: (place) => `वापस: ${place}`,
     start: "आगे बढ़ें",
     retry: "फिर कोशिश करें",
     withoutAssistant: "आप सहायक के बिना भी अपने अपॉइंटमेंट खुद देख और बदल सकते हैं।",
@@ -157,7 +164,9 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   },
   KANNADA: {
     title: "ಸೇವೆಗಳು",
-    all: "ಎಲ್ಲಾ ಸೇವೆಗಳು",
+    nav: { label: "ಮುಖ್ಯ", home: "ಮುಖಪುಟ", chat: "ಚಾಟ್", myCare: "ನನ್ನ ಆರೈಕೆ" },
+    back: "ಹಿಂದೆ",
+    backTo: (place) => `ಹಿಂದೆ: ${place}`,
     start: "ಮುಂದುವರಿಯಿರಿ",
     retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     withoutAssistant: "ಸಹಾಯಕವಿಲ್ಲದೆಯೂ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ನೋಡಬಹುದು ಮತ್ತು ಬದಲಾಯಿಸಬಹುದು.",

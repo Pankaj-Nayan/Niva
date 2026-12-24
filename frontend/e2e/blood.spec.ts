@@ -32,9 +32,9 @@ test.describe("patients", () => {
     await expect(bank.getByRole("link", { name: "Call 0821 244 0000" })).toHaveAttribute("href", "tel:08212440000");
     await expect(page.getByRole("button", { name: "Find donors" })).toHaveCount(0); // not without a verified number
 
-    await page.getByRole("link", { name: "My Care" }).click();
+    await page.getByRole("link", { name: "My Care", exact: true }).click(); // not "My care" in the bar
     await verify(page);
-    await page.getByRole("link", { name: "All services" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
     await page.getByRole("link", { name: "Blood Finder" }).click();
     await page.getByLabel("Blood group the doctor asked for").selectOption("O_POSITIVE");
     await page.getByRole("button", { name: "Find donors" }).click();
@@ -58,7 +58,7 @@ test.describe("patients", () => {
     await backend.attach(context, false);
     await page.goto("/care/city-general/my-care");
     await verify(page);
-    await page.getByRole("link", { name: "All services" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
     await page.getByRole("link", { name: "Blood Finder" }).click();
     await expect(page.getByText("The hospital has not added a list of blood banks yet.")).toBeVisible();
 
