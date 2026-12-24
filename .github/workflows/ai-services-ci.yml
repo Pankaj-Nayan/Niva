@@ -42,6 +42,9 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest
+      - name: Safety evals (mock model, no network)
+        if: matrix.service == 'ai-receptionist'
+        run: pytest evals
 
   image:
     name: Build image ${{ matrix.service }}

@@ -27,7 +27,11 @@ BACKEND_LOG = os.environ.get(
 VOICE_LOG = os.environ.get(
     "VOICE_LOG_COMMAND", "docker compose -f infrastructure/docker-compose.yml --profile app logs voice-agent"
 )
+PS_COMMAND = os.environ.get(
+    "PS_COMMAND", "docker compose -f infrastructure/docker-compose.yml --profile app ps --all --format json"
+)
 PASSWORD = os.environ.get("NIVA_DEMO_PASSWORD", "")
+SERVICES = ("mysql", "redis", "backend", "ai-receptionist", "voice-agent", "livekit", "frontend")
 
 
 def http(method, url, body=None, token=None, **headers):
@@ -86,6 +90,7 @@ def patient_chat(reception):
     code = sms_code(phone)
     api("POST", confirm, {"code": "000000" if code != "000000" else "000001"}, expect=400)
     token = api("POST", confirm, {"code": code})["token"]
+    check("the patient logs in with a one-time code by SMS (development sender)", bool(token))
     api("POST", confirm, {"code": code}, expect=400)
     check("a code works once", True)
     api("GET", "/patients", token=token, expect=401)
@@ -149,9 +154,39 @@ def voice_call(token):
     sys.exit("FAILED the voice agent did not join the room:\n" + log[-2000:])
 
 
+def services_healthy():
+    out = subprocess.run(shlex.split(PS_COMMAND), capture_output=True, text=True, check=True).stdout.strip()
+    # One object per line, or one array in older versions of Compose
+    rows = json.loads(out) if out.startswith("[") else [json.loads(line) for line in out.splitlines() if line]
+    found = {row["Service"]: (row["State"], row.get("Health", "")) for row in rows}
+    for service in SERVICES:
+        state, health = found.get(service, ("missing", ""))
+        check(f"{service} is running" + (" and healthy" if health else ""), state == "running" and health in ("", "healthy"), found)
+
+
+def day_board(reception):
+    today = date.today()
+    board = api("GET", f"/appointments?from={today - timedelta(days=1)}&to={today + timedelta(days=1)}", token=reception)
+    check("the day board has the demo appointments", len(board) > 0, board)
+    phones = [a["patientPhone"] for a in board if a["patientPhone"]]
+    check("numbers on the day board are masked", phones and all("•" in p for p in phones), phones)
+    status, page, _ = http("GET", f"{WEB}/appointments")
+    check("the day board page is served", status == 200 and "Niva" in page)
+
+
+def developer_tools(admin, others):
+    for token in others:
+        api("GET", "/dev-tools/services", token=token, expect=403)
+    check("developer tools are refused to everybody but hospital admins", True)
+    modes = {s["name"]: s["mode"] for s in api("GET", "/dev-tools/services", token=admin)["services"]}
+    check("the backend reaches the AI receptionist, in mock mode", modes.get("AI receptionist") == "SIMULATED", modes)
+    check("the backend reaches the voice agent, with mock speech", modes.get("Voice calls") == "SIMULATED", modes)
+
+
 def main():
     if not PASSWORD:
         sys.exit("Set NIVA_DEMO_PASSWORD to the password of the demo accounts")
+    services_healthy()
 
     status, page, headers = http("GET", f"{WEB}/login")
     check("frontend serves the login page", status == 200 and "Niva" in page)
@@ -173,6 +208,8 @@ def main():
     api("GET", "/patients/" + str(uuid.uuid4()), token=nurse, expect=403)
     api("GET", "/receptionist/urgent", token=nurse)
     check("roles are enforced", len(api("GET", "/staff", token=admin)) == 4)
+    day_board(reception)
+    developer_tools(admin, (reception, doctor, nurse, platform))
 
     # By API: book, book again with the same key, take a used slot, move, cancel
     me = api("GET", "/doctors/me", token=doctor)
