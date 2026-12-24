@@ -83,7 +83,7 @@ test.describe("patients", () => {
   });
 });
 
-test("a receptionist registers a donor who consented and withdraws one; only admins import blood banks", async ({ page, context }) => {
+test("a receptionist sees donor numbers masked, registers a donor who consented and withdraws one; only admins import blood banks", async ({ page, context }) => {
   const backend = new FakeBackend("RECEPTIONIST");
   backend.donors = [donor("bd01", "Ravi Kumar", true)];
   await backend.attach(context);
@@ -92,13 +92,22 @@ test("a receptionist registers a donor who consented and withdraws one; only adm
   await expect(page.getByText("Import blood banks")).toHaveCount(0);
   await expect(page.getByText("No blood banks yet. An admin imports the list.")).toBeVisible();
 
+  // Numbers are masked until the receptionist says why; the access log keeps the reason.
+  const ravi = page.getByRole("row", { name: /Ravi Kumar/ });
+  await expect(ravi).toContainText("+••••••••0001");
+  await expect(ravi).not.toContainText("+919000000001");
+  await ravi.getByRole("button", { name: "Show the number of Ravi Kumar" }).click();
+  await ravi.getByRole("form", { name: "Show the number of Ravi Kumar" }).getByRole("button", { name: "Show" }).click();
+  await expect(ravi.getByRole("link", { name: "+919000000001" })).toBeVisible();
+  expect(backend.reveals).toEqual([{ id: "bd01", reason: "CALLING_PATIENT" }]);
+
   await page.getByLabel("Full name").fill("Meena Shetty");
   await page.getByLabel("Phone number").fill("+919811112222");
   await page.getByLabel("Blood group", { exact: true }).last().selectOption("A_POSITIVE");
   await page.getByLabel("District").fill("Udupi");
   await page.getByLabel("The donor agrees to be asked for blood, and knows they can stop at any time.").check();
   await page.getByRole("button", { name: "Register donor" }).click();
-  await expect(page.getByRole("cell", { name: "Meena Shetty" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Meena Shetty", exact: true })).toBeVisible();
   expect(backend.donors[0]).toMatchObject({ fullName: "Meena Shetty", sharePhone: false, self: false });
   await expect(page.getByRole("row", { name: /Meena Shetty/ })).toContainText("No, the hospital calls");
 

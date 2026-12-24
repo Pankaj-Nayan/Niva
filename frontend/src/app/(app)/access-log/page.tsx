@@ -27,7 +27,7 @@ const ACTIONS: Record<AccessEntry["action"], string> = {
   ANONYMIZED: "Personal data deleted",
   REVEALED: "Phone or birth date shown",
 };
-const RECORDS: Record<AccessEntry["recordType"], string> = { PATIENT: "Patient record", APPOINTMENT: "Appointment", CONVERSATION: "AI conversation" };
+const RECORDS: Record<AccessEntry["recordType"], string> = { PATIENT: "Patient record", APPOINTMENT: "Appointment", CONVERSATION: "AI conversation", DONOR: "Blood donor" };
 const OTHERS: Record<Exclude<AccessEntry["actorType"], "STAFF">, string> = { PATIENT: "The patient, online", AI_RECEPTIONIST: "AI receptionist", SYSTEM: "Niva" };
 
 type Entries = { items: AccessEntry[]; totalPages: number };

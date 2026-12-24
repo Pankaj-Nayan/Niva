@@ -617,7 +617,7 @@ export interface paths {
         };
         /**
          * List donors
-         * @description Withdrawn donors last. Their numbers are for the hospital to call them.
+         * @description Withdrawn donors last. Numbers are masked; viewing the list is written to the access log.
          */
         get: operations["donors"];
         put?: never;
@@ -626,6 +626,26 @@ export interface paths {
          * @description With the donor's consent, given to the member of staff. A number registered already is updated.
          */
         post: operations["registerDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood/donors/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a donor's number
+         * @description To call them. Masked elsewhere. Every reveal is written to the access log with its reason.
+         */
+        post: operations["revealDonorPhone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2692,7 +2712,7 @@ export interface components {
             /** Format: uuid */
             recordId: string;
             /** @enum {string} */
-            recordType: "PATIENT" | "APPOINTMENT" | "CONVERSATION";
+            recordType: "PATIENT" | "APPOINTMENT" | "CONVERSATION" | "DONOR";
         };
         AddFamilyMemberRequest: {
             /** @description The holder of the number agreed */
@@ -3227,6 +3247,7 @@ export interface components {
             fullName: string;
             /** Format: uuid */
             id: string;
+            /** @description Masked, only the last four digits, except right after registering the donor */
             phone: string;
             /** @description Registered by the donor, not by staff */
             self: boolean;
@@ -5035,6 +5056,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DonorResponse"];
+                };
+            };
+        };
+    };
+    revealDonorPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedPhone"];
                 };
             };
         };

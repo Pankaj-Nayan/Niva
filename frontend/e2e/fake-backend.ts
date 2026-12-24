@@ -386,7 +386,7 @@ export class FakeBackend {
     }
     if (call === "GET /blood/donors") {
       const group = url.searchParams.get("bloodGroup");
-      return [200, this.donors.filter((d) => !group || d.bloodGroup === group)];
+      return [200, this.donors.filter((d) => !group || d.bloodGroup === group).map((d) => ({ ...d, phone: mask(d.phone) }))];
     }
     if (call === "POST /blood/donors") {
       if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
@@ -399,7 +399,7 @@ export class FakeBackend {
       const donor = this.donors.find((d) => d.id === withdrawing[1]);
       if (!donor) return [404, {}];
       donor.active = false;
-      return [200, donor];
+      return [200, { ...donor, phone: mask(donor.phone) }];
     }
     if (call === "GET /blood/banks") return [200, this.banks];
     if (call === "PUT /blood/banks") {
@@ -430,6 +430,14 @@ export class FakeBackend {
     if (call === "POST /patients/search") {
       const items = this.patients.filter((p) => p.fullName.toLowerCase().includes((body.query ?? "").toLowerCase()));
       return [200, { items: items.map(maskPatient), page: 0, size: 6, totalItems: items.length, totalPages: 1 }];
+    }
+    const revealDonor = /^POST \/blood\/donors\/(\w+)\/reveal$/.exec(call);
+    if (revealDonor) {
+      if (!body.reason) return [400, { detail: "Say why", errors: { reason: "must not be null" } }];
+      const donor = this.donors.find((d) => d.id === revealDonor[1]);
+      if (!donor) return [404, {}];
+      this.reveals.push({ id: donor.id, reason: String(body.reason) });
+      return [200, { phone: donor.phone }];
     }
     const reveal = /^POST \/(patients|receptionist\/callbacks|receptionist\/sessions)\/(\w+)\/reveal$/.exec(call);
     if (reveal) {
