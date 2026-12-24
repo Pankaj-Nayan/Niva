@@ -206,10 +206,9 @@ class PatientChatIntegrationTests {
 		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
 			.andExpect(jsonPath("$.items[0].id").value(session));
 
-		int asked = this.ai.received().size();
-		this.ai.answer(200, StubAiService.GREETING); // back, but staff have the conversation now
+		this.ai.answer(200, StubAiService.GREETING); // back (and forgets what it received), but staff have it now
 		send(patient, "hello?").andExpect(status().isConflict());
-		assertThat(this.ai.received()).hasSize(asked);
+		assertThat(this.ai.received()).as("the assistant no longer answers this conversation").isEmpty();
 	}
 
 	@Test
