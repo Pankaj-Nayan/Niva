@@ -87,8 +87,8 @@ class DemoDataInitializer implements ApplicationRunner {
 		boolean configured = StringUtils.hasText(this.configuredPassword);
 		String password = configured ? this.configuredPassword : UUID.randomUUID().toString();
 		this.transaction.executeWithoutResult(status -> new Writer(password).write());
-		log.info("Created the demo hospital. Log in as platform@demo.test, admin@demo.test, reception@demo.test or "
-				+ "doctor@demo.test with {}", configured ? "NIVA_DEMO_PASSWORD" : "password " + password);
+		log.info("Created the demo hospital. Log in as platform@demo.test, admin@demo.test, reception@demo.test, "
+				+ "nurse@demo.test or doctor@demo.test with {}", configured ? "NIVA_DEMO_PASSWORD" : "password " + password);
 	}
 
 	/** Writes everything for one hospital. */
