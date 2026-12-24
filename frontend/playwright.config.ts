@@ -21,6 +21,6 @@ export default defineConfig({
   webServer: [
     { command: "npm run start -- --port 3100", url, reuseExistingServer: false, env: { NIVA_VOICE_ENABLED: "false" } },
     // The same build with the voice option on, see e2e/voice.spec.ts.
-    { command: "npm run start -- --port 3101", url: "http://localhost:3101", reuseExistingServer: false, env: { NIVA_VOICE_ENABLED: "true" } },
+    { command: "npm run start -- --port 3101", url: "http://localhost:3101", reuseExistingServer: false, env: { NIVA_VOICE_ENABLED: "true", NIVA_LIVEKIT_URL: "ws://127.0.0.1:9" } },
   ],
 });

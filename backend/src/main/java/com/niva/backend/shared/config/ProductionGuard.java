@@ -76,6 +76,15 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 		if (!webhooks.isBlank() && !webhooks.startsWith("https://")) {
 			problems.add("niva.messaging.webhook-base-url must use https");
 		}
+		String livekit = value(environment, "niva.receptionist.voice.livekit-url");
+		if (!livekit.isBlank()) {
+			if (!livekit.startsWith("wss://")) {
+				problems.add("niva.receptionist.voice.livekit-url must use wss");
+			}
+			if (value(environment, "niva.receptionist.voice.api-secret").length() < 32) {
+				problems.add("niva.receptionist.voice.api-secret must have 32 characters or more");
+			}
+		}
 		requireHttps(environment, "niva.security.cors.allowed-origins", problems);
 		requireHttps(environment, "niva.notification.frontend-base-url", problems);
 		if (!problems.isEmpty()) {

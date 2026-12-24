@@ -26,7 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 @Import({ TestcontainersConfiguration.class, TestFixtures.class, RecordingNotificationSender.class,
 		RecordingSmsSender.class, RecordingWhatsAppSender.class,
 		FastPasswordEncoder.class,
-		StubAiService.Config.class })
+		StubAiService.Config.class, StubVoiceAgent.Config.class })
 @EnabledIf(value = "com.niva.backend.support.DockerAvailability#isAvailable",
 		disabledReason = "Docker is not available")
 public @interface IntegrationTest {

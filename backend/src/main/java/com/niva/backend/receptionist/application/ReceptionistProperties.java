@@ -27,7 +27,38 @@ public record ReceptionistProperties(
 		@DefaultValue("30m") Duration sessionIdle,
 		@DefaultValue PatientChat patientChat,
 		@DefaultValue Care care,
-		@DefaultValue Messengers messengers) {
+		@DefaultValue Messengers messengers,
+		@DefaultValue Voice voice) {
+
+	/**
+	 * Voice calls from the patient's browser, through LiveKit. Off while {@code livekitUrl} is empty.
+	 * @param livekitUrl where browsers reach LiveKit (wss:// in production)
+	 * @param livekitInternalUrl where the voice agent reaches it; the same if empty
+	 * @param apiKey of LiveKit, which trusts tokens signed with the secret
+	 * @param apiSecret at least 32 characters
+	 * @param agentUrl of the voice agent
+	 * @param maxCall a call ends after so long
+	 * @param callsPerHour per conversation
+	 */
+	public record Voice(@DefaultValue("") String livekitUrl, @DefaultValue("") String livekitInternalUrl,
+			@DefaultValue("") String apiKey, @DefaultValue("") String apiSecret,
+			@DefaultValue("http://localhost:8100") URI agentUrl, @DefaultValue("15m") Duration maxCall,
+			@DefaultValue("6") int callsPerHour) {
+
+		public boolean enabled() {
+			return !this.livekitUrl.isBlank() && !this.apiKey.isBlank() && !this.apiSecret.isBlank();
+		}
+
+		public String agentLivekitUrl() {
+			return this.livekitInternalUrl.isBlank() ? this.livekitUrl : this.livekitInternalUrl;
+		}
+
+		@Override
+		public String toString() {
+			return "Voice[livekitUrl=" + this.livekitUrl + ", agentUrl=" + this.agentUrl + "]";
+		}
+
+	}
 
 	/** @param chatRetention a WhatsApp number or Telegram chat is forgotten after so long without a message */
 	public record Messengers(@DefaultValue("180d") Duration chatRetention) {

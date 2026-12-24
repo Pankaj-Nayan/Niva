@@ -13,6 +13,7 @@ appointments on the hospital's behalf.
 flowchart LR
     staff["Hospital staff<br/>(browser)"] --> fe["Next.js frontend"]
     ai["AI services<br/>Python FastAPI<br/>(AI receptionist)"] --> llm["LLM provider"]
+    voice["Voice agent<br/>Python"] --> speech["Speech provider<br/>(Sarvam AI)"]
     ai --> redis
     staff -->|"REST /api/v1<br/>user JWT"| be["Backend<br/>Spring Boot modular monolith"]
     ai -->|"REST /api/v1/ai-tools<br/>service JWT"| be
@@ -21,6 +22,10 @@ flowchart LR
     be --> mysql[("MySQL 8.4")]
     be --> redis[("Redis 7.4")]
     be --> notif["Notification providers<br/>(e-mail; SMS prepared)"]
+    be -.->|"REST, backend JWT"| voice
+    voice -->|"REST /api/v1/patient-chat<br/>patient JWT"| be
+    patient["Patient<br/>(browser call)"] <-->|"WebRTC"| livekit["LiveKit"]
+    voice <-->|"WebRTC"| livekit
 ```
 
 | Component | Responsibility | Tech |
@@ -30,6 +35,8 @@ flowchart LR
 | AI services | Conversation handling, language understanding, LLM calls. Each service deploys independently | Python, FastAPI |
 | MySQL | All persistent business data, owned by the backend | MySQL 8.4, Flyway |
 | Redis | Ephemeral data: throttling and rate limits, running AI conversations | Redis 7.4 |
+| Voice agent | Voice calls: listens in a LiveKit room, speaks the assistant's answers ([ADR-0030](adr/0030-voice-calls.md)) | Python, LiveKit SDK, Sarvam AI |
+| LiveKit | Carries the audio of calls; self-hosted | LiveKit server |
 
 Principles:
 
@@ -47,7 +54,7 @@ Principles:
 ```
 Niva/
 ├── backend/          Spring Boot modular monolith
-├── ai-services/      FastAPI services, one sub-directory each (first: AI receptionist)
+├── ai-services/      FastAPI services, one sub-directory each: AI receptionist, voice agent
 ├── frontend/         Next.js app
 ├── infrastructure/   docker-compose for development and demos, smoke test
 ├── docs/             this document, ADRs, deployment, API and module docs

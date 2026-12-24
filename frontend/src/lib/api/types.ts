@@ -44,6 +44,7 @@ export type PublicHospital = Schemas["PublicHospitalResponse"];
 export type PatientChatReply = Nullable<Schemas["PatientChatResponse"], "source">;
 export type PatientToken = Schemas["PatientTokenResponse"];
 export type PatientConversation = Omit<Schemas["ConversationResponse"], "messages"> & { messages: Nullable<Schemas["ConversationMessage"], "source">[] };
+export type CallStart = Schemas["CallResponse"];
 export type MyDevice = Schemas["MyDevice"];
 export type MedicineDose = Nullable<Schemas["DoseResponse"], "takenAt">;
 export type MedicineReminder = Omit<Nullable<Schemas["ReminderResponse"], "instructions" | "createdByName">, "doses"> & { doses: MedicineDose[] };

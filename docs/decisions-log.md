@@ -330,3 +330,17 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Lost replies | Not sent again | Answering the question again would make the assistant repeat itself. |
 | Staff takeover | Patient is told staff will call | Writing into WhatsApp or Telegram from Niva is a feature of its own. |
 | Webhooks in OpenAPI | Hidden | Only Twilio and Telegram call them, with signatures no client can make. |
+
+## Voice calls (ADR-0030, 2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| Where patients call from | The browser or installed app, no phone number | No telephony account; the chat already has a verified number and consent. |
+| Media server | Self-hosted LiveKit | Audio stays on the hospital's infrastructure. |
+| Speech provider | Sarvam AI first, a mock by default | Built for Indian languages including Kannada, hosted in India; the mock needs no key. |
+| What the agent speaks with | The patient chat API, with a token for that conversation | Every rule of the chat applies; nothing new to guard. |
+| What is kept | Text only | Recordings would be more personal data with no use for the hospital. |
+| Keypad | On-screen buttons and the message field | There is no phone keypad in a browser call. |
+| Finding speech | By loudness above the room's noise | Simple, no model to ship; the message field is the fallback. |
+| Call button | Only with `NIVA_VOICE_ENABLED` and LiveKit set up | The microphone and the LiveKit address are allowed only then. |
+

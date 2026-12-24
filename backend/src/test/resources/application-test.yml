@@ -17,6 +17,11 @@ niva:
       required-roles: "" # MfaIntegrationTests turns it on
   receptionist:
     tool-calls-per-minute: 30
+    voice: # the agent is StubVoiceAgent
+      livekit-url: wss://livekit.niva.test
+      livekit-internal-url: ws://livekit:7880
+      api-key: test-key
+      api-secret: test-secret-of-at-least-32-characters
   notification:
     sender: recording # RecordingNotificationSender
   messaging:

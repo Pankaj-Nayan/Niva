@@ -45,6 +45,8 @@ jobs:
           python-version: "3.13"
       - name: AI service, development tools included
         run: pipx run pip-audit==2.10.1 --require-hashes --disable-pip -r ai-services/ai-receptionist/requirements-dev.txt
+      - name: Voice agent, development tools included
+        run: pipx run pip-audit==2.10.1 --require-hashes --disable-pip -r ai-services/voice-agent/requirements-dev.txt
 
   # The backend's libraries are checked here, inside its jar.
   images:
@@ -58,6 +60,7 @@ jobs:
           - { name: backend, path: backend }
           - { name: frontend, path: frontend }
           - { name: ai-receptionist, path: ai-services/ai-receptionist }
+          - { name: voice-agent, path: ai-services/voice-agent }
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t scanned --build-arg NEXT_PUBLIC_API_URL=https://api.example.com ${{ matrix.image.path }}

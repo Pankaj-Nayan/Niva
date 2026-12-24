@@ -151,6 +151,40 @@ description: only Twilio and Telegram call them. Production refuses the developm
 
 More in its [README](../ai-services/ai-receptionist/README.md).
 
+## Voice calls
+
+Patients can talk with the assistant on a call from the patient chat ([ADR-0030](adr/0030-voice-calls.md)). Three parts:
+LiveKit carries the audio, the voice agent listens and speaks, and the backend starts calls. Without `NIVA_LIVEKIT_URL`
+nothing of this is offered.
+
+1. **LiveKit** (`livekit/livekit-server`), self-hosted. Give it a key and a secret of 32 characters or more (`keys:` in its
+   configuration), put it behind TLS on its own name such as `calls.hospital.example` (port 7880, WebSocket), and open
+   TCP 7881 and the UDP port(s) of `rtc.udp_port` (or `rtc.port_range_*`) to the internet. Behind NAT set
+   `rtc.use_external_ip: true`; for patients on networks that block UDP, add its TURN server. LiveKit can't revoke tokens,
+   so Niva's are short.
+2. **Voice agent** (`ai-services/voice-agent`), reachable for the backend only:
+
+   | Variable | Production value |
+   |---|---|
+   | `NIVA_VOICE_ENVIRONMENT` | `prod`, which refuses the mock speech provider |
+   | `NIVA_VOICE_SPEECH_PROVIDER` | `sarvam` |
+   | `NIVA_VOICE_SARVAM_API_KEY` | From the secret store |
+   | `NIVA_VOICE_BACKEND_URL` | Internal address of the backend |
+   | `NIVA_VOICE_MAX_CALLS` | Calls at once; one call uses little CPU, the speech runs at Sarvam |
+
+   It must reach LiveKit (`NIVA_LIVEKIT_INTERNAL_URL`) over UDP or TCP like a browser does.
+3. **Backend:** `NIVA_LIVEKIT_URL=wss://calls.hospital.example`, `NIVA_LIVEKIT_API_KEY`, `NIVA_LIVEKIT_API_SECRET`,
+   `NIVA_VOICE_AGENT_URL`, and `NIVA_LIVEKIT_INTERNAL_URL` if the agent reaches LiveKit by another address. Production
+   refuses a `ws://` address and a short secret.
+4. **Frontend:** `NIVA_VOICE_ENABLED=true` (this also allows the microphone and the browser's own speech functions) and
+   `NIVA_LIVEKIT_URL` as for the backend, so pages may connect to it.
+
+Sarvam AI receives what patients say and the answers' text: agree on this with Sarvam before turning it on. No audio is
+stored anywhere; the conversation is kept as text like any chat.
+
+With docker compose, LiveKit and the voice agent run on this machine (mock speech); set `NIVA_VOICE_ENABLED=true` in
+`infrastructure/.env` to see the call button.
+
 ## Logs
 
 Both services write one JSON object per line to standard output in production. The backend logs every API request with
