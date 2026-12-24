@@ -12,7 +12,11 @@ import {
 } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import type { CurrentHospital, Language } from "@/lib/api/types";
-import { WhatsAppSettingsPanel } from "@/features/messaging-admin";
+import {
+  MessengerSimulator,
+  TelegramSettingsPanel,
+  WhatsAppSettingsPanel,
+} from "@/features/messaging-admin";
 import { useHospital } from "@/lib/queries";
 
 export default function SettingsPage() {
@@ -63,6 +67,12 @@ export default function SettingsPage() {
       )}
       <div className="mt-10">
         <WhatsAppSettingsPanel />
+      </div>
+      <div className="mt-10">
+        <TelegramSettingsPanel />
+      </div>
+      <div className="mt-10">
+        <MessengerSimulator />
       </div>
     </>
   );

@@ -66,6 +66,17 @@ export class FakeBackend {
     provider: "NOT_LIVE", number: null, enabled: false, checkResult: null, checkedAt: null,
   };
   whatsAppOptIn = false;
+  /** The hospital's Telegram bot; the token is never sent back. */
+  telegram: { live: boolean; username: string | null; enabled: boolean; checkResult: string | null; checkedAt: string | null } = {
+    live: false, username: null, enabled: false, checkResult: null, checkedAt: null,
+  };
+  telegramToken: string | null = null;
+  /** False: the backend runs without the development simulator, as in production. */
+  simulator = true;
+  /** Replies to simulated patients, by messenger. */
+  simulated: Record<string, { text: string; asksForContact: boolean; at: string }[]> = { WHATSAPP: [], TELEGRAM: [] };
+  private simulatorAgreed = new Set<string>();
+  private simulatorShared = false;
   /** Messages to patients, newest first, with masked numbers. */
   outbox: Record<string, unknown>[] = [];
 
@@ -328,6 +339,29 @@ export class FakeBackend {
       Object.assign(this.whatsApp, { checkResult: this.whatsApp.provider === "LIVE" ? "READY" : "NOT_LIVE", checkedAt: new Date().toISOString() });
       return [200, this.whatsApp];
     }
+    if (call === "GET /messaging/telegram") return this.role === "HOSPITAL_ADMIN" ? [200, this.telegram] : [403, {}];
+    if (call === "PUT /messaging/telegram") {
+      const token = String(body.token ?? "").trim();
+      const bot = /^(\d+):[\w-]{30,}$/.exec(token);
+      if (!bot) return [400, { detail: "Telegram doesn't know this token. Copy it again from BotFather." }];
+      this.telegramToken = token;
+      Object.assign(this.telegram, { username: `simulated_${bot[1]}_bot`, enabled: String(body.enabled) === "true", checkResult: "NOT_LIVE", checkedAt: new Date().toISOString() });
+      return [200, this.telegram];
+    }
+    if (call === "POST /messaging/telegram/check") {
+      if (!this.telegram.username) return [409, { detail: "Enter the bot's token first" }];
+      Object.assign(this.telegram, { checkResult: this.telegram.live ? "READY" : "NOT_LIVE", checkedAt: new Date().toISOString() });
+      return [200, this.telegram];
+    }
+    if (call === "GET /messaging/simulator/replies" || call === "POST /messaging/simulator/messages") {
+      if (!this.simulator) return [404, { detail: "Simulator not found" }];
+      const messenger = call.startsWith("GET") ? url.searchParams.get("messenger") ?? "" : String(body.messenger);
+      const open = messenger === "WHATSAPP" ? this.whatsApp.enabled : this.telegram.enabled;
+      if (!open) return [409, { detail: `Set up and switch on ${messenger} in the settings first` }];
+      if (call.startsWith("GET")) return [200, this.simulated[messenger]];
+      this.simulate(messenger, body.text === undefined ? null : String(body.text), body.sharedPhone === undefined ? null : String(body.sharedPhone));
+      return [202, {}];
+    }
     if (call === "GET /messaging/outbox") {
       const [status, channel] = [url.searchParams.get("status"), url.searchParams.get("channel")];
       const items = this.outbox.filter((m) => (!status || m.status === status) && (!channel || m.channel === channel));
@@ -532,9 +566,30 @@ export class FakeBackend {
     return [200, { accessToken: `t${this.current}`, tokenType: "Bearer", expiresIn: 900, user }];
   }
 
+  /** As the backend answers, much shortened: the notice first, the assistant after YES, a number on Telegram. */
+  private simulate(messenger: string, text: string | null, sharedPhone: string | null) {
+    const telegram = messenger === "TELEGRAM";
+    const replies = (this.simulated[messenger] ??= []);
+    const reply = (answer: string) =>
+      replies.push({ text: answer, asksForContact: telegram && this.simulatorAgreed.has(messenger) && !this.simulatorShared, at: new Date().toISOString() });
+    if (sharedPhone) {
+      this.simulatorShared = true;
+      reply("Thank you, your number is confirmed. You can now ask about your appointments.");
+    } else if (!this.simulatorAgreed.has(messenger)) {
+      if (text?.trim().toUpperCase() === "YES") {
+        this.simulatorAgreed.add(messenger);
+        reply("Thank you. How can I help you?" + (telegram ? " To see or book your appointments, first share your number with the button below." : ""));
+      } else {
+        reply("Hello! This is the automatic assistant of City General. It is an AI: it can make mistakes and gives no medical advice. In an emergency, call 108. The hospital keeps your messages. Reply YES to continue. For another language, write HINDI or KANNADA.");
+      }
+    } else {
+      reply("We are open from 8 am to 8 pm.");
+    }
+  }
+
   private session(status: string) {
     const now = new Date().toISOString();
-    return { id: "s1", channel: "STAFF", callerPhone: null, language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null, urgency: "NONE", urgencySigns: [], urgencyRaisedAt: null, takenOverBy: null, takenOverAt: null };
+    return { id: "s1", channel: "STAFF", medium: "WEB", callerPhone: null, language: "HINDI", status, lastIntent: null, handoffReason: null, messageCount: 0, startedBy: "u1", startedAt: now, lastActivityAt: now, endedAt: null, urgency: "NONE", urgencySigns: [], urgencyRaisedAt: null, takenOverBy: null, takenOverAt: null };
   }
 }
 

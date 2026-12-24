@@ -99,3 +99,54 @@ test("the front desk sees what was sent, with shortened numbers, and SMS sent in
   await page.getByLabel("Status").selectOption("SENT");
   await expect(page.getByText("No messages like these.")).toBeVisible();
 });
+
+test("an admin sets the Telegram bot and talks to it as a patient in the simulator", async ({ page, context }) => {
+  const backend = new FakeBackend("HOSPITAL_ADMIN");
+  await backend.attach(context);
+  await page.goto("/settings");
+  const telegram = page.getByRole("region", { name: "Telegram" });
+  await expect(telegram.getByRole("note")).toHaveText("Simulated: nothing reaches Telegram. Replies show up in the simulator below.");
+
+  await telegram.getByLabel("Bot token").fill("not-a-token");
+  await telegram.getByRole("button", { name: "Save Telegram" }).click();
+  await expect(telegram.getByText("Telegram doesn't know this token. Copy it again from BotFather.")).toBeVisible();
+
+  const simulator = page.getByRole("region", { name: "Messaging simulator" });
+  await simulator.getByLabel("Messenger").selectOption("TELEGRAM");
+  await expect(simulator.getByText("Switch on Telegram above first.")).toBeVisible();
+
+  await telegram.getByLabel("Bot token").fill(`123456:${"A".repeat(35)}`);
+  await telegram.getByLabel("Answer messages to the bot").check();
+  await telegram.getByRole("button", { name: "Save Telegram" }).click();
+  await expect(telegram.getByText("Bot: @simulated_123456_bot")).toBeVisible();
+  await expect(telegram.getByRole("status")).toContainText("Simulated: nothing reaches Telegram.");
+  await expect(telegram.getByLabel("Bot token")).toHaveValue(""); // never shown again
+  expect(backend.telegramToken).toBe(`123456:${"A".repeat(35)}`);
+
+  const chat = simulator.getByRole("list", { name: "Simulated chat" });
+  await simulator.getByLabel("Message").fill("Hello");
+  await simulator.getByRole("button", { name: "Send as the patient" }).click();
+  await expect(chat).toContainText("It is an AI: it can make mistakes and gives no medical advice.");
+  await expect(simulator.getByRole("button", { name: "Share my number" })).toHaveCount(0);
+
+  await simulator.getByLabel("Message").fill("YES");
+  await simulator.getByRole("button", { name: "Send as the patient" }).click();
+  await expect(chat).toContainText("first share your number with the button below");
+  await simulator.getByRole("button", { name: "Share my number" }).click();
+  await expect(chat).toContainText("Thank you, your number is confirmed.");
+  await expect(simulator.getByRole("button", { name: "Share my number" })).toHaveCount(0);
+
+  await simulator.getByLabel("Message").fill("When are you open?");
+  await simulator.getByRole("button", { name: "Send as the patient" }).click();
+  await expect(chat.getByRole("listitem").last()).toHaveText("Hospital: We are open from 8 am to 8 pm.");
+  await expect(chat.getByRole("listitem").nth(-2)).toHaveText("Patient: When are you open?");
+});
+
+test("without the development simulator, settings show no simulator", async ({ page, context }) => {
+  const backend = new FakeBackend("HOSPITAL_ADMIN");
+  backend.simulator = false;
+  await backend.attach(context);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Telegram" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Messaging simulator" })).toHaveCount(0);
+});

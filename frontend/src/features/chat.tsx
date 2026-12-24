@@ -81,7 +81,7 @@ export function Chat({ sessionId }: { sessionId: string }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-2">
         <p>
           {language.label} <SessionTag status={session.status} />
-          {session.channel === "PATIENT" && <span className="ml-3">Patient on the website{session.callerPhone ? `, ${session.callerPhone}` : ""}</span>}
+          {session.channel === "PATIENT" && <span className="ml-3">Patient on {session.medium === "WEB" ? "the website" : MEDIUM[session.medium]}{session.callerPhone ? `, ${session.callerPhone}` : session.medium === "TELEGRAM" ? ", number not shared yet" : ""}</span>}
         </p>
         {session.status !== "ENDED" && (
           <Button look="quiet" busy={finish.isPending} onClick={() => finish.mutate()}>
@@ -151,6 +151,9 @@ export function Bubble({ author, content, source, names = STAFF_NAMES, sourceLab
 }
 
 const STAFF_NAMES = { CALLER: "Caller", ASSISTANT: "Assistant" };
+
+/** Where a patient writes from. */
+export const MEDIUM: Record<ChatSession["medium"], string> = { WEB: "Website", WHATSAPP: "WhatsApp", TELEGRAM: "Telegram" };
 
 type ComposerProps = {
   language: Language;

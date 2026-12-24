@@ -176,7 +176,7 @@ function CaseList({ label, query, items, shown, onSelect }: { label: string; que
                 </span>
                 <span className="block">{careCase.signs.join(", ") || "Raised by the assistant"}</span>
                 <span className="block text-sm text-ink-soft">
-                  {careCase.channel === "PATIENT" ? "Website" : "Staff chat"} · {LANGUAGES[careCase.language].label}
+                  {careCase.channel === "PATIENT" ? "Patient" : "Staff chat"} · {LANGUAGES[careCase.language].label}
                   {careCase.assignedToName && ` · ${careCase.assignedToName}`}
                   {careCase.outcome && ` · ${OUTCOMES[careCase.outcome]}`}
                 </span>
