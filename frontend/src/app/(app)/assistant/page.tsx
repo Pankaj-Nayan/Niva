@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
 import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
+import { MaskedPhone } from "@/components/reveal";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
 import { Chat, MEDIUM, SessionTag } from "@/features/chat";
 import { UrgencyTag } from "@/features/urgent";
@@ -105,9 +106,13 @@ function Callbacks({ onOpen }: { onOpen: (sessionId: string) => void }) {
               </p>
               <p className="text-sm text-ink-soft">
                 {item.phone ? (
-                  <a href={`tel:${item.phone}`} className="underline">
-                    {item.phone}
-                  </a>
+                  <MaskedPhone
+                    masked={item.phone}
+                    label={`Show the number for: ${item.question}`}
+                    reveal={async (reason) =>
+                      (await call<{ phone: string }>(api.POST("/api/v1/receptionist/callbacks/{id}/reveal", { params: { path: { id: item.id } }, body: { reason } }))).phone
+                    }
+                  />
                 ) : (
                   "Asked in a staff conversation"
                 )}

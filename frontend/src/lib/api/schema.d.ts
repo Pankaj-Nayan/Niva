@@ -1894,6 +1894,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a patient's phone numbers and date of birth
+         * @description Staff see them masked elsewhere. Every reveal is written to the access log with its reason.
+         */
+        post: operations["revealPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/hospitals": {
         parameters: {
             query?: never;
@@ -2261,6 +2281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptionist/callbacks/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show the number to call back
+         * @description Masked elsewhere. Every reveal is written to the access log with its reason.
+         */
+        post: operations["revealCallbackPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receptionist/sessions": {
         parameters: {
             query?: never;
@@ -2339,6 +2379,26 @@ export interface paths {
          * @description Can take many seconds. After a 503 the same message can be sent again. 409 once the conversation has ended or was handed over to staff.
          */
         post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receptionist/sessions/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show the caller's verified number
+         * @description Masked elsewhere. Every reveal is written to the access log with its reason. Also for nurses, who call back urgent callers.
+         */
+        post: operations["revealCaller"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2545,7 +2605,7 @@ export interface components {
         };
         AccessEntryResponse: {
             /** @enum {string} */
-            action: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED";
+            action: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED";
             /**
              * Format: uuid
              * @description Account of staff; conversation of a patient or the AI receptionist
@@ -2564,6 +2624,11 @@ export interface components {
             /** Format: uuid */
             patientId: string;
             patientName: string;
+            /**
+             * @description Why a masked phone number or date of birth was shown; only for REVEALED
+             * @enum {string}
+             */
+            reason: "CALLING_PATIENT" | "CONFIRMING_IDENTITY" | "BOOKING" | "UPDATING_DETAILS" | "OTHER";
             /** Format: uuid */
             recordId: string;
             /** @enum {string} */
@@ -2612,6 +2677,7 @@ export interface components {
             /** Format: uuid */
             patientId: string;
             patientName: string;
+            /** @description Masked: only the last four digits; reveal through the patient */
             patientPhone: string;
             reason: string;
             /** @enum {string} */
@@ -2775,7 +2841,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
-            /** @description Verified number; null if staff ran the conversation */
+            /** @description Verified number, masked: only the last four digits; null if staff ran the conversation */
             phone: string;
             question: string;
             /** Format: uuid */
@@ -3608,9 +3674,17 @@ export interface components {
             phone?: string;
         };
         PatientResponse: {
-            /** @description Where messages go: the patient's own number or their guardian's */
+            /**
+             * Format: int32
+             * @description Also while masked
+             */
+            birthYear: number;
+            /** @description Where messages go: the patient's own number or their guardian's; masked like phone */
             contactPhone: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Null while masked
+             */
             dateOfBirth: string;
             email: string;
             fullName: string;
@@ -3626,8 +3700,10 @@ export interface components {
             id: string;
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
+            /** @description Phone numbers and date of birth are hidden; reveal them with a reason */
+            masked: boolean;
             notes: string;
-            /** @description The patient's own number; null for a family member */
+            /** @description The patient's own number; null for a family member. Masked unless just entered: only the last four digits */
             phone: string;
             /** @enum {string} */
             relationship: "SPOUSE" | "CHILD" | "PARENT" | "SIBLING" | "GRANDPARENT" | "GRANDCHILD" | "OTHER";
@@ -3768,6 +3844,20 @@ export interface components {
             /** @description Don't go on with the latest one */
             newConversation?: boolean;
         };
+        RevealRequest: {
+            /** @enum {string} */
+            reason: "CALLING_PATIENT" | "CONFIRMING_IDENTITY" | "BOOKING" | "UPDATING_DETAILS" | "OTHER";
+        };
+        RevealedPatient: {
+            contactPhone: string;
+            /** Format: date */
+            dateOfBirth: string;
+            /** @description Null for a family member */
+            phone: string;
+        };
+        RevealedPhone: {
+            phone: string;
+        };
         SendCodeRequest: {
             /**
              * @description Of the SMS and the conversation
@@ -3785,7 +3875,7 @@ export interface components {
             urgencySummary: string;
         };
         SessionResponse: {
-            /** @description Verified number of a patient, null for staff conversations and on Telegram until the user shares it */
+            /** @description Verified number of a patient, masked: only the last four digits. Null for staff conversations and on Telegram until the user shares it */
             callerPhone: string;
             /** @enum {string} */
             channel: "STAFF" | "PATIENT";
@@ -4035,7 +4125,9 @@ export interface operations {
                 patientId?: string;
                 /** @description Account of a staff member, or a conversation */
                 actorId?: string;
-                action?: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED";
+                action?: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED";
+                /** @description Of a REVEALED entry */
+                reason?: "CALLING_PATIENT" | "CONFIRMING_IDENTITY" | "BOOKING" | "UPDATING_DETAILS" | "OTHER";
                 from?: string;
                 /** @description Exclusive */
                 to?: string;
@@ -6704,6 +6796,32 @@ export interface operations {
             };
         };
     };
+    revealPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedPatient"];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: {
@@ -7201,6 +7319,32 @@ export interface operations {
             };
         };
     };
+    revealCallbackPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedPhone"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -7315,6 +7459,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChatResponse"];
+                };
+            };
+        };
+    };
+    revealCaller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedPhone"];
                 };
             };
         };

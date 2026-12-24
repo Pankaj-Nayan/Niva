@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { LANGUAGES } from "@/components/languages";
+import { MaskedPhone } from "@/components/reveal";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, SelectField, Tag, TextField, text } from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import { API_URL } from "@/lib/api/config";
@@ -221,9 +222,14 @@ function CaseDetails({ id }: { id: string }) {
       {session && (
         <p>
           {session.callerPhone ? (
-            <a href={`tel:${session.callerPhone}`} className="font-semibold text-gentian underline underline-offset-4">
-              Call {session.callerPhone}
-            </a>
+            <MaskedPhone
+              masked={session.callerPhone}
+              callText="Call "
+              label="Show the caller's number"
+              reveal={async (reason) =>
+                (await call<{ phone: string }>(api.POST("/api/v1/receptionist/sessions/{id}/reveal", { params: { path: { id: session.id } }, body: { reason } }))).phone
+              }
+            />
           ) : (
             "The caller is on the phone with the receptionist who started this chat."
           )}

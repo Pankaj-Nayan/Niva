@@ -198,7 +198,15 @@ test("staff see the questions to call back about and close them", async ({ page,
   await backend.attach(context);
   await page.goto("/assistant");
   const section = page.getByRole("region", { name: "Call back (2)" });
+  // The number is masked until staff say why they need it.
+  await expect(section).toContainText("+••••••••6789");
+  await expect(section.getByRole("link", { name: "+919123456789" })).toHaveCount(0);
+  await section.getByRole("button", { name: "Show the number for: ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?" }).click();
+  const why = section.getByRole("form", { name: "Show the number for: ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?" });
+  await expect(why.getByLabel("Why do you need it?")).toHaveValue("CALLING_PATIENT");
+  await why.getByRole("button", { name: "Show" }).click();
   await expect(section.getByRole("link", { name: "+919123456789" })).toHaveAttribute("href", "tel:+919123456789");
+  expect(backend.reveals).toEqual([{ id: "c1", reason: "CALLING_PATIENT" }]);
   await section.getByRole("button", { name: "Mark as called: ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?" }).click();
   await expect(page.getByText("ಪಾರ್ಕಿಂಗ್ ಇದೆಯಾ?")).toBeHidden();
   await page.getByRole("button", { name: "Mark as called: Do you take insurance?" }).click();
