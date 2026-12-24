@@ -322,7 +322,7 @@ const TELEGRAM_CHECKS: Record<
     "Telegram doesn't know this token any more. Enter it again from BotFather.",
   UNREACHABLE: "Telegram could not be reached. Try again later.",
   NOT_LIVE:
-    "Simulated: nothing reaches Telegram. Try the bot in the simulator below.",
+    "Simulated: nothing reaches Telegram. Try the bot in the simulator under Developer tools.",
   NO_WEBHOOK:
     "The bot works, but Niva has no public address, so messages to the bot can't reach it. The platform's operator sets NIVA_WEBHOOK_BASE_URL.",
 };
@@ -365,7 +365,7 @@ export function TelegramSettingsPanel() {
           className="border-l-4 border-iodine bg-iodine-tint px-4 py-2"
         >
           Simulated: nothing reaches Telegram. Replies show up in the simulator
-          below.
+          under Developer tools.
         </p>
       )}
       {found && (
@@ -466,7 +466,7 @@ export function MessengerSimulator() {
           params: { query: { messenger, from } },
         }),
       ),
-    // Stops only when the simulator is off; a messenger may be switched on above at any time.
+    // Stops only when the simulator is off; a messenger may be switched on in Settings at any time.
     refetchInterval: (query) =>
       query.state.error instanceof ApiError && query.state.error.status === 404
         ? false
@@ -530,8 +530,8 @@ export function MessengerSimulator() {
       </SelectField>
       {off ? (
         <p className="text-ink-soft">
-          Switch on {messenger === "WHATSAPP" ? "WhatsApp" : "Telegram"} above
-          first.
+          Switch on {messenger === "WHATSAPP" ? "WhatsApp" : "Telegram"} under
+          Settings first.
         </p>
       ) : (
         <>

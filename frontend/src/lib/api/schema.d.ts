@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev-tools/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which outside services are real, simulated or off
+         * @description Asks the AI services for their health, at most a few seconds each.
+         */
+        get: operations["services"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/doctors": {
         parameters: {
             query?: never;
@@ -3112,6 +3132,13 @@ export interface components {
             id: string;
             name: string;
         };
+        DevToolsResponse: {
+            /** @description The API description is served at /v3/api-docs */
+            apiDocs: boolean;
+            services: components["schemas"]["ServiceResponse"][];
+            /** @description Admins can write as a patient on WhatsApp and Telegram */
+            simulators: boolean;
+        };
         DoctorChoice: {
             department: string;
             /** Format: uuid */
@@ -3931,6 +3958,15 @@ export interface components {
              */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             phone: string;
+        };
+        ServiceResponse: {
+            detail: string;
+            /** @description Names of environment variables to set; never their values */
+            missingSettings: string[];
+            /** @enum {string} */
+            mode: "LIVE" | "SIMULATED" | "OFF" | "UNREACHABLE";
+            name: string;
+            purpose: string;
         };
         SessionDetailsResponse: {
             /** @description Null if the caller hasn't agreed to the AI */
@@ -5317,6 +5353,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    services: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DevToolsResponse"];
+                };
             };
         };
     };

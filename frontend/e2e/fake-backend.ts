@@ -83,6 +83,7 @@ export class FakeBackend {
   telegramToken: string | null = null;
   /** False: the backend runs without the development simulator, as in production. */
   simulator = true;
+  toolCalls: Record<string, unknown>[] = [];
   /** Replies to simulated patients, by messenger. */
   simulated: Record<string, { text: string; asksForContact: boolean; at: string }[]> = { WHATSAPP: [], TELEGRAM: [] };
   private simulatorAgreed = new Set<string>();
@@ -516,6 +517,17 @@ export class FakeBackend {
         { author: "ASSISTANT", content: "यह आपातकालीन स्थिति हो सकती है। कृपया तुरंत 112 पर कॉल करें।", source: null, createdAt: at },
       ];
       return [200, { session: maskSession(found), messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
+    }
+    if (call === "GET /dev-tools/services") {
+      const service = (name: string, mode: string, missingSettings: string[], detail: string | null) => ({ name, purpose: `What ${name} does`, mode, missingSettings, detail });
+      return [200, {
+        services: [service("AI receptionist", "SIMULATED", ["NIVA_AI_LLM_PROVIDER"], "A fixed script answers instead of a language model."), service("SMS", "LIVE", [], "Through Twilio"), service("Voice calls", "OFF", ["NIVA_LIVEKIT_URL"], "Patients can't call.")],
+        simulators: this.simulator, apiDocs: false,
+      }]; // prettier-ignore
+    }
+    if (call === "GET /receptionist/audit") {
+      const items = this.toolCalls;
+      return [200, { items, page: 0, size: 20, totalItems: items.length, totalPages: 1 }];
     }
     if (call === "GET /receptionist/response-times") {
       const days = Number(url.searchParams.get("days") ?? 7);
