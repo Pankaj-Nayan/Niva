@@ -205,4 +205,5 @@ through all services, search for its `correlationId`.
 ## Demo data
 
 The Spring profile `demo` adds a demo hospital at the first start: departments, doctors with working hours, patients,
-appointments and four accounts. It can't run together with `prod`.
+appointments and five accounts (platform admin, hospital admin, receptionist, nurse, doctor). It can't run together
+with `prod`. For showing Niva to an audience, see the [demo script](demo-script.md).
