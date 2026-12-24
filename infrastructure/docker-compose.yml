@@ -66,6 +66,25 @@ services:
       NIVA_LIVEKIT_API_KEY: niva-dev
       NIVA_LIVEKIT_API_SECRET: ${NIVA_LIVEKIT_API_SECRET:-development-only-secret-0123456789abcdef}
       NIVA_VOICE_AGENT_URL: http://voice-agent:8100
+      # Outside accounts, passed on only if they are set: without them SMS, WhatsApp and email go to the
+      # log and Telegram is simulated. See backend/.env.example.
+      NIVA_SMS_SENDER:
+      NIVA_WHATSAPP_SENDER:
+      NIVA_WHATSAPP_TEMPLATES:
+      NIVA_TWILIO_ACCOUNT_SID:
+      NIVA_TWILIO_API_KEY_SID:
+      NIVA_TWILIO_API_KEY_SECRET:
+      NIVA_TWILIO_FROM:
+      NIVA_TWILIO_MESSAGING_SERVICE_SID:
+      NIVA_TWILIO_AUTH_TOKEN:
+      NIVA_WEBHOOK_BASE_URL:
+      NIVA_TELEGRAM_CLIENT:
+      NIVA_NOTIFICATION_SENDER:
+      NIVA_NOTIFICATION_FROM:
+      NIVA_SMTP_HOST:
+      NIVA_SMTP_PORT:
+      NIVA_SMTP_USERNAME:
+      NIVA_SMTP_PASSWORD:
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
 
