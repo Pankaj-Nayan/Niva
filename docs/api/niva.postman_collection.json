@@ -563,6 +563,28 @@
           }
         },
         {
+          "name": "List conversations going on now",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "live"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Not ended and with a message within the idle time of a conversation; the latest first. At most 50."
+          }
+        },
+        {
           "name": "List conversations",
           "request": {
             "method": "GET",

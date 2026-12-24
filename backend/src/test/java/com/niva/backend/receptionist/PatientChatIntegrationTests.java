@@ -37,6 +37,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -45,6 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The chat on a hospital's website: strangers use it, so most of this is about what they can't do. */
@@ -124,6 +126,36 @@ class PatientChatIntegrationTests {
 			.andExpect(jsonPath("$.items[0].startedBy").isEmpty());
 		this.fixtures.post("/api/v1/patient-chat/end", patient, null).andExpect(status().isNoContent());
 		send(patient, "hello?").andExpect(status().isConflict());
+	}
+
+	@Test
+	void frontDeskWatchesConversationsLiveAndTakesOneOver() throws Exception {
+		String live = "/api/v1/receptionist/live";
+		MvcResult stream = this.mvc
+			.perform(get(live + "/stream").header(HttpHeaders.AUTHORIZATION, this.clinic.receptionist().bearer()))
+			.andExpect(request().asyncStarted())
+			.andReturn();
+		Session patient = verify(this.clinic, this.phone, "ENGLISH");
+		String session = sessionOf(patient);
+		this.fixtures.get(live, this.clinic.receptionist()).andExpect(jsonPath("$.length()").value(0)); // not written yet
+		send(patient, "hello").andExpect(status().isOk());
+		assertThat(stream.getResponse().getContentAsString()).contains("event:activity").contains(session)
+			.doesNotContain(this.phone.substring(3), "hello");
+		this.fixtures.get(live, this.clinic.receptionist())
+			.andExpect(jsonPath("$[0].id").value(session))
+			.andExpect(jsonPath("$[0].callerPhone").value(Masks.phone(this.phone)));
+
+		Clinic other = this.fixtures.clinic();
+		this.fixtures.get(live, other.receptionist()).andExpect(jsonPath("$.length()").value(0));
+		this.fixtures.get(live, this.clinic.doctor()).andExpect(status().isForbidden());
+
+		this.fixtures.post("/api/v1/receptionist/urgent/" + session + "/take-over", this.clinic.receptionist(), null)
+			.andExpect(jsonPath("$.status").value("HANDOFF"));
+		assertThat(stream.getResponse().getContentAsString()).contains("HANDOFF");
+		send(patient, "are you there?").andExpect(status().isConflict()); // the assistant stopped
+		this.fixtures.post("/api/v1/receptionist/sessions/" + session + "/end", this.clinic.receptionist(), null)
+			.andExpect(status().isOk());
+		this.fixtures.get(live, this.clinic.receptionist()).andExpect(jsonPath("$.length()").value(0));
 	}
 
 	@Test

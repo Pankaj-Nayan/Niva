@@ -40,6 +40,11 @@ public interface ReceptionistSessionRepository extends JpaRepository<Receptionis
 			+ "order by case when s.urgency = Urgency.HIGH then 0 else 1 end, s.urgencyRaisedAt, s.id")
 	List<ReceptionistSession> findOpenUrgent(Pageable pageable);
 
+	/** Not ended and with a message since the given time; without patients who have only signed in. */
+	@Query("select s from ReceptionistSession s where s.status <> SessionStatus.ENDED and s.lastActivityAt >= :since "
+			+ "and (s.channel <> SessionChannel.PATIENT or s.messageCount > 0) order by s.lastActivityAt desc, s.id")
+	List<ReceptionistSession> findOngoing(@Param("since") Instant since, Pageable pageable);
+
 	/** Without patients who are only signed in and have not written anything. */
 	@Query("select s from ReceptionistSession s where (:status is null or s.status = :status) "
 			+ "and (s.channel <> SessionChannel.PATIENT or s.messageCount > 0)")

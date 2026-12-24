@@ -7810,6 +7810,29 @@
         "tags" : [ "AI receptionist" ]
       }
     },
+    "/api/v1/receptionist/live" : {
+      "get" : {
+        "description" : "Not ended and with a message within the idle time of a conversation; the latest first. At most 50.",
+        "operationId" : "listOngoing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SessionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List conversations going on now",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
     "/api/v1/receptionist/sessions" : {
       "get" : {
         "description" : "Latest activity first. HANDOFF waits for staff.",
