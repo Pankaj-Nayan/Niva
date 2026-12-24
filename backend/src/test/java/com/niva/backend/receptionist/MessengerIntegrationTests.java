@@ -147,7 +147,7 @@ class MessengerIntegrationTests {
 		receiveWhatsApp("SM3", "When is my appointment?");
 		assertThat(this.whatsApp.textsTo(this.phone)).hasSize(3);
 		assertThat(this.jdbc.queryForObject("select count(*) from messenger_inbox where hospital_id = uuid_to_bin(?) "
-				+ "and content is not null", Integer.class, this.clinic.hospital().getId()))
+				+ "and content is not null", Integer.class, this.clinic.hospital().getId().toString()))
 			.as("answered messages keep no text")
 			.isZero();
 		this.fixtures.get("/api/v1/receptionist/sessions", this.clinic.receptionist())
@@ -307,7 +307,7 @@ class MessengerIntegrationTests {
 		String path = "/api/v1/patients/" + patientId;
 		this.fixtures.get(path + "/export", this.clinic.admin())
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.messengerChats[0].messenger").value("WHATSAPP"));
+			.andExpect(jsonPath("$.records.messengerChats[0].messenger").value("WHATSAPP"));
 
 		this.fixtures.post(path + "/anonymize", this.clinic.admin(), null).andExpect(status().isNoContent());
 		assertThat(this.jdbc.queryForObject("select count(*) from messenger_chats where phone_hash = ?",
