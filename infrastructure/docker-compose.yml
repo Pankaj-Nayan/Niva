@@ -61,6 +61,11 @@ services:
       NIVA_DEMO_PASSWORD: ${NIVA_DEMO_PASSWORD:-}
       NIVA_BOOTSTRAP_ADMIN_EMAIL: ${NIVA_BOOTSTRAP_ADMIN_EMAIL:-}
       NIVA_BOOTSTRAP_ADMIN_PASSWORD: ${NIVA_BOOTSTRAP_ADMIN_PASSWORD:-}
+      NIVA_LIVEKIT_URL: ws://localhost:${LIVEKIT_HOST_PORT:-7880} # for browsers on this machine
+      NIVA_LIVEKIT_INTERNAL_URL: ws://livekit:7880
+      NIVA_LIVEKIT_API_KEY: niva-dev
+      NIVA_LIVEKIT_API_SECRET: ${NIVA_LIVEKIT_API_SECRET:-development-only-secret-0123456789abcdef}
+      NIVA_VOICE_AGENT_URL: http://voice-agent:8100
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
 
@@ -82,6 +87,39 @@ services:
       ANTHROPIC_API_KEY:
       OPENAI_API_KEY:
 
+  voice-agent: # joins voice calls; reachable for the backend only
+    profiles: [app]
+    build: ../ai-services/voice-agent
+    restart: unless-stopped
+    depends_on:
+      livekit: { condition: service_started }
+    environment:
+      NIVA_VOICE_ENVIRONMENT: dev
+      NIVA_VOICE_SPEECH_PROVIDER: ${NIVA_VOICE_SPEECH_PROVIDER:-mock}
+      NIVA_VOICE_BACKEND_URL: http://backend:8080
+      # Passed on only if it is set
+      NIVA_VOICE_SARVAM_API_KEY:
+
+  livekit: # carries the audio of voice calls; see docs/deployment.md for production
+    profiles: [app]
+    image: livekit/livekit-server:v1.14
+    restart: unless-stopped
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        keys:
+          niva-dev: ${NIVA_LIVEKIT_API_SECRET:-development-only-secret-0123456789abcdef}
+        logging:
+          level: info
+    ports:
+      - "127.0.0.1:${LIVEKIT_HOST_PORT:-7880}:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
   frontend:
     profiles: [app]
     build:
@@ -91,6 +129,7 @@ services:
     restart: unless-stopped
     environment:
       NIVA_VOICE_ENABLED: ${NIVA_VOICE_ENABLED:-false}
+      NIVA_LIVEKIT_URL: ws://localhost:${LIVEKIT_HOST_PORT:-7880} # voice calls, with NIVA_VOICE_ENABLED
       NIVA_INTERNAL_API_URL: http://backend:8080 # names the hospital in the installable patient app
     depends_on:
       backend: { condition: service_healthy }

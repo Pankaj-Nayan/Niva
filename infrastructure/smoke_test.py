@@ -24,6 +24,9 @@ WEB = os.environ.get("WEB_URL", "http://localhost:3000")
 BACKEND_LOG = os.environ.get(
     "BACKEND_LOG_COMMAND", "docker compose -f infrastructure/docker-compose.yml --profile app logs backend"
 )
+VOICE_LOG = os.environ.get(
+    "VOICE_LOG_COMMAND", "docker compose -f infrastructure/docker-compose.yml --profile app logs voice-agent"
+)
 PASSWORD = os.environ.get("NIVA_DEMO_PASSWORD", "")
 
 
@@ -90,6 +93,7 @@ def patient_chat(reception):
     api("POST", "/patient-chat/messages", {"message": "नमस्ते"}, token, expect=409)
     api("POST", "/patient-chat/consent", {"noticeVersion": "2026-12"}, token, expect=204)
     check("the assistant answers only after the patient agreed", True)
+    voice_call(token)
     say("मुझे Dr. Meera Rao से अपॉइंटमेंट चाहिए")
     say("1")
     question = say("मेरा नाम रवि कुमार")
@@ -124,6 +128,23 @@ def patient_chat(reception):
     check("access ends with the session", True)
     numbers = [t["number"] for t in api("GET", "/queue", token=reception)]
     check("today's patients have tokens", len(numbers) > 0 and min(numbers) == 1, numbers)
+
+
+def voice_call(token):
+    """The backend signs the LiveKit tokens and calls the agent; the agent's joining shows that LiveKit accepts them."""
+    conversation = api("GET", "/patient-chat/conversation", token=token)
+    check("the conversation offers calls", conversation["calls"] is True, conversation)
+    started = api("POST", "/patient-chat/calls", token=token)
+    check("a call starts, with simulated speech", started["simulatedSpeech"] and started["token"], started)
+    api("POST", "/patient-chat/calls", token=token, expect=409)
+    check("one call at a time", True)
+    for _ in range(30):
+        log = subprocess.run(shlex.split(VOICE_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
+        if "joined the room" in log:
+            check("the voice agent joins the call's room", True)
+            return
+        time.sleep(1)
+    sys.exit("FAILED the voice agent did not join the room:\n" + log[-2000:])
 
 
 def main():
