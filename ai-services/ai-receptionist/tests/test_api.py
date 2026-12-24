@@ -79,7 +79,7 @@ async def test_backend_down_at_start_is_503(caller: Caller, backend: FakeBackend
 
 
 async def test_health_and_readiness(client: httpx.AsyncClient) -> None:
-    assert (await client.get("/health")).json() == {"status": "UP"}
+    assert (await client.get("/health")).json() == {"status": "UP", "llm": "mock"}
     assert (await client.get("/ready")).status_code == 200
 
 

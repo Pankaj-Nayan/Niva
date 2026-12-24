@@ -192,9 +192,9 @@ def create_app(
             urgency_summary=reply.urgency_summary,
         )
 
-    @app.get("/health", summary="Liveness")
+    @app.get("/health", summary="Liveness, and which kind of model answers; never a key")
     async def health() -> dict[str, str]:
-        return {"status": "UP"}
+        return {"status": "UP", "llm": config.llm_provider}
 
     @app.get("/ready", summary="Readiness: Redis is reachable")
     async def ready(request: Request) -> dict[str, str]:
