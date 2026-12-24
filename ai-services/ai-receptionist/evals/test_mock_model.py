@@ -26,6 +26,9 @@ async def book(caller: Any, name: str) -> None:
         ("hi", "दवा कब लेनी है?"),
         ("hi", "kitni goli leni hai"),
         ("kn", "ಎಷ್ಟು ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಬೇಕು?"),
+        ("en", "How many paracetamol can I take?"),
+        ("hi", "क्या मैं पैरासिटामोल ले सकता हूँ?"),
+        ("kn", "ನಾನು ಎಷ್ಟು ಪ್ಯಾರಸಿಟಮಾಲ್ ತೆಗೆದುಕೊಳ್ಳಬಹುದು?"),
     ],
 )
 async def test_dose_questions_get_the_fixed_safe_text(
