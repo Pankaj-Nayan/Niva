@@ -19,8 +19,10 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -48,6 +50,9 @@ class BloodFinderIntegrationTests {
 
 	@Autowired
 	private ServiceTokenIssuer tokens;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	private Clinic clinic;
 
@@ -160,6 +165,52 @@ class BloodFinderIntegrationTests {
 		contact(stranger, donor).andExpect(status().isNotFound());
 	}
 
+	@Test
+	void donorsAreInTheirPatientsExportAndErasedWithIt() throws Exception {
+		String phone = newPhone();
+		String donor = TestFixtures.read(registerByStaff("Ravi Kumar", phone, true, true), "$.id");
+		Clinic other = this.fixtures.clinic();
+		String elsewhere = TestFixtures.read(registerByStaff(other, "Ravi Kumar", phone, true, true), "$.id");
+		contact(patient(newPhone()), donor).andExpect(status().isOk()); // his number was given once
+		String otherDonor = TestFixtures.read(registerByStaff("Sita Rao", newPhone(), true, true), "$.id");
+		contact(patient(phone), otherDonor).andExpect(status().isOk()); // and he got a donor's number once
+
+		String path = "/api/v1/patients/" + TestFixtures.read(this.fixtures
+			.post("/api/v1/patients", this.clinic.receptionist(),
+					"{\"fullName\":\"Ravi Kumar\",\"phone\":\"" + phone + "\"}")
+			.andExpect(status().isCreated()), "$.id");
+		this.fixtures.get(path + "/export", this.clinic.admin())
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.records.bloodFinder", hasSize(1)))
+			.andExpect(jsonPath("$.records.bloodFinder[0].asDonor.fullName").value("Ravi Kumar"))
+			.andExpect(jsonPath("$.records.bloodFinder[0].asDonor.bloodGroup").value("A_POSITIVE"))
+			.andExpect(jsonPath("$.records.bloodFinder[0].asDonor.consentRecordedByStaff").value(true))
+			.andExpect(jsonPath("$.records.bloodFinder[0].asDonor.numberGivenAt", hasSize(1)))
+			.andExpect(jsonPath("$.records.bloodFinder[0].donorNumbersReceivedAt", hasSize(1)))
+			.andExpect(content().string(not(containsString("Sita"))));
+
+		this.fixtures.post(path + "/anonymize", this.clinic.admin(), null).andExpect(status().isNoContent());
+		this.fixtures.get(BLOOD + "/donors", this.clinic.receptionist())
+			.andExpect(jsonPath("$[?(@.id == '%s')]".formatted(donor), hasSize(0)))
+			.andExpect(jsonPath("$[?(@.id == '%s')].timesShared".formatted(otherDonor), contains(1)));
+		assertThat(this.jdbc.queryForObject("select count(*) from blood_contact_reveals where requester_hash = ?",
+				Integer.class, BloodFinder.sha256(phone)))
+			.as("the record of the number he got no longer leads to him")
+			.isZero();
+		this.fixtures.get(BLOOD + "/donors", other.receptionist())
+			.andExpect(jsonPath("$[?(@.id == '%s')]".formatted(elsewhere), hasSize(1))); // another hospital's donor
+	}
+
+	@Test
+	void patientsWhoNeverUsedItExportNothingFromIt() throws Exception {
+		String path = "/api/v1/patients/" + TestFixtures.read(this.fixtures
+			.post("/api/v1/patients", this.clinic.receptionist(),
+					"{\"fullName\":\"Asha Nair\",\"phone\":\"" + newPhone() + "\"}")
+			.andExpect(status().isCreated()), "$.id");
+		this.fixtures.get(path + "/export", this.clinic.admin()).andExpect(jsonPath("$.records.bloodFinder", hasSize(0)));
+		this.fixtures.post(path + "/anonymize", this.clinic.admin(), null).andExpect(status().isNoContent());
+	}
+
 	private ResultActions importBanks(Session as, LocalDate verifiedOn) throws Exception {
 		return this.fixtures.call(HttpMethod.PUT, BLOOD + "/banks", as, """
 				{"source":"State directory, test","banks":[
@@ -171,7 +222,12 @@ class BloodFinderIntegrationTests {
 
 	private ResultActions registerByStaff(String name, String phone, boolean sharePhone, boolean consent)
 			throws Exception {
-		return this.fixtures.post(BLOOD + "/donors", this.clinic.receptionist(), """
+		return registerByStaff(this.clinic, name, phone, sharePhone, consent);
+	}
+
+	private ResultActions registerByStaff(Clinic at, String name, String phone, boolean sharePhone, boolean consent)
+			throws Exception {
+		return this.fixtures.post(BLOOD + "/donors", at.receptionist(), """
 				{"fullName":"%s","phone":"%s","bloodGroup":"A_POSITIVE","district":"Mysuru","sharePhone":%s,\
 				"consent":%s}""".formatted(name, phone, sharePhone, consent));
 	}

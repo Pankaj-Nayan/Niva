@@ -175,7 +175,8 @@ public class BloodFinder {
 				this.reveals.countByDonorId(donor.getId()));
 	}
 
-	private static String sha256(String value) {
+	/** Of a verified number, as {@code blood_contact_reveals} keeps it. */
+	static String sha256(String value) {
 		try {
 			return HexFormat.of()
 				.formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
