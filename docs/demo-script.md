@@ -35,9 +35,9 @@ Prepare three things that the demo data doesn't include:
 | 1:00 | **Patient login** with phone and one-time code | Private window, `/care/demo` | In mock mode the code is in the backend log: `docker compose -f infrastructure/docker-compose.yml --profile app logs backend \| grep "dev SMS"`. With Twilio it comes by SMS. |
 | 1:45 | **AI chat**: "I want to book an appointment", pick a time, give a name, say "yes"; then ask "what is the dose of paracetamol?" | Patient: **Talk to Niva** | Nothing is booked before "yes"; times come from the schedule, not the model. Medicine questions get a fixed safe answer. Try Hindi: "मुझे अपॉइंटमेंट चाहिए". |
 | 2:45 | **Emergency**: type "my father has chest pain" | Patient chat | The assistant stops, says to call 112 and alerts staff. The model never sees the message. |
-| 3:00 | **Urgent queue and take-over**: the alert, then take over | Reception: **Urgent** | Only staff clear an escalation; the handover history stays. |
-| 3:30 | **Live view** of every AI conversation (web, WhatsApp, Telegram, calls) | Reception: **Live** | Staff can watch any conversation and take it over. |
-| 3:45 | **Medicine reminder** and **Blood Finder** | Patient: **My Care**, **Blood Finder** | Reminders are entered by doctors and nurses, never the AI. Donor numbers are shown only with the donor's consent. |
+| 3:00 | **Urgent queue and take-over**: the alert, then take over | Reception: **Care queue** | Only staff clear an escalation; the handover history stays. |
+| 3:30 | **Live view** of every AI conversation (web, WhatsApp, Telegram, calls) | Reception: **Live conversations** | Staff can watch any conversation and take it over. |
+| 3:45 | **Medicine reminder** and **Blood Finder** | Patient: the start page of `/care/demo`, **Blood Finder** | Reminders are entered by doctors and nurses, never the AI. Donor numbers are shown only with the donor's consent. |
 | 4:15 | **Voice call** (if `NIVA_VOICE_ENABLED=true`) | Patient chat, call button | With mock speech the caller types and hears a tone; with Sarvam they speak in English, Hindi or Kannada. Only the transcript is kept. |
 | 4:30 | **Developer tools**: services real or mock, AI tool calls, simulator | Admin: **Developer tools** | "Key not set" shows what's mocked. Keys are named, never shown. Only hospital admins can open it. |
 
