@@ -71,7 +71,8 @@ them on every build.
 | `audit` | Who viewed or changed patient data. Other modules report to it | `access_log` | shared | Implemented |
 | `knowledge` | Texts a hospital has approved for patients (timings, visiting rules, fees) | `knowledge_documents` | shared | Implemented |
 | `appointment` | Booking lifecycle; authority for availability and double-booking; queue of the day | `appointments`, `queue_tokens` | shared, audit, hospital, department, doctor, patient | Implemented |
-| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification | Implemented |
+| `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification, medicine | Implemented |
+| `medicine` | Medicine reminders entered by doctors and nurses; doses patients marked as taken | `medicine_reminders`, `medicine_doses_taken` | shared, audit, hospital, patient | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
@@ -87,7 +88,8 @@ flowchart BT
     knowledge --> shared
     doctor --> department & identity & hospital
     appointment --> hospital & department & doctor & patient
-    receptionist --> appointment & doctor & department & patient & hospital & knowledge & notification
+    receptionist --> appointment & doctor & department & patient & hospital & knowledge & notification & medicine
+    medicine --> patient & hospital & audit
     notification --> identity & appointment & doctor & patient & hospital
 ```
 

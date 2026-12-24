@@ -10,6 +10,7 @@ import { CARE_TEXTS, type Service } from "@/features/care-texts";
 import { Button } from "@/components/ui";
 import { MyCare } from "@/features/my-care";
 import { MyDevices } from "@/features/my-devices";
+import { TodaysMedicines } from "@/features/my-medicines";
 import { MyMessages } from "@/features/my-messages";
 import { InstallHint, NextVisit, useNewMessages, usePatientAppWorker } from "@/features/patient-app";
 import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
@@ -152,6 +153,7 @@ function Services({ slug, language, token }: { slug: string; language: Language;
   return (
     <div className="grid gap-6 overflow-y-auto p-4">
       {token && <NextVisit key={token} token={token} slug={slug} language={language} />}
+      {token && <TodaysMedicines key={token} token={token} language={language} />}
       <LanguageChoice label={TEXTS[language].language} value={language} onChange={rememberLanguage} />
       <nav aria-label={labels.title}>
         <ul className="grid gap-3">

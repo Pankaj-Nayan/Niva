@@ -27,10 +27,10 @@ test("a nurse goes on duty, takes an escalated case, hands it over and sees it i
   backend.cases = [careCase("c9", "s9", "HIGH", ["unconscious"], "ESCALATED"), careCase("c8", "s8", "MEDIUM", ["fever"])];
   await backend.attach(context);
 
-  // Nurses see the care queue only.
+  // Nurses see the care queue and medicines only.
   await page.goto("/patients");
   await expect(page).toHaveURL("/urgent");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Care queue", "My account"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Care queue", "Medicines", "My account"]);
   await page.getByRole("link", { name: "My account" }).click();
   await expect(page.locator(banner)).toContainText("A case may be an emergency. Nobody has taken it yet.");
   await page.locator(banner).getByRole("link", { name: "Open the care queue" }).click();
