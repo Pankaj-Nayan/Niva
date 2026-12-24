@@ -13,5 +13,6 @@ _Configuration properties_
 |Bean references
 |* `c.n.b.h.HospitalDirectory` (in Hospital Management)
 * `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.a.AccessTrail` (in Access Trail)
 * `c.n.b.s.ratelimit.RateLimiter` (in Shared)
 |===

@@ -70,7 +70,7 @@
             "type" : "string"
           },
           "recordType" : {
-            "enum" : [ "PATIENT", "APPOINTMENT", "CONVERSATION" ],
+            "enum" : [ "PATIENT", "APPOINTMENT", "CONVERSATION", "DONOR" ],
             "type" : "string"
           }
         },
@@ -1332,6 +1332,7 @@
             "type" : "string"
           },
           "phone" : {
+            "description" : "Masked, only the last four digits, except right after registering the donor",
             "type" : "string"
           },
           "self" : {
@@ -4673,7 +4674,7 @@
     },
     "/api/v1/blood/donors" : {
       "get" : {
-        "description" : "Withdrawn donors last. Their numbers are for the hospital to call them.",
+        "description" : "Withdrawn donors last. Numbers are masked; viewing the list is written to the access log.",
         "operationId" : "donors",
         "parameters" : [ {
           "in" : "query",
@@ -4728,6 +4729,45 @@
           }
         },
         "summary" : "Register a donor",
+        "tags" : [ "Blood Finder" ]
+      }
+    },
+    "/api/v1/blood/donors/{id}/reveal" : {
+      "post" : {
+        "description" : "To call them. Masked elsewhere. Every reveal is written to the access log with its reason.",
+        "operationId" : "revealDonorPhone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevealedPhone"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show a donor's number",
         "tags" : [ "Blood Finder" ]
       }
     },

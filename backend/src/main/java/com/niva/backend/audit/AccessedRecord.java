@@ -18,9 +18,14 @@ public record AccessedRecord(Type type, UUID id, UUID patientId) {
 		return new AccessedRecord(Type.CONVERSATION, id, null);
 	}
 
+	/** A volunteer blood donor of the hospital. */
+	public static AccessedRecord donor(UUID id) {
+		return new AccessedRecord(Type.DONOR, id, null);
+	}
+
 	public enum Type {
 
-		PATIENT, APPOINTMENT, CONVERSATION
+		PATIENT, APPOINTMENT, CONVERSATION, DONOR
 
 	}
 

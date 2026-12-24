@@ -49,4 +49,5 @@ open to anyone would be harvested for spam and could put donors at risk.
   patient got a donor's number, the record stays for the donor's daily limit but no longer leads to the
   patient. A donor who is not a patient of the hospital can still only withdraw; deleting such a donor on
   request is a follow-up.
-- Viewing the staff donor list is not yet in the access log.
+- Since 2026-12-24 staff see donors' numbers masked, like patients' (ADR-0031): showing one asks for a reason,
+  and viewing the list and every reveal are in the access log as a blood donor record.

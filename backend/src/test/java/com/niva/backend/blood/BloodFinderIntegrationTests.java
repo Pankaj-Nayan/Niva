@@ -8,6 +8,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ServiceTokenIssuer;
 import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import com.niva.backend.support.IntegrationTest;
@@ -144,13 +145,41 @@ class BloodFinderIntegrationTests {
 		this.fixtures.get(MY_BLOOD + "?bloodGroup=O_NEGATIVE&district=mysuru", patient(newPhone()))
 			.andExpect(jsonPath("$.otherDonors").value(1));
 		this.fixtures.get(BLOOD + "/donors?bloodGroup=O_NEGATIVE", this.clinic.admin())
-			.andExpect(jsonPath("$[0].phone").value(phone))
+			.andExpect(jsonPath("$[0].phone").value(Masks.phone(phone)))
 			.andExpect(jsonPath("$[0].self").value(true));
 
 		this.fixtures.post(MY_BLOOD + "/donor/withdraw", donor, null).andExpect(status().isNoContent());
 		this.fixtures.get(MY_BLOOD + "/donor", donor).andExpect(jsonPath("$.registered").value(false));
 		this.fixtures.get(MY_BLOOD + "?bloodGroup=O_NEGATIVE", patient(newPhone()))
 			.andExpect(jsonPath("$.otherDonors").value(0));
+	}
+
+	@Test
+	void staffSeeDonorNumbersMaskedAndEveryViewAndRevealIsLogged() throws Exception {
+		String phone = newPhone();
+		String donor = TestFixtures.read(registerByStaff("Ravi Kumar", phone, true, true)
+			.andExpect(jsonPath("$.phone").value(phone)), "$.id"); // the receptionist just typed it
+		this.fixtures.get(BLOOD + "/donors", this.clinic.receptionist())
+			.andExpect(jsonPath("$[?(@.id == '%s')].phone".formatted(donor), contains(Masks.phone(phone))))
+			.andExpect(content().string(not(containsString(phone.substring(3)))));
+		this.fixtures.post(BLOOD + "/donors/" + donor + "/withdraw", this.clinic.receptionist(), null)
+			.andExpect(jsonPath("$.phone").value(Masks.phone(phone)));
+
+		String reveal = BLOOD + "/donors/" + donor + "/reveal";
+		this.fixtures.post(reveal, this.clinic.receptionist(), "{}").andExpect(status().isBadRequest());
+		this.fixtures.post(reveal, this.clinic.doctor(), "{\"reason\":\"CALLING_PATIENT\"}")
+			.andExpect(status().isForbidden());
+		this.fixtures.post(reveal, this.fixtures.clinic().receptionist(), "{\"reason\":\"CALLING_PATIENT\"}")
+			.andExpect(status().isNotFound());
+		this.fixtures.post(reveal, this.clinic.receptionist(), "{\"reason\":\"CALLING_PATIENT\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.phone").value(phone));
+
+		this.fixtures.get("/api/v1/access-log?action=VIEWED", this.clinic.admin())
+			.andExpect(jsonPath("$.items[?(@.recordId == '%s')].recordType".formatted(donor), contains("DONOR")));
+		this.fixtures.get("/api/v1/access-log?action=REVEALED&reason=CALLING_PATIENT", this.clinic.admin())
+			.andExpect(jsonPath("$.items[0].recordId").value(donor))
+			.andExpect(jsonPath("$.items[0].recordType").value("DONOR"));
 	}
 
 	@Test

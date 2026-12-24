@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { MaskedPhone } from "@/components/reveal";
 import { Button, Cell, Empty, ErrorNote, Form, Loading, Row, SelectField, Table, Tag, text, TextField } from "@/components/ui";
 import { BLOOD_GROUPS, type BloodGroup } from "@/features/blood-texts";
 import { api, call } from "@/lib/api/client";
@@ -13,7 +14,7 @@ const COLUMNS = ["name", "address", "district", "phone", "open_all_day", "verifi
 
 type BankRow = { name: string; address: string; district: string; phone?: string; openAllDay: boolean; verifiedOn: string };
 
-/** Volunteer donors, registered with their consent. Staff see their numbers to call them. */
+/** Volunteer donors, registered with their consent. Numbers are masked; staff show one, with a reason, to call. */
 export function BloodDonors() {
   const [group, setGroup] = useState<BloodGroup | "">("");
   const donors = useQuery({
@@ -62,7 +63,15 @@ function DonorRow({ donor }: { donor: BloodDonor }) {
       </Cell>
       <Cell label="Group">{BLOOD_GROUPS[donor.bloodGroup]}</Cell>
       <Cell label="District">{donor.district}</Cell>
-      <Cell label="Phone">{donor.phone}</Cell>
+      <Cell label="Phone">
+        <MaskedPhone
+          masked={donor.phone}
+          label={`Show the number of ${donor.fullName}`}
+          reveal={async (reason) =>
+            (await call<{ phone: string }>(api.POST("/api/v1/blood/donors/{id}/reveal", { params: { path: { id: donor.id } }, body: { reason } }))).phone
+          }
+        />
+      </Cell>
       <Cell label="Callers may get the number">{donor.sharePhone ? `Yes, given ${donor.timesShared} times` : "No, the hospital calls"}</Cell>
       <Cell>
         {donor.active && (

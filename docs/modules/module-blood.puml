@@ -20,15 +20,19 @@ System_Boundary("NivaBackendApplication_boundary", "NivaBackendApplication", $ta
     Component(NivaBackendApplication.NivaBackendApplication.PatientManagement, "Patient Management", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.BloodFinder, "Blood Finder", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
+    Component(NivaBackendApplication.NivaBackendApplication.AccessTrail, "Access Trail", $techn="Module", $descr="", $tags="", $link="")
     Component(NivaBackendApplication.NivaBackendApplication.HospitalManagement, "Hospital Management", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
+Rel(NivaBackendApplication.NivaBackendApplication.AccessTrail, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.HospitalManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.PatientManagement, NivaBackendApplication.NivaBackendApplication.AccessTrail, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.BloodFinder, NivaBackendApplication.NivaBackendApplication.HospitalManagement, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.BloodFinder, NivaBackendApplication.NivaBackendApplication.PatientManagement, "uses", $techn="", $tags="", $link="")
+Rel(NivaBackendApplication.NivaBackendApplication.BloodFinder, NivaBackendApplication.NivaBackendApplication.AccessTrail, "uses", $techn="", $tags="", $link="")
 Rel(NivaBackendApplication.NivaBackendApplication.BloodFinder, NivaBackendApplication.NivaBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

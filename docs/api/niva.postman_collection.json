@@ -1409,7 +1409,7 @@
               ],
               "variable": []
             },
-            "description": "Withdrawn donors last. Their numbers are for the hospital to call them."
+            "description": "Withdrawn donors last. Numbers are masked; viewing the list is written to the access log."
           }
         },
         {
@@ -1440,6 +1440,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bloodGroup\": \"A_POSITIVE\",\n  \"consent\": true,\n  \"district\": \"<district>\",\n  \"fullName\": \"<fullName>\",\n  \"phone\": \"<phone>\",\n  \"sharePhone\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show a donor's number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/donors/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "donors",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "To call them. Masked elsewhere. Every reveal is written to the access log with its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
