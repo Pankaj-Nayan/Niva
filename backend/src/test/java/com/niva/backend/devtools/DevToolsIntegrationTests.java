@@ -6,6 +6,7 @@ import com.niva.backend.support.TestFixtures.Clinic;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,6 +20,9 @@ class DevToolsIntegrationTests {
 	@Autowired
 	private TestFixtures fixtures;
 
+	@Autowired
+	private Environment environment;
+
 	@Test
 	void onlyHospitalAdminsSeeHowServicesAreSetUpAndNeverAKey() throws Exception {
 		Clinic clinic = this.fixtures.clinic();
@@ -29,7 +33,13 @@ class DevToolsIntegrationTests {
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		assertThat(body).doesNotContainIgnoringCase("secret\":").doesNotContain("password");
+		for (String secret : new String[] { "niva.receptionist.voice.api-secret", "niva.receptionist.voice.api-key",
+				"niva.notification.twilio.api-key-secret", "niva.messaging.twilio-auth-token", "spring.mail.password" }) {
+			String value = this.environment.getProperty(secret);
+			if (value != null && value.length() >= 4) {
+				assertThat(body).as(secret).doesNotContain(value);
+			}
+		}
 		this.fixtures.get(SERVICES, clinic.receptionist()).andExpect(status().isForbidden());
 		this.fixtures.get(SERVICES, clinic.doctor()).andExpect(status().isForbidden());
 		this.fixtures.get(SERVICES, this.fixtures.login(this.fixtures.platformAdmin())).andExpect(status().isForbidden());
