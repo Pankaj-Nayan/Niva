@@ -122,6 +122,9 @@ class SecurityConfig {
 					.permitAll()
 					.requestMatchers("/api/v1/public/**") // for visitors of a hospital's website
 					.permitAll()
+					// Twilio and Telegram: each request is checked by its signature or secret.
+					.requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**")
+					.permitAll()
 					.requestMatchers(HttpMethod.GET, "/.well-known/jwks.json")
 					.permitAll()
 					.requestMatchers("/actuator/health/**", "/actuator/info", "/error")

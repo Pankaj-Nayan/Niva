@@ -15,6 +15,7 @@ import com.niva.backend.receptionist.domain.ReceptionistMessage;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.SessionChannel;
+import com.niva.backend.receptionist.domain.SessionMedium;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
@@ -160,7 +161,9 @@ class ReceptionistController {
 	}
 
 	record SessionResponse(UUID id, SessionChannel channel,
-			@Schema(description = "Verified number of a patient on the website, null for staff conversations") @PersonalData String callerPhone,
+			@Schema(description = "Where the patient writes from; WEB for staff conversations") SessionMedium medium,
+			@Schema(description = "Verified number of a patient, null for staff conversations and on Telegram until "
+					+ "the user shares it") @PersonalData String callerPhone,
 			Language language, SessionStatus status, String lastIntent,
 			String handoffReason, int messageCount, UUID startedBy, Instant startedAt, Instant lastActivityAt,
 			Instant endedAt, @Schema(description = "Only rises. HIGH: staff take over") Urgency urgency,
@@ -170,7 +173,8 @@ class ReceptionistController {
 			Instant takenOverAt) {
 
 		static SessionResponse from(ReceptionistSession session) {
-			return new SessionResponse(session.getId(), session.getChannel(), session.getVerifiedPhone(), session.getLanguage(), session.getStatus(),
+			return new SessionResponse(session.getId(), session.getChannel(), session.getMedium(),
+					session.getVerifiedPhone(), session.getLanguage(), session.getStatus(),
 					session.getLastIntent(), session.getHandoffReason(), session.getMessageCount(),
 					session.getStartedBy(), session.getStartedAt(), session.getLastActivityAt(), session.getEndedAt(),
 					session.getUrgency(), session.urgencySignList(), session.getUrgencyRaisedAt(),

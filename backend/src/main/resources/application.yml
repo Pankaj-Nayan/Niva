@@ -94,6 +94,8 @@ niva:
     care: # urgent cases nobody takes by then are escalated
       high-response: ${NIVA_CARE_HIGH_RESPONSE:2m}
       medium-response: ${NIVA_CARE_MEDIUM_RESPONSE:15m}
+    messengers: # WhatsApp numbers and Telegram chats that write to the hospital
+      chat-retention: ${NIVA_MESSENGER_CHAT_RETENTION:180d} # after the last message
   audit:
     retention: ${NIVA_AUDIT_RETENTION:365d} # who viewed or changed patient data
   appointment:
@@ -128,6 +130,14 @@ niva:
     max-attempts: 5
     retry-delay: 1m
     retention: 90d
+  messaging: # conversations patients start on WhatsApp and Telegram
+    # Where Twilio and Telegram reach this backend, such as https://api.hospital.example. Without it,
+    # nothing is received and delivery reports are not asked for.
+    webhook-base-url: ${NIVA_WEBHOOK_BASE_URL:}
+    # The account's Auth Token: Twilio signs its webhooks with it, an API key can't.
+    twilio-auth-token: ${NIVA_TWILIO_AUTH_TOKEN:}
+    telegram-client: http # simulated: nothing reaches Telegram (development only)
+    simulator: false # admins write as a patient; development only
   security:
     public-api-docs: false
     cors:

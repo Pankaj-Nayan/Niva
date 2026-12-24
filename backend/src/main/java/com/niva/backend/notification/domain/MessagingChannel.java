@@ -3,9 +3,10 @@ package com.niva.backend.notification.domain;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.niva.backend.notification.NotificationChannel;
+import com.niva.backend.notification.Messenger;
 import com.niva.backend.notification.WhatsAppSender.SenderCheck;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -36,11 +37,21 @@ public class MessagingChannel {
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, updatable = false, length = 20)
-	private NotificationChannel channel;
+	private Messenger channel;
 
-	/** WhatsApp: the sender number, E.164. The hospital's public number, not personal data. */
+	/** WhatsApp: the sender number, E.164; Telegram: the bot's username. Public, not personal data. */
 	@Column(nullable = false, length = 100)
 	private String address;
+
+	/** Telegram: the bot's token. */
+	@Convert(converter = EncryptedColumns.ChannelSecret.class)
+	@Column(length = 1000)
+	private String secret;
+
+	/** Telegram: sent back with every update, so that only Telegram can post them. */
+	@Convert(converter = EncryptedColumns.WebhookSecret.class)
+	@Column(name = "webhook_secret", length = 500)
+	private String webhookSecret;
 
 	@Column(nullable = false)
 	private boolean enabled;
@@ -62,7 +73,7 @@ public class MessagingChannel {
 	@Version
 	private Long version;
 
-	public static MessagingChannel create(NotificationChannel channel) {
+	public static MessagingChannel create(Messenger channel) {
 		MessagingChannel created = new MessagingChannel();
 		created.id = UUID.randomUUID();
 		created.channel = channel;
@@ -79,6 +90,16 @@ public class MessagingChannel {
 		this.enabled = enabled;
 		this.updatedBy = by;
 		this.updatedAt = now;
+	}
+
+	/** A new token gets a new webhook secret, and has to be checked again. */
+	public void configureBot(String username, String token, String webhookSecret, boolean enabled, UUID by,
+			Instant now) {
+		if (!token.equals(this.secret)) {
+			this.webhookSecret = webhookSecret;
+		}
+		this.secret = token;
+		configure(username, enabled, by, now);
 	}
 
 	public void checked(SenderCheck result, Instant now) {

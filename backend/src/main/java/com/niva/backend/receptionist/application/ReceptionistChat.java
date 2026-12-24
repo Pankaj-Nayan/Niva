@@ -23,6 +23,7 @@ import com.niva.backend.receptionist.domain.ReceptionistSessionRepository;
 import com.niva.backend.receptionist.domain.ReceptionistSettings;
 import com.niva.backend.receptionist.domain.ReceptionistSettingsRepository;
 import com.niva.backend.receptionist.domain.SessionChannel;
+import com.niva.backend.receptionist.domain.SessionMedium;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
@@ -134,6 +135,37 @@ public class ReceptionistChat {
 	ReceptionistSession startForPatient(String verifiedPhone, Language language, UUID deviceId) {
 		return this.sessions
 			.save(ReceptionistSession.startForPatient(verifiedPhone, language, deviceId, this.clock.instant()));
+	}
+
+	/** Whether the assistant answers on WhatsApp and Telegram. The widget's own switch doesn't matter there. */
+	@Transactional(readOnly = true)
+	boolean isOpenOnMessengers() {
+		return this.hospitals.current().active() && settings().isEnabled();
+	}
+
+	/** @param verifiedPhone null on Telegram until the user shared it */
+	@Transactional
+	ReceptionistSession startOnMessenger(SessionMedium medium, String verifiedPhone, Language language,
+			Instant agreedAt) {
+		ReceptionistSession session = this.sessions
+			.save(ReceptionistSession.startOnMessenger(medium, verifiedPhone, language, this.clock.instant()));
+		this.consents.save(Consent.onMessenger(session, agreedAt));
+		return session;
+	}
+
+	/** Whether the conversation can take another message. */
+	@Transactional(readOnly = true)
+	boolean canContinue(UUID sessionId) {
+		return this.sessions.findOne(sessionId)
+			.filter(session -> session.getStatus() != SessionStatus.ENDED)
+			.filter(session -> session.getStatus() == SessionStatus.HANDOFF
+					|| !session.isIdle(this.properties.sessionIdle(), this.clock.instant()))
+			.isPresent();
+	}
+
+	/** Rate limits are the caller's: see {@link MessengerConversations}. */
+	ChatTurn sendFromMessenger(UUID sessionId, String text) {
+		return answer(getOfPatient(sessionId), text);
 	}
 
 	/** The latest conversation on the device if it can go on, or else a new one. */

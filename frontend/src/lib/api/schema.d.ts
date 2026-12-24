@@ -1221,6 +1221,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messaging/simulator/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write as a patient (simulator)
+         * @description Development only, 404 otherwise. 409 if the hospital hasn't switched the messenger on. The assistant answers within seconds; read the replies with the next call.
+         */
+        post: operations["simulateMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/simulator/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the replies to a simulated patient
+         * @description Development only, 404 otherwise. Oldest first, the latest 50, kept in memory until the backend restarts.
+         */
+        get: operations["simulatedReplies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the Telegram settings
+         * @description The hospital's bot, never its token, and the result of its last check.
+         */
+        get: operations["telegramSettings"];
+        /**
+         * Set the Telegram bot
+         * @description The token from BotFather. Niva checks it with Telegram at once (400 if Telegram doesn't know it) and has Telegram send the bot's messages here. Patients share their number in the chat before they reach their appointments.
+         */
+        put: operations["configureTelegram"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/telegram/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the Telegram bot now
+         * @description Asks Telegram whether the token works and registers the webhook again. NO_WEBHOOK: Niva has no public address (NIVA_WEBHOOK_BASE_URL).
+         */
+        post: operations["checkTelegram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messaging/whatsapp": {
         parameters: {
             query?: never;
@@ -3666,7 +3750,7 @@ export interface components {
             urgencySummary: string;
         };
         SessionResponse: {
-            /** @description Verified number of a patient on the website, null for staff conversations */
+            /** @description Verified number of a patient, null for staff conversations and on Telegram until the user shares it */
             callerPhone: string;
             /** @enum {string} */
             channel: "STAFF" | "PATIENT";
@@ -3680,6 +3764,11 @@ export interface components {
             /** Format: date-time */
             lastActivityAt: string;
             lastIntent: string;
+            /**
+             * @description Where the patient writes from; WEB for staff conversations
+             * @enum {string}
+             */
+            medium: "WEB" | "WHATSAPP" | "TELEGRAM";
             /** Format: int32 */
             messageCount: number;
             /** Format: date-time */
@@ -3716,6 +3805,23 @@ export interface components {
             transcriptRetentionDays: number;
             /** @description Patients can chat on the hospital's website */
             widgetEnabled: boolean;
+        };
+        SimulatedMessageRequest: {
+            /** @description WhatsApp: the patient's number, E.164; Telegram: a chat id */
+            from: string;
+            /** @enum {string} */
+            messenger: "WHATSAPP" | "TELEGRAM";
+            /** @description Telegram only: the patient taps the button and shares this number */
+            sharedPhone?: string;
+            /** @description What the patient writes */
+            text?: string;
+        };
+        SimulatedReplyResponse: {
+            /** @description Telegram: the reply shows the button that shares the number */
+            asksForContact: boolean;
+            /** Format: date-time */
+            at: string;
+            text: string;
         };
         SlotResponse: {
             /** Format: date-time */
@@ -3755,6 +3861,28 @@ export interface components {
              * @enum {string}
              */
             language?: "ENGLISH" | "HINDI" | "KANNADA";
+        };
+        TelegramBotRequest: {
+            enabled?: boolean;
+            /** @description From BotFather, such as 123456:ABC-DEF… */
+            token: string;
+        };
+        TelegramResponse: {
+            /**
+             * @description Null until the bot was checked
+             * @enum {string}
+             */
+            checkResult: "READY" | "NOT_READY" | "NOT_FOUND" | "KEY_REJECTED" | "UNREACHABLE" | "NOT_LIVE" | "NO_WEBHOOK";
+            /**
+             * Format: date-time
+             * @description Null until the bot was checked
+             */
+            checkedAt: string;
+            enabled: boolean;
+            /** @description False: simulated, nothing reaches Telegram */
+            live: boolean;
+            /** @description Null until an admin sets the bot */
+            username: string;
         };
         UpdateDepartmentRequest: {
             active: boolean;
@@ -3812,7 +3940,7 @@ export interface components {
              * @description Null until the number was checked
              * @enum {string}
              */
-            checkResult: "READY" | "NOT_READY" | "NOT_FOUND" | "KEY_REJECTED" | "UNREACHABLE" | "NOT_LIVE";
+            checkResult: "READY" | "NOT_READY" | "NOT_FOUND" | "KEY_REJECTED" | "UNREACHABLE" | "NOT_LIVE" | "NO_WEBHOOK";
             /**
              * Format: date-time
              * @description Null until the number was checked
@@ -5660,6 +5788,115 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseOutboxResponse"];
+                };
+            };
+        };
+    };
+    simulateMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatedMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    simulatedReplies: {
+        parameters: {
+            query: {
+                messenger: "WHATSAPP" | "TELEGRAM";
+                from: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SimulatedReplyResponse"][];
+                };
+            };
+        };
+    };
+    telegramSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramResponse"];
+                };
+            };
+        };
+    };
+    configureTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramBotRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramResponse"];
+                };
+            };
+        };
+    };
+    checkTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramResponse"];
                 };
             };
         };

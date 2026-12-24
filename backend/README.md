@@ -87,6 +87,10 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_WHATSAPP_SENDER` | `none` (dev: `log`) | `twilio` sends WhatsApp messages to patients who opted in, with the `NIVA_TWILIO_*` account ([ADR-0028](../docs/adr/0028-whatsapp-messages-with-sms-fallback.md)) |
 | `NIVA_WHATSAPP_TEMPLATES` | — | Twilio Content SIDs of approved templates, `TEMPLATE:LANGUAGE=HX...`, comma-separated; others go by SMS |
 | `NIVA_WHATSAPP_MAX_ATTEMPTS` | `2` | Attempts on WhatsApp before the message goes by SMS |
+| `NIVA_WEBHOOK_BASE_URL` | — | Public `https://` address where Twilio and Telegram reach the backend; without it no WhatsApp or Telegram message is received ([ADR-0029](../docs/adr/0029-conversations-on-whatsapp-and-telegram.md)) |
+| `NIVA_TWILIO_AUTH_TOKEN` | — | The Twilio account's Auth Token, to check Twilio's webhook signatures |
+| `NIVA_MESSENGER_CHAT_RETENTION` | `180d` | A WhatsApp number or Telegram chat is forgotten this long after its last message |
+| `NIVA_TELEGRAM_CLIENT` | dev: `simulated` | Development only: `http` tries a real Telegram bot; production always uses `http` |
 | `NIVA_SMS_SENDER` | `none` (dev: `log`) | `twilio` sends text messages; needs `NIVA_TWILIO_*`, see [deployment](../docs/deployment.md#text-messages) |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
 | `NIVA_FRONTEND_BASE_URL` | `http://localhost:3000` | Base of links in messages |

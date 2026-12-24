@@ -70,7 +70,7 @@ class TwilioWhatsAppSenderTests {
 
 	@Test
 	void sendsTheApprovedTemplateFromTheHospitalsNumber() {
-		sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("2", "Dr. Rao", "1", "Asha Verma"));
+		sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("2", "Dr. Rao", "1", "Asha Verma"), null);
 
 		assertThat(this.path).isEqualTo("/2010-04-01/Accounts/" + ACCOUNT + "/Messages.json");
 		assertThat(this.form).containsExactlyInAnyOrderEntriesOf(Map.of("From", "whatsapp:" + HOSPITAL, "To",
@@ -78,11 +78,29 @@ class TwilioWhatsAppSenderTests {
 				"{\"1\":\"Asha Verma\",\"2\":\"Dr. Rao\"}"));
 	}
 
+	@Test
+	void asksForADeliveryReportWhenNivaCanBeReached() {
+		sender("https://api.hospital.example/").send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma"),
+				"/api/v1/webhooks/twilio/status/abc");
+		assertThat(this.form).containsEntry("StatusCallback",
+				"https://api.hospital.example/api/v1/webhooks/twilio/status/abc");
+
+		sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma"), "/api/v1/webhooks/twilio/status/abc");
+		assertThat(this.form).doesNotContainKey("StatusCallback");
+	}
+
+	@Test
+	void repliesInAConversationAreFreeText() {
+		sender().sendText(HOSPITAL, PHONE, "Your appointment is at 10:30.");
+		assertThat(this.form).containsExactlyInAnyOrderEntriesOf(Map.of("From", "whatsapp:" + HOSPITAL, "To",
+				"whatsapp:" + PHONE, "Body", "Your appointment is at 10:30."));
+	}
+
 	@ParameterizedTest
 	@ValueSource(ints = { 21211, 21610, 21614, 63016 })
 	void numbersWhatsAppCantReachGoBySms(int code, CapturedOutput output) {
 		answer(400, "{\"code\":" + code + ",\"message\":\"to " + PHONE + "\"}");
-		assertThatThrownBy(() -> sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma")))
+		assertThatThrownBy(() -> sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma"), null))
 			.isInstanceOf(NotReachableException.class);
 		assertThat(output).doesNotContain("98765", "Asha", "hidden");
 	}
@@ -92,7 +110,7 @@ class TwilioWhatsAppSenderTests {
 	void otherFailuresCanBeTriedAgainAndLeakNothing(int httpStatus, int code, CapturedOutput output) {
 		answer(httpStatus, (code == 0) ? "<html>" + PHONE + "</html>"
 				: "{\"code\":" + code + ",\"message\":\"to " + PHONE + "\"}");
-		assertThatThrownBy(() -> sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma")))
+		assertThatThrownBy(() -> sender().send(HOSPITAL, PHONE, TEMPLATE, Map.of("1", "Asha Verma"), null))
 			.isInstanceOf(TwilioSmsSender.TwilioException.class)
 			.hasNoCause()
 			.message()
@@ -144,10 +162,14 @@ class TwilioWhatsAppSenderTests {
 	}
 
 	private WhatsAppSender sender() {
+		return sender("");
+	}
+
+	private WhatsAppSender sender(String webhookBaseUrl) {
 		String url = "http://localhost:" + this.twilio.getAddress().getPort();
 		return new TwilioWhatsAppSender(RestClient.builder(),
 				new TwilioProperties(url, ACCOUNT, KEY, "hidden", "", ""), new WhatsAppProperties("", 2, url),
-				JsonMapper.builder().build());
+				JsonMapper.builder().build(), new MessagingProperties(webhookBaseUrl, "", "http", false));
 	}
 
 	private void answer(int httpStatus, String body) {

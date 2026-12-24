@@ -1,7 +1,9 @@
 package com.niva.backend.support;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.niva.backend.notification.WhatsAppSender;
 
@@ -22,8 +24,10 @@ public class RecordingWhatsAppSender implements WhatsAppSender {
 
 	private volatile SenderCheck checkResult = SenderCheck.READY;
 
+	private final Map<String, List<String>> texts = new ConcurrentHashMap<>();
+
 	@Override
-	public void send(String from, String to, String templateId, Map<String, String> values) {
+	public void send(String from, String to, String templateId, Map<String, String> values, String reportPath) {
 		if (to.equals(this.refused)) {
 			throw new NotReachableException();
 		}
@@ -31,6 +35,16 @@ public class RecordingWhatsAppSender implements WhatsAppSender {
 			throw new IllegalStateException("no route to " + to);
 		}
 		this.sent.put(to, new Sent(from, templateId, values));
+	}
+
+	@Override
+	public void sendText(String from, String to, String text) {
+		this.texts.computeIfAbsent(to, ignored -> new CopyOnWriteArrayList<>()).add(text);
+	}
+
+	/** Replies in conversations to the number, oldest first. */
+	public List<String> textsTo(String phone) {
+		return List.copyOf(this.texts.getOrDefault(phone, List.of()));
 	}
 
 	@Override

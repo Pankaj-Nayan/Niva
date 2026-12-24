@@ -52,8 +52,11 @@ class TwilioWhatsAppSender implements WhatsAppSender {
 
 	private final JsonMapper jsonMapper;
 
+	private final MessagingProperties messaging;
+
 	TwilioWhatsAppSender(RestClient.Builder builder, TwilioProperties twilio, WhatsAppProperties whatsApp,
-			JsonMapper jsonMapper) {
+			JsonMapper jsonMapper, MessagingProperties messaging) {
+		this.messaging = messaging;
 		twilio.validateAccount();
 		if (!TwilioProperties.isAllowedAddress(whatsApp.twilioMessagingUrl())) {
 			throw new IllegalStateException("Twilio: the messaging address must start with https://");
@@ -71,12 +74,28 @@ class TwilioWhatsAppSender implements WhatsAppSender {
 	}
 
 	@Override
-	public void send(String from, String to, String templateId, Map<String, String> values) {
+	public void send(String from, String to, String templateId, Map<String, String> values, String reportPath) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("From", "whatsapp:" + from);
 		form.add("To", "whatsapp:" + to);
 		form.add("ContentSid", templateId);
 		form.add("ContentVariables", this.jsonMapper.writeValueAsString(new TreeMap<>(values)));
+		if (reportPath != null && this.messaging.receivesWebhooks()) {
+			form.add("StatusCallback", this.messaging.webhookUrl(reportPath));
+		}
+		post(form);
+	}
+
+	@Override
+	public void sendText(String from, String to, String text) {
+		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+		form.add("From", "whatsapp:" + from);
+		form.add("To", "whatsapp:" + to);
+		form.add("Body", text);
+		post(form);
+	}
+
+	private void post(MultiValueMap<String, String> form) {
 		try {
 			this.messages.post()
 				.uri("/2010-04-01/Accounts/{account}/Messages.json", this.twilio.accountSid())

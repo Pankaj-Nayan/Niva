@@ -133,9 +133,34 @@ public class Notification {
 	}
 
 	public void markSent(Instant now) {
+		markSent(now, false);
+	}
+
+	/** @param awaitingReport keep the values until the provider reports delivery, to send by SMS otherwise */
+	public void markSent(Instant now, boolean awaitingReport) {
 		this.status = NotificationStatus.SENT;
 		this.sentAt = now;
 		this.lastError = null;
+		if (!awaitingReport) {
+			this.variables = null;
+		}
+	}
+
+	/** The provider reported that the message arrived. */
+	public void delivered() {
+		this.variables = null;
+	}
+
+	/** Whether the provider can still report it undelivered and it then goes by SMS. */
+	public boolean isAwaitingReport() {
+		return this.channel == NotificationChannel.WHATSAPP && this.status == NotificationStatus.SENT
+				&& this.variables != null;
+	}
+
+	/** Accepted, but not delivered: the same message by SMS replaces it. */
+	public void undelivered(String reason) {
+		this.status = NotificationStatus.FAILED;
+		this.lastError = reason;
 		this.variables = null;
 	}
 

@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { LANGUAGE_OPTIONS, LANGUAGES } from "@/components/languages";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, PageHeader, SelectField, TextField } from "@/components/ui";
-import { Chat, SessionTag } from "@/features/chat";
+import { Chat, MEDIUM, SessionTag } from "@/features/chat";
 import { UrgencyTag } from "@/features/urgent";
 import { api, call } from "@/lib/api/client";
 import type { Callback, ChatSession, Language, ReceptionistSettings } from "@/lib/api/types";
@@ -152,7 +152,7 @@ function Conversations({ selected, onSelect }: { selected?: string; onSelect: (i
                   </span>
                 </span>
                 <span className="block truncate text-sm text-ink-soft">
-                  {session.channel === "PATIENT" ? "Website: " : ""}
+                  {session.channel === "PATIENT" ? `${MEDIUM[session.medium]}: ` : ""}
                   {session.handoffReason ?? LANGUAGES[session.language].label}
                 </span>
               </button>

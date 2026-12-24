@@ -47,13 +47,27 @@ public class Consent {
 	@Column(name = "agreed_at", nullable = false)
 	private Instant agreedAt;
 
+	/**
+	 * Of the notice that WhatsApp and Telegram users agree to, in {@code MessengerTexts}. Change both together.
+	 */
+	public static final String MESSENGER_NOTICE = "messenger-2026-12";
+
 	public static Consent of(ReceptionistSession session, Instant now) {
+		return of(session, CURRENT_NOTICE, now);
+	}
+
+	/** @param agreedAt when the user answered the notice in the chat, maybe before this conversation began */
+	public static Consent onMessenger(ReceptionistSession session, Instant agreedAt) {
+		return of(session, MESSENGER_NOTICE, agreedAt);
+	}
+
+	private static Consent of(ReceptionistSession session, String noticeVersion, Instant agreedAt) {
 		Consent consent = new Consent();
 		consent.id = UUID.randomUUID();
 		consent.sessionId = session.getId();
-		consent.noticeVersion = CURRENT_NOTICE;
+		consent.noticeVersion = noticeVersion;
 		consent.recordedBy = session.getStartedBy();
-		consent.agreedAt = now;
+		consent.agreedAt = agreedAt;
 		return consent;
 	}
 

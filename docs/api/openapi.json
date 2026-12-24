@@ -2919,7 +2919,7 @@
       "SessionResponse" : {
         "properties" : {
           "callerPhone" : {
-            "description" : "Verified number of a patient on the website, null for staff conversations",
+            "description" : "Verified number of a patient, null for staff conversations and on Telegram until the user shares it",
             "type" : "string"
           },
           "channel" : {
@@ -2946,6 +2946,11 @@
             "type" : "string"
           },
           "lastIntent" : {
+            "type" : "string"
+          },
+          "medium" : {
+            "description" : "Where the patient writes from; WEB for staff conversations",
+            "enum" : [ "WEB", "WHATSAPP", "TELEGRAM" ],
             "type" : "string"
           },
           "messageCount" : {
@@ -2990,7 +2995,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "callerPhone", "channel", "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "messageCount", "startedAt", "startedBy", "status", "takenOverAt", "takenOverBy", "urgency", "urgencyRaisedAt", "urgencySigns" ],
+        "required" : [ "callerPhone", "channel", "endedAt", "handoffReason", "id", "language", "lastActivityAt", "lastIntent", "medium", "messageCount", "startedAt", "startedBy", "status", "takenOverAt", "takenOverBy", "urgency", "urgencyRaisedAt", "urgencySigns" ],
         "type" : "object"
       },
       "SettingsDto" : {
@@ -3015,6 +3020,50 @@
           }
         },
         "required" : [ "enabled", "language", "transcriptRetentionDays", "widgetEnabled" ],
+        "type" : "object"
+      },
+      "SimulatedMessageRequest" : {
+        "properties" : {
+          "from" : {
+            "description" : "WhatsApp: the patient's number, E.164; Telegram: a chat id",
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "messenger" : {
+            "enum" : [ "WHATSAPP", "TELEGRAM" ],
+            "type" : "string"
+          },
+          "sharedPhone" : {
+            "description" : "Telegram only: the patient taps the button and shares this number",
+            "pattern" : "\\+?[1-9]\\d{7,14}",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "What the patient writes",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "messenger" ],
+        "type" : "object"
+      },
+      "SimulatedReplyResponse" : {
+        "properties" : {
+          "asksForContact" : {
+            "description" : "Telegram: the reply shows the button that shares the number",
+            "type" : "boolean"
+          },
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asksForContact", "at", "text" ],
         "type" : "object"
       },
       "SlotResponse" : {
@@ -3088,6 +3137,48 @@
           }
         },
         "required" : [ "callerAgreed" ],
+        "type" : "object"
+      },
+      "TelegramBotRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "token" : {
+            "description" : "From BotFather, such as 123456:ABC-DEF…",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
+        "type" : "object"
+      },
+      "TelegramResponse" : {
+        "properties" : {
+          "checkResult" : {
+            "description" : "Null until the bot was checked",
+            "enum" : [ "READY", "NOT_READY", "NOT_FOUND", "KEY_REJECTED", "UNREACHABLE", "NOT_LIVE", "NO_WEBHOOK" ],
+            "type" : "string"
+          },
+          "checkedAt" : {
+            "description" : "Null until the bot was checked",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "live" : {
+            "description" : "False: simulated, nothing reaches Telegram",
+            "type" : "boolean"
+          },
+          "username" : {
+            "description" : "Null until an admin sets the bot",
+            "type" : "string"
+          }
+        },
+        "required" : [ "checkResult", "checkedAt", "enabled", "live", "username" ],
         "type" : "object"
       },
       "UpdateDepartmentRequest" : {
@@ -3223,7 +3314,7 @@
         "properties" : {
           "checkResult" : {
             "description" : "Null until the number was checked",
-            "enum" : [ "READY", "NOT_READY", "NOT_FOUND", "KEY_REJECTED", "UNREACHABLE", "NOT_LIVE" ],
+            "enum" : [ "READY", "NOT_READY", "NOT_FOUND", "KEY_REJECTED", "UNREACHABLE", "NOT_LIVE", "NO_WEBHOOK" ],
             "type" : "string"
           },
           "checkedAt" : {
@@ -5773,6 +5864,136 @@
           }
         },
         "summary" : "List messages to patients",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/simulator/messages" : {
+      "post" : {
+        "description" : "Development only, 404 otherwise. 409 if the hospital hasn't switched the messenger on. The assistant answers within seconds; read the replies with the next call.",
+        "operationId" : "simulateMessage",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SimulatedMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "summary" : "Write as a patient (simulator)",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/simulator/replies" : {
+      "get" : {
+        "description" : "Development only, 404 otherwise. Oldest first, the latest 50, kept in memory until the backend restarts.",
+        "operationId" : "simulatedReplies",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "messenger",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WHATSAPP", "TELEGRAM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SimulatedReplyResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Read the replies to a simulated patient",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/telegram" : {
+      "get" : {
+        "description" : "The hospital's bot, never its token, and the result of its last check.",
+        "operationId" : "telegramSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TelegramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the Telegram settings",
+        "tags" : [ "Messaging" ]
+      },
+      "put" : {
+        "description" : "The token from BotFather. Niva checks it with Telegram at once (400 if Telegram doesn't know it) and has Telegram send the bot's messages here. Patients share their number in the chat before they reach their appointments.",
+        "operationId" : "configureTelegram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TelegramBotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TelegramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set the Telegram bot",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/telegram/check" : {
+      "post" : {
+        "description" : "Asks Telegram whether the token works and registers the webhook again. NO_WEBHOOK: Niva has no public address (NIVA_WEBHOOK_BASE_URL).",
+        "operationId" : "checkTelegram",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TelegramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check the Telegram bot now",
         "tags" : [ "Messaging" ]
       }
     },

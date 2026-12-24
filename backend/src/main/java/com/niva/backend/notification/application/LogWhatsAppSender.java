@@ -2,6 +2,7 @@ package com.niva.backend.notification.application;
 
 import java.util.Map;
 
+import com.niva.backend.notification.Messenger;
 import com.niva.backend.notification.WhatsAppSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,17 +19,31 @@ class LogWhatsAppSender implements WhatsAppSender {
 
 	private final boolean logContent;
 
-	LogWhatsAppSender(NotificationProperties properties) {
+	private final SimulatorInbox simulator;
+
+	LogWhatsAppSender(NotificationProperties properties, SimulatorInbox simulator) {
 		this.logContent = properties.logContent();
+		this.simulator = simulator;
 	}
 
 	@Override
-	public void send(String from, String to, String templateId, Map<String, String> values) {
+	public void send(String from, String to, String templateId, Map<String, String> values, String reportPath) {
 		if (this.logContent) {
 			log.info("[dev WhatsApp] from {} to {}: {} {}", from, to, templateId, values);
 		}
 		else {
 			log.info("A WhatsApp message was not delivered: the log sender is active");
+		}
+	}
+
+	@Override
+	public void sendText(String from, String to, String text) {
+		this.simulator.record(Messenger.WHATSAPP, to, text, false);
+		if (this.logContent) {
+			log.info("[dev WhatsApp] from {} to {}: {}", from, to, text);
+		}
+		else {
+			log.info("A WhatsApp reply was not delivered: the log sender is active");
 		}
 	}
 

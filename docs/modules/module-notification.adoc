@@ -12,8 +12,11 @@ _Others_
 * `c.n.b.n.NotificationSender` (via `c.n.b.n.application.LogNotificationSender`)
 * `c.n.b.n.SmsSender` (via `c.n.b.n.application.LogSmsSender`)
 * `c.n.b.n.WhatsAppSender` (via `c.n.b.n.application.LogWhatsAppSender`)
+* `c.n.b.n.MessagingChannels`, `c.n.b.n.ChatReplies` (via `c.n.b.n.application.MessagingChannelDirectory`)
 * `c.n.b.n.SentMessages` (via `c.n.b.n.application.SentMessagesFromOutbox`)
+* `c.n.b.n.SimulatedReplies` (via `c.n.b.n.application.SimulatorInbox`)
 * `c.n.b.n.NotificationSender` (via `c.n.b.n.application.SmtpNotificationSender`)
+* `c.n.b.n.TwilioWebhooks` (via `c.n.b.n.application.TwilioSignatures`)
 * `c.n.b.n.SmsSender` (via `c.n.b.n.application.TwilioSmsSender`)
 * `c.n.b.n.WhatsAppSender` (via `c.n.b.n.application.TwilioWhatsAppSender`)
 |Bean references

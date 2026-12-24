@@ -57,6 +57,8 @@ export type BloodSearch = Omit<Schemas["BloodSearchResponse"], "banks"> & { bank
 export type WhatsAppChoice = Schemas["WhatsAppChoice"];
 export type WhatsAppSettings = Nullable<Schemas["WhatsAppResponse"], "number" | "checkResult" | "checkedAt">;
 export type OutboxEntry = Nullable<Schemas["OutboxResponse"], "lastError" | "sentAt" | "fallbackOf">;
+export type TelegramSettings = Nullable<Schemas["TelegramResponse"], "username" | "checkResult" | "checkedAt">;
+export type SimulatedReply = Schemas["SimulatedReplyResponse"];
 export type MyDonor = Nullable<Schemas["MyDonorResponse"], "fullName" | "bloodGroup" | "district">;
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

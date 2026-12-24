@@ -40,7 +40,9 @@ class ProductionGuardTests {
 			"niva.security.public-api-docs=true", "springdoc.api-docs.enabled=true", "niva.notification.log-content=true", "NIVA_SMS_SENDER=log", "NIVA_SMS_SENDER=twillio", "niva.encryption.development-key=true", "NIVA_ENCRYPTION_KEY=",
 			"NIVA_MFA_REQUIRED_ROLES=PLATFORM_ADMIN", "NIVA_MFA_REQUIRED_ROLES=",
 			"NIVA_CORS_ALLOWED_ORIGINS=http://localhost:3000", "NIVA_CORS_ALLOWED_ORIGINS=*",
-			"NIVA_CORS_ALLOWED_ORIGINS=https://app.example.com,http://evil.example", "NIVA_FRONTEND_BASE_URL=" })
+			"NIVA_CORS_ALLOWED_ORIGINS=https://app.example.com,http://evil.example", "NIVA_FRONTEND_BASE_URL=",
+			"niva.messaging.simulator=true", "niva.messaging.telegram-client=simulated",
+			"NIVA_WEBHOOK_BASE_URL=http://api.example.com" })
 	void unsafeSettingsStopTheStart(String setting) {
 		this.prod.withPropertyValues(setting)
 			.run(context -> assertThat(context).getFailure().hasMessageContaining("Unsafe production configuration"));
@@ -49,6 +51,12 @@ class ProductionGuardTests {
 	@Test
 	void aRealSmsProviderIsAllowed() {
 		this.prod.withPropertyValues("NIVA_SMS_SENDER=twilio").run(context -> assertThat(context).hasNotFailed());
+	}
+
+	@Test
+	void messengersCanBeReceivedOverHttps() {
+		this.prod.withPropertyValues("NIVA_WEBHOOK_BASE_URL=https://api.example.com", "NIVA_TWILIO_AUTH_TOKEN=x")
+			.run(context -> assertThat(context).hasNotFailed());
 	}
 
 	@Test

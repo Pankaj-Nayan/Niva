@@ -118,8 +118,26 @@ same Twilio account ([ADR-0028](adr/0028-whatsapp-messages-with-sms-fallback.md)
    template goes by SMS.
 4. The hospital's admin enters the number under Settings and checks it there: Niva asks Twilio whether the sender is online.
 
-A message that WhatsApp refuses, or that fails twice, goes by SMS, and staff see both under *Sent messages*. Delivery
-reports from Twilio (accepted but not delivered) are not read yet; see ADR-0028.
+A message that WhatsApp refuses, or that fails twice, goes by SMS, and staff see both under *Sent messages*. So does one
+that Twilio accepted but WhatsApp then couldn't deliver, once Twilio can report it (below).
+
+### Conversations on WhatsApp and Telegram
+
+Patients who write to the hospital's WhatsApp number or Telegram bot get answers from the AI receptionist, after they agree
+to its notice in the chat ([ADR-0029](adr/0029-conversations-on-whatsapp-and-telegram.md)).
+
+1. Set `NIVA_WEBHOOK_BASE_URL` to the backend's public `https://` address, exactly as Twilio and Telegram see it (the
+   signature covers it), and `NIVA_TWILIO_AUTH_TOKEN` to the account's Auth Token.
+2. WhatsApp: in Twilio, set each WhatsApp sender's incoming message webhook to
+   `POST {NIVA_WEBHOOK_BASE_URL}/api/v1/webhooks/twilio/whatsapp`. Delivery reports need nothing more: Niva asks for them
+   with each message.
+3. Telegram: the hospital's admin creates a bot with BotFather and enters its token under Settings. Niva checks it and
+   registers `{NIVA_WEBHOOK_BASE_URL}/api/v1/webhooks/telegram/{id}` with Telegram itself, with a secret of its own.
+   *Check the bot now* registers it again, for example after the address changed.
+4. The AI receptionist must be switched on for the hospital (its widget on the website need not be).
+
+The webhooks are public but refuse anything without a valid signature or secret (403). They are not in the OpenAPI
+description: only Twilio and Telegram call them. Production refuses the development simulator and a simulated Telegram.
 
 ## AI receptionist
 
