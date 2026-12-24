@@ -377,3 +377,13 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | What erasure deletes | The donor and the record of each time their number was given out | Nothing about them as a donor stays. |
 | Records of numbers the patient got | Kept, with the patient's number hash replaced by a marker | The donor's daily limit still counts them; they no longer lead to the patient. |
 | Donors who are not patients | Not covered: they can withdraw | Erasure starts from a patient record. Deleting such a donor on request stays a follow-up. |
+
+## Donor numbers for staff (2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| What staff see in the donor list | Numbers masked, the last four digits | The same rule as for patients (ADR-0031): a full number only to call. |
+| How staff get a number | Show it with a reason from the same list | One habit for every masked number; the access log can be filtered by the reason. |
+| What is logged | Viewing the list (each donor shown, once an hour per person) and every reveal, as record type DONOR | Donors are personal data like patients; donors who aren't patients have no patient record to log against. |
+| What stays full | The response right after registering a donor | The receptionist just typed the number. |
+
