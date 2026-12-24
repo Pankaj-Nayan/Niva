@@ -517,6 +517,11 @@ export class FakeBackend {
       ];
       return [200, { session: maskSession(found), messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
     }
+    if (call === "GET /receptionist/response-times") {
+      const days = Number(url.searchParams.get("days") ?? 7);
+      const measure = (answered: number, median: number | null, waiting: number) => ({ answered, medianSeconds: median, slowestTenthSeconds: median && median * 3, waiting });
+      return [200, { days, careTaken: measure(4 * days, 240, 1), careResolved: measure(3 * days, 3900, 2), callbacksClosed: measure(0, null, 0) }];
+    }
     if (call === "GET /receptionist/live") return [200, this.live.filter((s) => s.status !== "ENDED").map(maskSession)];
     const watched = this.live.find((s) => call === `GET /receptionist/sessions/${s.id}`);
     if (watched) return [200, { session: maskSession(watched), messages: (this.liveMessages[watched.id] ?? []).map((m) => ({ ...m, source: null, createdAt: new Date().toISOString() })) }];

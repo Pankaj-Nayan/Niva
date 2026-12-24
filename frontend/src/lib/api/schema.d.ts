@@ -2321,6 +2321,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptionist/response-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How quickly staff answer what the assistant hands them
+         * @description Of the urgent care cases and questions to call back about that came in during the last days. Times in seconds; null when nothing was answered yet.
+         */
+        get: operations["responseTimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receptionist/sessions": {
         parameters: {
             query?: never;
@@ -3360,6 +3380,22 @@ export interface components {
         LookupRequest: {
             phone: string;
         };
+        MeasureResponse: {
+            /** Format: int32 */
+            answered: number;
+            /** Format: int64 */
+            medianSeconds: number;
+            /**
+             * Format: int64
+             * @description Nine in ten were answered within this
+             */
+            slowestTenthSeconds: number;
+            /**
+             * Format: int32
+             * @description Still waiting for an answer
+             */
+            waiting: number;
+        };
         MessageResponse: {
             /** @enum {string} */
             author: "CALLER" | "ASSISTANT";
@@ -3854,6 +3890,16 @@ export interface components {
             note?: string;
             /** @enum {string} */
             outcome: "CALLED_BACK" | "SENT_TO_EMERGENCY" | "ARRIVED" | "NO_ANSWER" | "FALSE_ALARM" | "OTHER";
+        };
+        ResponseTimesResponse: {
+            /** @description From a question until somebody marked it as called back; closed questions are deleted after a while */
+            callbacksClosed: components["schemas"]["MeasureResponse"];
+            /** @description From opening a care case until it was resolved */
+            careResolved: components["schemas"]["MeasureResponse"];
+            /** @description From opening a care case until somebody took it */
+            careTaken: components["schemas"]["MeasureResponse"];
+            /** Format: int32 */
+            days: number;
         };
         ResumeRequest: {
             /**
@@ -7381,6 +7427,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionResponse"][];
+                };
+            };
+        };
+    };
+    responseTimes: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseTimesResponse"];
                 };
             };
         };

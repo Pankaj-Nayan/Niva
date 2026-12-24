@@ -44,3 +44,18 @@ test("nobody talking with the assistant is said plainly", async ({ page, context
   await page.goto("/live");
   await expect(page.getByText("Nobody is talking with the assistant right now.")).toBeVisible();
 });
+
+test("the front desk sees how quickly urgent cases and callbacks are answered", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  await backend.attach(context);
+  await page.goto("/urgent");
+  const panel = page.getByRole("region", { name: "Response times" });
+  const taken = panel.getByRole("row", { name: /Urgent case taken/ });
+  await expect(taken).toContainText("4 min");
+  await expect(taken).toContainText("12 min");
+  await expect(taken).toContainText("28");
+  await expect(panel.getByRole("row", { name: /Urgent case resolved/ })).toContainText("1 h 5 min");
+  await expect(panel.getByRole("row", { name: /Question called back/ })).toContainText("No answers yet");
+  await panel.getByLabel("Came in during").selectOption({ label: "Last 30 days" });
+  await expect(taken).toContainText("120");
+});
