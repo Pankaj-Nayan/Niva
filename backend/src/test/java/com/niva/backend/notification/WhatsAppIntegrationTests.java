@@ -1,5 +1,6 @@
 package com.niva.backend.notification;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -69,6 +70,9 @@ class WhatsAppIntegrationTests {
 
 	/** Each booking gets a slot of its own. */
 	private int bookings;
+
+	/** Patient ids by phone number: a number belongs to one patient. */
+	private final Map<String, String> patients = new HashMap<>();
 
 	@BeforeEach
 	void setUp() throws Exception {
@@ -222,11 +226,16 @@ class WhatsAppIntegrationTests {
 				appointment);
 	}
 
+	/** Books for the patient with the number, who is registered at the first booking. */
 	private String book(String phone) throws Exception {
-		String patient = TestFixtures.read(this.fixtures
-			.post("/api/v1/patients", this.clinic.receptionist(),
-					"{\"fullName\":\"Ravi Kumar\",\"phone\":\"" + phone + "\"}")
-			.andExpect(status().isCreated()), "$.id");
+		String patient = this.patients.get(phone);
+		if (patient == null) {
+			patient = TestFixtures.read(this.fixtures
+				.post("/api/v1/patients", this.clinic.receptionist(),
+						"{\"fullName\":\"Ravi Kumar\",\"phone\":\"" + phone + "\"}")
+				.andExpect(status().isCreated()), "$.id");
+			this.patients.put(phone, patient);
+		}
 		int slot = this.bookings++;
 		return TestFixtures.read(this.fixtures.post("/api/v1/appointments", this.clinic.receptionist(), """
 				{"patientId":"%s","doctorId":"%s","startAt":"%s"}""".formatted(patient, this.clinic.doctorId(),
