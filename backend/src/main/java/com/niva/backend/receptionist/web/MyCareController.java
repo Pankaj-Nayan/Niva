@@ -207,12 +207,15 @@ class MyCareController {
 	}
 
 	record MyCareResponse(@Schema(description = "Null if nobody is registered with the number yet: the first booking "
-			+ "then needs a name") @PersonalData String patientName, String timeZone,
+			+ "then needs a name") @PersonalData String patientName,
+			@Schema(description = "The confirmed number, masked: only the last four digits",
+					example = "+••••••••3210") String phone,
+			String timeZone,
 			List<MyAppointmentResponse> upcoming, List<MyAppointmentResponse> past,
 			@Schema(description = "Family members the number reaches") List<FamilyMemberResponse> family) {
 
 		static MyCareResponse from(Overview overview) {
-			return new MyCareResponse(overview.patientName(), overview.zone().getId(),
+			return new MyCareResponse(overview.patientName(), overview.maskedPhone(), overview.zone().getId(),
 					overview.upcoming().stream().map(MyAppointmentResponse::from).toList(),
 					overview.past().stream().map(MyAppointmentResponse::from).toList(),
 					overview.family().stream().map(FamilyMemberResponse::from).toList());

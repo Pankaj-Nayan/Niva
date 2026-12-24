@@ -45,6 +45,7 @@ import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.patient.Relationship;
 import com.niva.backend.receptionist.application.ReceptionistProperties.PatientChat;
 import com.niva.backend.receptionist.domain.ReceptionistSession;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.ratelimit.RateLimiter;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.web.InvalidRequestException;
@@ -126,7 +127,7 @@ public class MyCare {
 		ZoneId zone = this.hospitals.current().timeZone();
 		Family family = this.patients.familyByPhone(session.getVerifiedPhone()).orElse(null);
 		if (family == null) {
-			return new Overview(null, zone, List.of(), List.of(), List.of());
+			return new Overview(null, Masks.phone(session.getVerifiedPhone()), zone, List.of(), List.of(), List.of());
 		}
 		List<AppointmentInfo> current = family.ids()
 			.stream()
@@ -142,8 +143,9 @@ public class MyCare {
 		Map<UUID, QueueTicket> tickets = ticketsOf(current, past, zone);
 		Map<UUID, DoctorInfo> doctorsById = this.doctors
 			.findAll(Stream.concat(current.stream(), past.stream()).map(AppointmentInfo::doctorId).distinct().toList());
-		return new Overview(family.holder().fullName(), zone, view(current, doctorsById, tickets, family),
-				view(past, doctorsById, tickets, family), family.members().subList(1, family.members().size()));
+		return new Overview(family.holder().fullName(), Masks.phone(session.getVerifiedPhone()), zone,
+				view(current, doctorsById, tickets, family), view(past, doctorsById, tickets, family),
+				family.members().subList(1, family.members().size()));
 	}
 
 	/** Messages from the hospital by appointment, the latest message first. */
@@ -375,7 +377,7 @@ public class MyCare {
 	 * @param patientName null if nobody is registered with the number yet
 	 * @param family family members the number reaches, without the patient
 	 */
-	public record Overview(String patientName, ZoneId zone, List<MyAppointment> upcoming, List<MyAppointment> past,
+	public record Overview(String patientName, String maskedPhone, ZoneId zone, List<MyAppointment> upcoming, List<MyAppointment> past,
 			List<PatientInfo> family) {
 
 		@Override
