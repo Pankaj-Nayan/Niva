@@ -96,6 +96,13 @@ niva:
       medium-response: ${NIVA_CARE_MEDIUM_RESPONSE:15m}
     messengers: # WhatsApp numbers and Telegram chats that write to the hospital
       chat-retention: ${NIVA_MESSENGER_CHAT_RETENTION:180d} # after the last message
+    voice: # calls from the patient's browser through LiveKit; off without an address
+      livekit-url: ${NIVA_LIVEKIT_URL:} # where browsers reach LiveKit, wss:// in production
+      livekit-internal-url: ${NIVA_LIVEKIT_INTERNAL_URL:} # where the voice agent reaches it, if not the same
+      api-key: ${NIVA_LIVEKIT_API_KEY:}
+      api-secret: ${NIVA_LIVEKIT_API_SECRET:} # 32 characters or more
+      agent-url: ${NIVA_VOICE_AGENT_URL:http://localhost:8100}
+      max-call: ${NIVA_VOICE_MAX_CALL:15m}
   audit:
     retention: ${NIVA_AUDIT_RETENTION:365d} # who viewed or changed patient data
   appointment:

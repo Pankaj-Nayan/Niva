@@ -9,6 +9,7 @@ import com.niva.backend.receptionist.application.PatientVerification;
 import com.niva.backend.receptionist.application.ReceptionistChat;
 import com.niva.backend.receptionist.application.ReceptionistChat.ChatTurn;
 import com.niva.backend.receptionist.application.ReceptionistChat.PatientConversation;
+import com.niva.backend.receptionist.application.VoiceCalls;
 import com.niva.backend.receptionist.domain.Consent;
 import com.niva.backend.receptionist.domain.MessageAuthor;
 import com.niva.backend.receptionist.domain.MessageSource;
@@ -54,10 +55,14 @@ class PatientChatController {
 
 	private final PatientDeviceCookies cookies;
 
-	PatientChatController(PatientVerification verification, ReceptionistChat chat, PatientDeviceCookies cookies) {
+	private final VoiceCalls calls;
+
+	PatientChatController(PatientVerification verification, ReceptionistChat chat, PatientDeviceCookies cookies,
+			VoiceCalls calls) {
 		this.verification = verification;
 		this.chat = chat;
 		this.cookies = cookies;
+		this.calls = calls;
 	}
 
 	@Operation(summary = "Name and language of a hospital that offers the chat", description = "404 if it doesn't.")
@@ -102,7 +107,7 @@ class PatientChatController {
 			+ "the hospital doesn't keep transcripts.")
 	@GetMapping("/api/v1/patient-chat/conversation")
 	ConversationResponse conversation(@AuthenticationPrincipal Jwt jwt) {
-		return ConversationResponse.from(this.chat.conversationOfPatient(sessionId(jwt)));
+		return ConversationResponse.from(this.chat.conversationOfPatient(sessionId(jwt)), this.calls.offered());
 	}
 
 	@Operation(summary = "Send a message and get the answer", description = "Needs a patient token; user tokens are "
@@ -110,6 +115,15 @@ class PatientChatController {
 	@PostMapping("/api/v1/patient-chat/messages")
 	PatientChatResponse send(@Valid @RequestBody PatientMessageRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return PatientChatResponse.from(this.chat.sendFromPatient(sessionId(jwt), request.message()));
+	}
+
+	@Operation(summary = "Start a voice call with the assistant", description = "The call continues this conversation: "
+			+ "what is said is answered and kept like chat messages, the audio is not stored. Join the room at url with "
+			+ "token within 5 minutes. 503 if calls are not set up or no line is free, 409 before the patient agreed to "
+			+ "the assistant, during another call, once the conversation has ended or was handed over to staff.")
+	@PostMapping("/api/v1/patient-chat/calls")
+	CallResponse startCall(@AuthenticationPrincipal Jwt jwt) {
+		return CallResponse.from(this.calls.start(sessionId(jwt)));
 	}
 
 	@Operation(summary = "End the conversation")
@@ -152,15 +166,33 @@ class PatientChatController {
 	}
 
 	record ConversationResponse(Language language, SessionStatus status,
-			@Schema(description = "To the assistant") boolean agreed, List<ConversationMessage> messages) {
+			@Schema(description = "To the assistant") boolean agreed, List<ConversationMessage> messages,
+			@Schema(description = "The patient can talk with the assistant in a voice call") boolean calls) {
 
-		static ConversationResponse from(PatientConversation conversation) {
+		static ConversationResponse from(PatientConversation conversation, boolean calls) {
 			return new ConversationResponse(conversation.language(), conversation.status(), conversation.agreed(),
 					conversation.messages()
 						.stream()
 						.map(message -> new ConversationMessage(message.getAuthor(), message.getContent(),
 								message.getSource()))
-						.toList());
+						.toList(),
+					calls);
+		}
+
+	}
+
+	record CallResponse(@Schema(description = "Of the call server (LiveKit)") String url,
+			@Schema(description = "Lets this patient into the call") String token,
+			@Schema(description = "No speech provider is set: type, the voice is a tone") boolean simulatedSpeech,
+			@Schema(description = "The call ends after so long") long maxSeconds) {
+
+		static CallResponse from(VoiceCalls.CallStart call) {
+			return new CallResponse(call.url(), call.token(), call.simulatedSpeech(), call.maxSeconds());
+		}
+
+		@Override
+		public String toString() {
+			return "CallResponse[url=" + this.url + "]";
 		}
 
 	}

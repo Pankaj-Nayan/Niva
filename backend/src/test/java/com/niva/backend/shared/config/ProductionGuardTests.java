@@ -59,6 +59,21 @@ class ProductionGuardTests {
 			.run(context -> assertThat(context).hasNotFailed());
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "ws://livekit.example.com,a-secret-of-at-least-thirty-two-chars", "wss://livekit.example.com,short" })
+	void voiceCallsNeedEncryptionAndALongSecret(String url, String secret) {
+		this.prod.withPropertyValues("NIVA_LIVEKIT_URL=" + url, "NIVA_LIVEKIT_API_KEY=key", "NIVA_LIVEKIT_API_SECRET=" + secret)
+			.run(context -> assertThat(context).getFailure().hasMessageContaining("niva.receptionist.voice"));
+	}
+
+	@Test
+	void voiceCallsCanBeOffered() {
+		this.prod
+			.withPropertyValues("NIVA_LIVEKIT_URL=wss://livekit.example.com", "NIVA_LIVEKIT_API_KEY=key",
+					"NIVA_LIVEKIT_API_SECRET=a-secret-of-at-least-thirty-two-chars")
+			.run(context -> assertThat(context).hasNotFailed());
+	}
+
 	@Test
 	void missingSettingsAreAllNamed() {
 		new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())

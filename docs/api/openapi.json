@@ -509,6 +509,29 @@
         "required" : [ "id" ],
         "type" : "object"
       },
+      "CallResponse" : {
+        "properties" : {
+          "maxSeconds" : {
+            "description" : "The call ends after so long",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "simulatedSpeech" : {
+            "description" : "No speech provider is set: type, the voice is a tone",
+            "type" : "boolean"
+          },
+          "token" : {
+            "description" : "Lets this patient into the call",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "Of the call server (LiveKit)",
+            "type" : "string"
+          }
+        },
+        "required" : [ "maxSeconds", "simulatedSpeech", "token", "url" ],
+        "type" : "object"
+      },
       "CallbackResponse" : {
         "properties" : {
           "closedAt" : {
@@ -857,6 +880,10 @@
             "description" : "To the assistant",
             "type" : "boolean"
           },
+          "calls" : {
+            "description" : "The patient can talk with the assistant in a voice call",
+            "type" : "boolean"
+          },
           "language" : {
             "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
             "type" : "string"
@@ -872,7 +899,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "agreed", "language", "messages", "status" ],
+        "required" : [ "agreed", "calls", "language", "messages", "status" ],
         "type" : "object"
       },
       "CreateDepartmentRequest" : {
@@ -6566,6 +6593,26 @@
         },
         "summary" : "Get messages on WhatsApp, or stop",
         "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/patient-chat/calls" : {
+      "post" : {
+        "description" : "The call continues this conversation: what is said is answered and kept like chat messages, the audio is not stored. Join the room at url with token within 5 minutes. 503 if calls are not set up or no line is free, 409 before the patient agreed to the assistant, during another call, once the conversation has ended or was handed over to staff.",
+        "operationId" : "startCall",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CallResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Start a voice call with the assistant",
+        "tags" : [ "Patient chat" ]
       }
     },
     "/api/v1/patient-chat/consent" : {

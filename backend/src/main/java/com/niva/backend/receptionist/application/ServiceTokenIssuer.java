@@ -53,6 +53,21 @@ public class ServiceTokenIssuer {
 				this.properties.serviceTokenTtl());
 	}
 
+	/** For the backend to ask the voice agent to join this conversation's call. */
+	public String voiceToken(UUID hospitalId, UUID sessionId) {
+		return issue(BACKEND, ServiceTokens.AUDIENCE_VOICE, ServiceTokens.SCOPE_VOICE_CALL, hospitalId, sessionId,
+				this.properties.serviceTokenTtl());
+	}
+
+	/**
+	 * For the voice agent to speak for the patient during a call. Like the browser's token, but only as long
+	 * as the longest call.
+	 */
+	public String callerToken(UUID hospitalId, UUID sessionId) {
+		return issue(sessionId.toString(), ServiceTokens.AUDIENCE_PATIENT, ServiceTokens.SCOPE_PATIENT_CHAT, hospitalId,
+				sessionId, this.properties.voice().maxCall().plusMinutes(5));
+	}
+
 	/** For a patient's browser. The phone number stays on the server, with the conversation. */
 	public String patientToken(UUID hospitalId, UUID sessionId) {
 		return issue(sessionId.toString(), ServiceTokens.AUDIENCE_PATIENT, ServiceTokens.SCOPE_PATIENT_CHAT, hospitalId,

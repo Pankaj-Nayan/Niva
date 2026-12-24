@@ -1675,6 +1675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-chat/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a voice call with the assistant
+         * @description The call continues this conversation: what is said is answered and kept like chat messages, the audio is not stored. Join the room at url with token within 5 minutes. 503 if calls are not set up or no line is free, 409 before the patient agreed to the assistant, during another call, once the conversation has ended or was handed over to staff.
+         */
+        post: operations["startCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-chat/consent": {
         parameters: {
             query?: never;
@@ -2731,6 +2751,19 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        CallResponse: {
+            /**
+             * Format: int64
+             * @description The call ends after so long
+             */
+            maxSeconds: number;
+            /** @description No speech provider is set: type, the voice is a tone */
+            simulatedSpeech: boolean;
+            /** @description Lets this patient into the call */
+            token: string;
+            /** @description Of the call server (LiveKit) */
+            url: string;
+        };
         CallbackResponse: {
             /** Format: date-time */
             closedAt: string;
@@ -2880,6 +2913,8 @@ export interface components {
         ConversationResponse: {
             /** @description To the assistant */
             agreed: boolean;
+            /** @description The patient can talk with the assistant in a voice call */
+            calls: boolean;
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             messages: components["schemas"]["ConversationMessage"][];
@@ -6375,6 +6410,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WhatsAppChoice"];
+                };
+            };
+        };
+    };
+    startCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CallResponse"];
                 };
             };
         };
