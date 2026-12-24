@@ -104,7 +104,7 @@ export class FakeBackend {
     if (call === "GET /my-care/appointments") {
       const mine = this.appointments.map((a) => ({ id: a.id, doctorId: "d1", doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, token: this.queue().find((t) => t.appointmentId === a.id) ?? null, patientId: a.patientId ?? "p1", patientName: a.patientName ?? "Asha Verma" }));
       const [upcoming, past] = [true, false].map((booked) => mine.filter((a) => (a.status === "BOOKED") === booked));
-      return [200, { patientName: mine.length > 0 || this.family.length > 0 ? "Asha Verma" : null, timeZone: ZONE, upcoming, past, family: this.family }];
+      return [200, { patientName: mine.length > 0 || this.family.length > 0 ? "Asha Verma" : null, phone: "+••••••••6789", timeZone: ZONE, upcoming, past, family: this.family }];
     }
     if (call === "POST /my-care/family") {
       if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];

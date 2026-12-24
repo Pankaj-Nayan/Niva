@@ -1,0 +1,149 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { FakeBackend } from "./fake-backend";
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+async function signIn(page: Page) {
+  await page.getByLabel("Mobile number").fill("98765 43210");
+  await page.getByLabel("Stay signed in on this phone").check();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+async function fitsTheScreen(page: Page) {
+  const width = page.viewportSize()?.width ?? 0;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+}
+
+test("the bar at the bottom reaches home, the chat and My Care, and marks where you are", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/care/city-general");
+  await expect(bar(page).getByRole("link")).toHaveCount(3);
+  await expect(bar(page).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: /^Back/ })).toHaveCount(0); // the start page has no way back
+  for (const link of await bar(page).getByRole("link").all()) {
+    const box = await link.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(48);
+    expect(box?.width).toBeGreaterThanOrEqual(48);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(844 - 2); // at the very bottom
+  }
+
+  await bar(page).getByRole("link", { name: "Chat" }).click();
+  await expect(page).toHaveURL("/care/city-general/talk");
+  await expect(bar(page).getByRole("link", { name: "Chat" })).toHaveAttribute("aria-current", "page");
+  await expect(bar(page).getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", /.*/);
+  await expect(page.getByRole("heading", { name: "Talk to Niva", level: 1 })).toBeFocused();
+  await fitsTheScreen(page);
+
+  // With the keyboard: the bar is links in a row, after the page.
+  await bar(page).getByRole("link", { name: "My care" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/care/city-general/my-care");
+  await expect(bar(page).getByRole("link", { name: "My care" })).toHaveAttribute("aria-current", "page");
+  await fitsTheScreen(page);
+});
+
+test("Back goes to the page before, or home when the page was opened directly", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/care/city-general/messages");
+  const back = page.getByRole("link", { name: "Back to Home" });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL("/care/city-general");
+
+  await page.getByRole("navigation", { name: "Services" }).getByRole("link", { name: "Blood Finder" }).click();
+  await bar(page).getByRole("link", { name: "Chat" }).click();
+  await page.getByRole("link", { name: "Back to Blood Finder" }).click();
+  await expect(page).toHaveURL("/care/city-general/blood");
+  await page.getByRole("link", { name: "Back to Home" }).click();
+  await expect(page).toHaveURL("/care/city-general");
+});
+
+test("going back and forth, Back always names the page it goes to", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/care/city-general");
+  for (const tab of ["Chat", "My care", "Chat"]) {
+    await bar(page).getByRole("link", { name: tab }).click();
+  }
+  await expect(page).toHaveURL("/care/city-general/talk");
+  await page.getByRole("link", { name: "Back to My Care" }).click();
+  await expect(page).toHaveURL("/care/city-general/my-care");
+  await page.goBack(); // the phone's own button
+  await expect(page).toHaveURL("/care/city-general/talk");
+  await page.getByRole("link", { name: "Back to Home" }).click();
+  await expect(page).toHaveURL("/care/city-general");
+  await expect(page.getByRole("link", { name: /^Back/ })).toHaveCount(0);
+});
+
+test("My Care starts with who is signed in, and signing out is one button", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  backend.appointments = [{ id: "a1", startAt: new Date(Date.now() + 86_400_000).toISOString(), status: "BOOKED" }];
+  backend.family = [{ id: "f0", fullName: "Ravi Verma", relationship: "CHILD" }];
+  await backend.attach(context, false);
+  await page.goto("/care/city-general/my-care");
+  await signIn(page);
+
+  const profile = page.getByRole("region", { name: "My profile" });
+  await expect(profile).toBeVisible();
+  await expect(profile.getByRole("definition").nth(0)).toHaveText("Asha Verma");
+  await expect(profile.getByRole("definition").nth(1)).toHaveText("+••••••••6789"); // masked by the hospital
+  await expect(profile).not.toContainText("98765");
+  await expect(profile.getByRole("definition").nth(2)).toHaveText("Ravi Verma");
+  await expect(profile.getByRole("definition").nth(3)).toHaveText("2 phones") // this one and another;
+  // It comes before the appointments.
+  const top = async (name: string) => (await page.getByRole("heading", { name, exact: true }).boundingBox())?.y ?? 0;
+  expect(await top("My profile")).toBeLessThan(await top("Upcoming"));
+  await fitsTheScreen(page);
+
+  const signOut = profile.getByRole("button", { name: "Sign out" });
+  await expect(signOut).toHaveAccessibleDescription("Signs you out on this phone. Your appointments stay booked.");
+  await signOut.click();
+  await expect(page.getByLabel("Mobile number")).toBeVisible();
+  expect(backend.remembered).toBe(false);
+});
+
+test("the bar, Back and the profile speak Hindi and Kannada", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  backend.appointments = [{ id: "a1", startAt: new Date(Date.now() + 86_400_000).toISOString(), status: "BOOKED" }];
+  await backend.attach(context, false);
+  await page.goto("/care/city-general/my-care");
+  await signIn(page);
+  await expect(page.getByRole("region", { name: "My profile" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to Home" }).click();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  const hindi = page.getByRole("navigation", { name: "मुख्य" });
+  await expect(hindi.getByRole("link", { name: "होम" })).toHaveAttribute("aria-current", "page");
+  await hindi.getByRole("link", { name: "मेरी देखभाल" }).click();
+  await expect(page.getByRole("region", { name: "मेरी प्रोफ़ाइल" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "साइन आउट करें" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "वापस: होम" })).toBeVisible();
+
+  await page.getByRole("link", { name: "वापस: होम" }).click();
+  await page.getByRole("button", { name: "ಕನ್ನಡ" }).click();
+  const kannada = page.getByRole("navigation", { name: "ಮುಖ್ಯ" });
+  await expect(kannada.getByRole("link", { name: "ಮುಖಪುಟ" })).toHaveAttribute("aria-current", "page");
+  await kannada.getByRole("link", { name: "ನನ್ನ ಆರೈಕೆ" }).click();
+  await expect(page.getByRole("region", { name: "ನನ್ನ ಪ್ರೊಫೈಲ್" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ಹಿಂದೆ: ಮುಖಪುಟ" })).toBeVisible();
+  await fitsTheScreen(page);
+});
+
+test.describe("on a desktop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the bar stays with the page column, at the bottom", async ({ page, context }) => {
+    await new FakeBackend("RECEPTIONIST").attach(context, false);
+    await page.goto("/care/city-general/talk");
+    const box = await bar(page).boundingBox();
+    const column = await page.getByRole("main").boundingBox();
+    expect(box?.x).toBe(column?.x);
+    expect(box?.width).toBe(column?.width);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(800 - 2);
+    await expect(page.getByRole("link", { name: "Back to Home" })).toBeVisible();
+  });
+});

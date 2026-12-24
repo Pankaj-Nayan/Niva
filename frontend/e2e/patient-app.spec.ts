@@ -58,7 +58,7 @@ test("installed, the patient stays signed in and sees the next visit and its tok
 
   await page.getByRole("link", { name: /My Care/ }).click();
   await signIn(page);
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   const visit = page.getByRole("region", { name: /^Today, / });
   await expect(visit).toContainText("Dr. Meera Rao");
   await expect(visit.getByRole("status")).toContainText("You are next");
@@ -74,7 +74,7 @@ test("installed, the patient stays signed in and sees the next visit and its tok
 
   await page.getByRole("link", { name: /Messages/ }).click();
   await expect(page.getByText("Booking confirmed").first()).toBeVisible();
-  await page.getByRole("link", { name: "All services" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("link", { name: /Messages/ })).not.toContainText("new");
   // Only when the messages were last read is kept on the phone, besides the language.
   expect(Object.keys(await page.evaluate(() => ({ ...localStorage })))).toEqual(["niva.messages-seen.city-general"]);

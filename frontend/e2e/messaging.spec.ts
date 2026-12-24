@@ -41,7 +41,7 @@ test.describe("patients", () => {
     await backend.attach(context, false);
     await page.goto("/care/city-general/messages");
     await verify(page);
-    await page.getByRole("link", { name: "All services" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
     await page.getByRole("button", { name: "हिन्दी" }).click();
     await page.getByRole("link", { name: /^संदेश/ }).click();
     await expect(page.getByRole("button", { name: "WhatsApp पर भेजें" })).toBeVisible();
