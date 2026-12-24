@@ -9,10 +9,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -38,12 +40,18 @@ import org.springframework.util.StringUtils;
  * addresses are under the reserved domain {@code .test}. The password of the demo accounts is
  * {@code niva.demo.password} (env {@code NIVA_DEMO_PASSWORD}); without one, a random password is
  * chosen and written to the log.
+ * <p>
+ * A demo hospital created by an older version gets only what it lacks and what later features need:
+ * its assistant settings and the nurse account. Nothing that exists is changed or deleted, and
+ * texts an admin may have deleted on purpose are not written again.
  */
 @Component
 @Profile("demo & !prod")
 class DemoDataInitializer implements ApplicationRunner {
 
 	static final String HOSPITAL_CODE = "demo";
+
+	private static final String NURSE = "nurse@demo.test";
 
 	private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);
 
@@ -77,18 +85,74 @@ class DemoDataInitializer implements ApplicationRunner {
 
 	@Override
 	public void run(ApplicationArguments args) {
-		if (this.jdbc.sql("SELECT COUNT(*) FROM hospitals WHERE code = ?")
-			.param(HOSPITAL_CODE)
-			.query(Long.class)
-			.single() > 0) {
-			log.info("The demo hospital already exists; nothing was changed");
-			return;
-		}
 		boolean configured = StringUtils.hasText(this.configuredPassword);
 		String password = configured ? this.configuredPassword : UUID.randomUUID().toString();
+		Optional<byte[]> existing = this.jdbc.sql("SELECT id FROM hospitals WHERE code = ?")
+			.param(HOSPITAL_CODE)
+			.query(byte[].class)
+			.optional();
+		if (existing.isPresent()) {
+			List<String> added = this.transaction.execute(status -> new Completer(existing.get(), password).complete());
+			if (added.isEmpty()) {
+				log.info("The demo hospital already exists; nothing was changed");
+			}
+			else {
+				log.info("The demo hospital already exists; added what it lacked: {}{}", String.join(", ", added),
+						added.contains(NURSE)
+								? (configured ? ". Log in with NIVA_DEMO_PASSWORD" : ". The nurse's password is " + password)
+								: "");
+			}
+			return;
+		}
 		this.transaction.executeWithoutResult(status -> new Writer(password).write());
 		log.info("Created the demo hospital. Log in as platform@demo.test, admin@demo.test, reception@demo.test, "
 				+ "nurse@demo.test or doctor@demo.test with {}", configured ? "NIVA_DEMO_PASSWORD" : "password " + password);
+	}
+
+	/** Adds what later versions write for a new demo hospital, where an older one lacks it. */
+	private final class Completer {
+
+		private final byte[] hospital;
+
+		private final String password;
+
+		private final LocalDateTime now = utc(DemoDataInitializer.this.clock.instant());
+
+		Completer(byte[] hospital, String password) {
+			this.hospital = hospital;
+			this.password = password;
+		}
+
+		/** @return what was added */
+		List<String> complete() {
+			List<String> added = new ArrayList<>();
+			// Without a row, patients see no online chat (the fallback has the website chat off).
+			if (DemoDataInitializer.this.jdbc.sql("""
+					INSERT INTO receptionist_settings (id, hospital_id, enabled, widget_enabled, language,
+					    transcript_retention_days, updated_at, version)
+					SELECT ?, ?, TRUE, TRUE, 'ENGLISH', 30, ?, 0 FROM DUAL
+					WHERE NOT EXISTS (SELECT 1 FROM receptionist_settings WHERE hospital_id = ?)""")
+				.params(id(), this.hospital, this.now, this.hospital)
+				.update() > 0) {
+				added.add("assistant settings");
+			}
+			boolean nurse = DemoDataInitializer.this.jdbc.sql("SELECT COUNT(*) FROM identity_users WHERE email = ?")
+				.param(NURSE)
+				.query(Long.class)
+				.single() > 0;
+			if (!nurse) { // added with the care queue
+				DemoDataInitializer.this.jdbc.sql("""
+						INSERT INTO identity_users (id, hospital_id, email, password_hash, display_name, role, status,
+						    created_at, updated_at, version)
+						VALUES (?, ?, ?, ?, 'Asha Nair', ?, 'ACTIVE', ?, ?, 0)""")
+					.params(id(), this.hospital, NURSE, DemoDataInitializer.this.passwordEncoder.encode(this.password),
+							Role.NURSE.name(), this.now, this.now)
+					.update();
+				added.add(NURSE);
+			}
+			return added;
+		}
+
 	}
 
 	/** Writes everything for one hospital. */
@@ -126,7 +190,7 @@ class DemoDataInitializer implements ApplicationRunner {
 					परामर्श शुल्क 500 रुपये है।
 					ಸಮಾಲೋಚನೆ ಶುಲ್ಕ 500 ರೂಪಾಯಿ.""");
 			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);
-			user("nurse@demo.test", "Asha Nair", Role.NURSE, this.hospital);
+			user(NURSE, "Asha Nair", Role.NURSE, this.hospital);
 			byte[] doctorLogin = user("doctor@demo.test", "Dr. Meera Rao", Role.DOCTOR, this.hospital);
 
 			byte[] general = department("General Medicine", "Fever, cough, colds, stomach problems and check-ups");
