@@ -37,6 +37,10 @@ export class FakeBackend {
   secondStep: "VERIFY" | "SETUP" | undefined;
   verifying: Record<string, string>[] = [];
   patientTokenExpired = false;
+  /** Voice calls: whether the backend offers them, how often one was started, and what starting one answers. */
+  callsOffered = false;
+  callsStarted = 0;
+  callAnswer: [number, unknown] = [200, { url: "ws://127.0.0.1:9", token: "call", simulatedSpeech: true, maxSeconds: 900 }];
   /** Whether this phone stays signed in, as its cookie would tell the real backend. */
   remembered = false;
   confirmations: Record<string, unknown>[] = [];
@@ -278,7 +282,12 @@ export class FakeBackend {
     }
     if (call === "GET /patient-chat/conversation") {
       if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
-      return [200, { language: "ENGLISH", status: "ACTIVE", agreed: this.agreed && this.transcript.length > 0, messages: this.transcript }];
+      return [200, { language: "ENGLISH", status: "ACTIVE", agreed: this.agreed && this.transcript.length > 0, messages: this.transcript, calls: this.callsOffered }];
+    }
+    if (call === "POST /patient-chat/calls") {
+      if (authorization !== "Bearer patient" || this.patientTokenExpired) return [401, {}];
+      this.callsStarted++;
+      return this.callAnswer;
     }
     if (call === "POST /patient-chat/consent") {
       this.agreed = body.noticeVersion === "2026-12";

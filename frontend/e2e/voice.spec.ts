@@ -124,6 +124,48 @@ test("without a voice on the device, Hindi answers are not read aloud", async ({
   await expect(page.getByRole("button", { name: "जवाब बोलकर सुनाएँ" })).toBeHidden();
 });
 
+test("a call that can't connect is explained, and the chat goes on", async ({ page, context }) => {
+  await fakeSpeech(page);
+  const backend = new FakeBackend("RECEPTIONIST");
+  backend.callsOffered = true;
+  await backend.attach(context, false);
+  await open(page, `${WITH_VOICE}/care/city-general`, "English");
+  await expect(page.getByText("The recording is not kept")).toBeVisible();
+
+  backend.callAnswer = [503, { detail: "Calls are not available right now." }];
+  await page.getByRole("button", { name: "Talk on a call" }).click();
+  await expect(page.getByText("Calls are not available right now. Write in the chat instead.")).toBeVisible();
+  expect(backend.callsStarted).toBe(1);
+
+  // Nothing answers at the call server's address.
+  backend.callAnswer = [200, { url: "ws://127.0.0.1:9", token: "call", simulatedSpeech: true, maxSeconds: 900 }];
+  await page.getByRole("button", { name: "Talk on a call" }).click();
+  await expect(page.getByText("The call could not be connected. Write in the chat instead.")).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel("Your message").fill("visiting hours");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("From four to six")).toBeVisible();
+
+  const policy = (await page.request.get(`${WITH_VOICE}/care/city-general`)).headers()["content-security-policy"];
+  expect(policy).toContain("ws://127.0.0.1:9 http://127.0.0.1:9");
+});
+
+test("without the voice option, or when the backend offers none, there is no call", async ({ page, context }) => {
+  await fakeSpeech(page);
+  const backend = new FakeBackend("RECEPTIONIST");
+  backend.callsOffered = true;
+  await backend.attach(context, false);
+  await open(page, "/care/city-general", "English");
+  await expect(page.getByLabel("Your message")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Talk on a call" })).toBeHidden();
+  expect((await page.request.get("/care/city-general")).headers()["content-security-policy"]).not.toContain("127.0.0.1:9");
+
+  const offline = new FakeBackend("RECEPTIONIST");
+  await offline.attach(context, false);
+  await open(page, `${WITH_VOICE}/care/city-general`, "English");
+  await expect(page.getByRole("button", { name: "Speak" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Talk on a call" })).toBeHidden();
+});
+
 test("voice is off by default, and only patient pages may use the microphone", async ({ page, context }) => {
   await fakeSpeech(page);
   await new FakeBackend("RECEPTIONIST").attach(context, false);

@@ -11,6 +11,7 @@ import { MY_CARE_TEXTS } from "@/features/my-care-texts";
 import { NOTICE_VERSION, TEXTS } from "@/features/patient-chat-texts";
 import { explain, Problem } from "@/features/patient-problem";
 import { useVoice, VoiceControls } from "@/features/voice";
+import { CallPanel, useVoiceCall, type Caption } from "@/features/voice-call";
 import { call, deviceApi, patientApi, publicApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
@@ -356,6 +357,17 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const names = { CALLER: texts.you, ASSISTANT: texts.helper };
+  const hear = useCallback((caption: Caption) => {
+    if (caption.role === "patient") {
+      setLines((old) => [...old, { author: "CALLER", content: caption.text }]);
+      return;
+    }
+    setLines((old) => [...old, { author: "ASSISTANT", content: caption.text }]);
+    setConfirming(caption.awaitingConfirmation);
+    setStatus(caption.status);
+    setEmergency((old) => old || caption.emergency);
+  }, []);
+  const voiceCall = useVoiceCall({ api, onCaption: hear, onExpired: () => onRestart("expired") });
 
   const send = useMutation({
     mutationFn: (message: string) => call<PatientChatReply>(api.POST("/api/v1/patient-chat/messages", { body: { message } })),
@@ -399,7 +411,10 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
     setDraft(text);
   }
   function submit(message: string) {
-    if (message.trim() && !send.isPending) {
+    if (message.trim() && voiceCall.active) {
+      setDraft(""); // the call answers, and its captions show both
+      voiceCall.say(message.trim());
+    } else if (message.trim() && !send.isPending) {
       stopVoice();
       setDraft("");
       send.mutate(message.trim());
@@ -428,13 +443,16 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
         {status === "ACTIVE" ? (
           <>
             {send.error && <Problem>{explain(send.error, texts, texts.failed)}</Problem>}
+            {voiceEnabled && earlier?.calls && <CallPanel call={voiceCall} language={language} />}
             <Composer language={language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={write} onSend={submit} input={input} label={texts.message} send={texts.send} />
-            <VoiceControls voice={voice} language={language} busy={send.isPending} onText={(text) => setDraft([draft.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
+            {!voiceCall.active && (
+              <VoiceControls voice={voice} language={language} busy={send.isPending} onText={(text) => setDraft([draft.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
+            )}
             <Button
               look="quiet"
               className="justify-self-start"
               busy={finish.isPending}
-              disabled={send.isPending}
+              disabled={send.isPending || voiceCall.active}
               onClick={() => {
                 stopVoice();
                 finish.mutate();

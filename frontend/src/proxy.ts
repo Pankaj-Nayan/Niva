@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { API_URL } from "@/lib/api/config";
-import { voiceEnabled } from "@/lib/voice-flag";
+import { callOrigins, voiceEnabled } from "@/lib/voice-flag";
 
 const dev = process.env.NODE_ENV === "development";
 
@@ -13,6 +13,7 @@ const dev = process.env.NODE_ENV === "development";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64");
   // Hospitals show the patient chat on their own websites. It uses no cookie or login.
+  const calls = callOrigins(); // LiveKit, for voice calls
   const framedBy = request.nextUrl.pathname.startsWith("/chat/") ? "https: http://localhost:*" : "'none'";
   const policy = [
     "default-src 'self'",
@@ -20,7 +21,7 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    `connect-src 'self' ${new URL(API_URL).origin}${dev ? " ws:" : ""}`,
+    `connect-src 'self' ${new URL(API_URL).origin}${dev ? " ws:" : ""}${calls ? ` ${calls}` : ""}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
