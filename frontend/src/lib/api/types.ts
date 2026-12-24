@@ -51,5 +51,9 @@ export type MedicinePatient = Nullable<Schemas["PatientChoice"], "relationship">
 export type MyDose = Nullable<Schemas["MyDoseResponse"], "takenAt">;
 export type MyMedicine = Omit<Nullable<Schemas["MyMedicineResponse"], "instructions" | "patientName">, "doses"> & { doses: MyDose[] };
 export type MyMedicines = { timeZone: string; reminders: MyMedicine[] };
+export type BloodBank = Nullable<Schemas["BankResponse"], "phone">;
+export type BloodDonor = Schemas["DonorResponse"];
+export type BloodSearch = Omit<Schemas["BloodSearchResponse"], "banks"> & { banks: BloodBank[] };
+export type MyDonor = Nullable<Schemas["MyDonorResponse"], "fullName" | "bloodGroup" | "district">;
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

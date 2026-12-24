@@ -7,6 +7,12 @@ type Reminder = {
   stopped: boolean; createdByName: string | null; createdAt: string; doses: { dueAt: string; takenAt: string | null }[];
 };
 
+type Donor = {
+  id: string; fullName: string; phone: string; bloodGroup: string; district: string; sharePhone: boolean; active: boolean; self: boolean;
+  consentAt: string; timesShared: number;
+};
+type Bank = { id: string; name: string; address: string; district: string; phone: string | null; openAllDay: boolean; source: string; verifiedOn: string };
+
 const ZONE = "Asia/Kolkata";
 const HOURS = [9, 10, 11, 12];
 
@@ -50,6 +56,11 @@ export class FakeBackend {
   /** Medicine reminders, with today's doses. */
   reminders: Reminder[] = [];
   taken: Record<string, string>[] = [];
+  /** Blood banks of the hospital's list, and volunteer donors. */
+  banks: Bank[] = [];
+  donors: Donor[] = [];
+  /** Donor numbers a caller may still get today. */
+  contactsLeft = 3;
 
   constructor(readonly role: Role) {}
 
@@ -82,6 +93,40 @@ export class FakeBackend {
       if (!dose) return [400, { detail: "There is no such dose" }];
       this.taken.push(body);
       dose.takenAt ??= new Date().toISOString();
+      return [204, undefined];
+    }
+    if (call === "GET /my-care/blood") {
+      const group = this.donors.filter((d) => d.active && d.bloodGroup === url.searchParams.get("bloodGroup") && d.phone !== "+919123456789");
+      const district = url.searchParams.get("district");
+      const near = group.filter((d) => !district || d.district.toLowerCase() === district.toLowerCase());
+      const sharing = near.filter((d) => d.sharePhone);
+      return [200, { banks: this.banks, donors: sharing.map((d) => ({ id: d.id, firstName: d.fullName.split(" ")[0], district: d.district })), otherDonors: near.length - sharing.length }];
+    }
+    const contact = /^POST \/my-care\/blood\/donors\/(\w+)\/contact$/.exec(call);
+    if (contact) {
+      const donor = this.donors.find((d) => d.id === contact[1] && d.active && d.sharePhone);
+      if (!donor) return [404, {}];
+      if (this.contactsLeft <= 0) return [429, { detail: "Too many donor numbers today" }];
+      this.contactsLeft--;
+      donor.timesShared++;
+      return [200, { phone: donor.phone }];
+    }
+    const mine = () => this.donors.find((d) => d.phone === "+919123456789" && d.active);
+    if (call === "GET /my-care/blood/donor") {
+      const me = mine();
+      return [200, me ? { registered: true, fullName: me.fullName, bloodGroup: me.bloodGroup, district: me.district, sharePhone: me.sharePhone } : { registered: false, fullName: null, bloodGroup: null, district: null, sharePhone: false }];
+    }
+    if (call === "PUT /my-care/blood/donor") {
+      if (String(body.consent) !== "true") return [400, { detail: "Consent is needed" }];
+      const input = body as unknown as { fullName: string; bloodGroup: string; district: string; sharePhone: boolean };
+      const me = mine();
+      if (me) Object.assign(me, input);
+      else this.donors.push({ id: `bd${this.donors.length}`, ...input, phone: "+919123456789", active: true, self: true, consentAt: new Date().toISOString(), timesShared: 0 });
+      return [200, { registered: true, ...input }];
+    }
+    if (call === "POST /my-care/blood/donor/withdraw") {
+      const me = mine();
+      if (me) me.active = false;
       return [204, undefined];
     }
     if (call === "GET /my-care/messages") {
@@ -181,6 +226,7 @@ export class FakeBackend {
       case "POST /invites/accept":
         return body.token === "good" ? [201, { email: "new@city.test" }] : [400, { detail: "The invitation is invalid or has expired" }];
     }
+    if (call === "GET /public/hospitals/city-general/blood-banks") return [200, this.banks];
     if (call.startsWith("GET /public/hospitals/")) {
       return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH", countryCodes: ["+91"] }] : [404, { detail: "Online chat for this hospital not found" }];
     }
@@ -256,6 +302,30 @@ export class FakeBackend {
       if (!reminder) return [404, {}];
       reminder.stopped = true;
       return [200, reminder];
+    }
+    if (call === "GET /blood/donors") {
+      const group = url.searchParams.get("bloodGroup");
+      return [200, this.donors.filter((d) => !group || d.bloodGroup === group)];
+    }
+    if (call === "POST /blood/donors") {
+      if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
+      const input = body as unknown as { fullName: string; phone: string; bloodGroup: string; district: string; sharePhone: boolean };
+      this.donors.unshift({ id: `bd${this.donors.length}`, ...input, active: true, self: false, consentAt: new Date().toISOString(), timesShared: 0 });
+      return [201, this.donors[0]];
+    }
+    const withdrawing = /^POST \/blood\/donors\/(\w+)\/withdraw$/.exec(call);
+    if (withdrawing) {
+      const donor = this.donors.find((d) => d.id === withdrawing[1]);
+      if (!donor) return [404, {}];
+      donor.active = false;
+      return [200, donor];
+    }
+    if (call === "GET /blood/banks") return [200, this.banks];
+    if (call === "PUT /blood/banks") {
+      if (this.role !== "HOSPITAL_ADMIN") return [403, { detail: "Only hospital admins import blood banks" }];
+      const input = body as unknown as { source: string; banks: Omit<Bank, "id" | "source">[] };
+      this.banks = input.banks.map((bank, i) => ({ id: `bb${i}`, ...bank, phone: bank.phone ?? null, source: input.source }));
+      return [200, this.banks];
     }
     if (call === "PUT /hospital/language") {
       this.language = body.language ?? "";
