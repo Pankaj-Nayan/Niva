@@ -30,13 +30,21 @@ test("one code opens every service, and the conversation survives going back and
   await page.getByLabel("Your message").fill("visiting hours");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("From four to six")).toBeVisible();
+  await expect(page).toHaveURL("/care/city-general/talk");
+  // My Care and the conversation stay mounted while hidden, so their content shows the moment the view
+  // changes, before the router has written the history entry: wait for the address before going back.
   await page.goBack(); // the button of the phone
+  await expect(page).toHaveURL("/care/city-general");
   await page.getByRole("link", { name: "My Care" }).click();
+  await expect(page).toHaveURL("/care/city-general/my-care");
   await expect(page.getByText("Dr. Meera Rao")).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL("/care/city-general");
   await page.getByRole("link", { name: "Talk to Niva" }).click();
+  await expect(page).toHaveURL("/care/city-general/talk");
   await expect(page.getByText("From four to six")).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL("/care/city-general");
   await page.getByRole("button", { name: "हिन्दी" }).click();
   await page.getByRole("link", { name: "Niva से बात करें" }).click();
   await expect(page.getByLabel("Your message")).toBeVisible(); // this conversation is in English
