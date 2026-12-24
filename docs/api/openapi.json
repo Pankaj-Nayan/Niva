@@ -2013,7 +2013,7 @@
             "type" : "string"
           },
           "channel" : {
-            "enum" : [ "EMAIL", "SMS" ],
+            "enum" : [ "EMAIL", "SMS", "WHATSAPP" ],
             "type" : "string"
           },
           "kind" : {
@@ -2077,6 +2077,59 @@
           }
         },
         "required" : [ "password", "token" ],
+        "type" : "object"
+      },
+      "OutboxResponse" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "channel" : {
+            "enum" : [ "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fallbackOf" : {
+            "description" : "The WhatsApp message this SMS replaces; null for others",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastError" : {
+            "description" : "Why the last attempt failed; null if none did",
+            "type" : "string"
+          },
+          "recipient" : {
+            "description" : "Masked, such as +91 •••••210",
+            "type" : "string"
+          },
+          "referenceId" : {
+            "description" : "The appointment the message is about",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sentAt" : {
+            "description" : "Null until sent",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "SENT", "FAILED", "SKIPPED" ],
+            "type" : "string"
+          },
+          "template" : {
+            "enum" : [ "STAFF_INVITE", "PASSWORD_RESET", "APPOINTMENT_BOOKED", "APPOINTMENT_RESCHEDULED", "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "channel", "createdAt", "fallbackOf", "id", "lastError", "recipient", "referenceId", "sentAt", "status", "template" ],
         "type" : "object"
       },
       "PageResponseAccessEntryResponse" : {
@@ -2196,6 +2249,34 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/HospitalResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalItems" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseOutboxResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OutboxResponse"
             },
             "type" : "array"
           },
@@ -3099,6 +3180,71 @@
           }
         },
         "required" : [ "id", "resendAfter" ],
+        "type" : "object"
+      },
+      "WhatsAppChoice" : {
+        "properties" : {
+          "offered" : {
+            "type" : "boolean"
+          },
+          "optedIn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "offered", "optedIn" ],
+        "type" : "object"
+      },
+      "WhatsAppChoiceRequest" : {
+        "properties" : {
+          "optIn" : {
+            "description" : "I agree to get the hospital's messages on WhatsApp",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "optIn" ],
+        "type" : "object"
+      },
+      "WhatsAppNumberRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "description" : "With country code, such as +919876543210",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "number" ],
+        "type" : "object"
+      },
+      "WhatsAppResponse" : {
+        "properties" : {
+          "checkResult" : {
+            "description" : "Null until the number was checked",
+            "enum" : [ "READY", "NOT_READY", "NOT_FOUND", "KEY_REJECTED", "UNREACHABLE", "NOT_LIVE" ],
+            "type" : "string"
+          },
+          "checkedAt" : {
+            "description" : "Null until the number was checked",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "description" : "Null until an admin sets it",
+            "type" : "string"
+          },
+          "provider" : {
+            "description" : "NONE: the platform has no WhatsApp provider; NOT_LIVE: no key is set, messages are only written to the log",
+            "enum" : [ "NONE", "NOT_LIVE", "LIVE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "checkResult", "checkedAt", "enabled", "number", "provider" ],
         "type" : "object"
       },
       "WorkingHoursDto" : {
@@ -5572,6 +5718,132 @@
         "tags" : [ "Medicine reminders" ]
       }
     },
+    "/api/v1/messaging/outbox" : {
+      "get" : {
+        "description" : "Newest first, with masked recipients. A WhatsApp message that could not be delivered has an SMS whose fallbackOf names it.",
+        "operationId" : "outbox",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "PENDING", "SENT", "FAILED", "SKIPPED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "channel",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "EMAIL", "SMS", "WHATSAPP" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseOutboxResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List messages to patients",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/whatsapp" : {
+      "get" : {
+        "description" : "Whether the platform can send at all (provider), and the hospital's number with the result of its last check.",
+        "operationId" : "whatsAppSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the WhatsApp settings",
+        "tags" : [ "Messaging" ]
+      },
+      "put" : {
+        "description" : "The hospital's number registered with WhatsApp through the platform's Twilio account. Messages go there only to patients who opted in, and by SMS when WhatsApp can't deliver.",
+        "operationId" : "configureWhatsApp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppNumberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set the WhatsApp number",
+        "tags" : [ "Messaging" ]
+      }
+    },
+    "/api/v1/messaging/whatsapp/check" : {
+      "post" : {
+        "description" : "Asks the provider whether the number can send. NOT_LIVE: no key is set, messages are only written to the log.",
+        "operationId" : "checkWhatsApp",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Check the WhatsApp number now",
+        "tags" : [ "Messaging" ]
+      }
+    },
     "/api/v1/my-care/appointments" : {
       "get" : {
         "description" : "Upcoming ones from today on, with a queue token on the day; and the latest 20 others.",
@@ -6024,6 +6296,54 @@
           }
         },
         "summary" : "List what the hospital sent me",
+        "tags" : [ "My Care" ]
+      }
+    },
+    "/api/v1/my-care/whatsapp" : {
+      "get" : {
+        "description" : "Offered is false when the hospital doesn't send on WhatsApp.",
+        "operationId" : "myWhatsApp",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppChoice"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get my WhatsApp choice",
+        "tags" : [ "My Care" ]
+      },
+      "put" : {
+        "description" : "With my consent, for my verified number. Messages that can't reach me on WhatsApp come by SMS.",
+        "operationId" : "chooseWhatsApp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppChoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppChoice"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get messages on WhatsApp, or stop",
         "tags" : [ "My Care" ]
       }
     },

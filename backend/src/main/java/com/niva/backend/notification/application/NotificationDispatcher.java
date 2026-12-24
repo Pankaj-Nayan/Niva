@@ -15,6 +15,8 @@ import com.niva.backend.notification.NotificationSender;
 import com.niva.backend.notification.OutboundMessage;
 import com.niva.backend.notification.SmsSender;
 import com.niva.backend.notification.SmsSender.NumberRefusedException;
+import com.niva.backend.notification.WhatsAppSender;
+import com.niva.backend.notification.WhatsAppSender.NotReachableException;
 import com.niva.backend.notification.application.TemplateRenderer.Rendered;
 import com.niva.backend.notification.domain.Notification;
 import com.niva.backend.notification.domain.NotificationRepository;
@@ -66,10 +68,20 @@ public class NotificationDispatcher {
 
 	private final Clock clock;
 
+	private final Optional<WhatsAppSender> whatsAppSender;
+
+	private final WhatsAppMessaging whatsApp;
+
+	private final WhatsAppProperties whatsAppProperties;
+
 	NotificationDispatcher(NotificationRepository notifications, NotificationSender sender,
 			Optional<SmsSender> smsSender, TemplateRenderer renderer,
 			SecretLinks links, NotificationProperties properties, JsonMapper jsonMapper,
-			TransactionTemplate transactions, Clock clock) {
+			TransactionTemplate transactions, Clock clock, Optional<WhatsAppSender> whatsAppSender,
+			WhatsAppMessaging whatsApp, WhatsAppProperties whatsAppProperties) {
+		this.whatsAppSender = whatsAppSender;
+		this.whatsApp = whatsApp;
+		this.whatsAppProperties = whatsAppProperties;
 		this.notifications = notifications;
 		this.sender = sender;
 		this.smsSender = smsSender;
@@ -109,6 +121,10 @@ public class NotificationDispatcher {
 	}
 
 	private void deliver(Notification claimed) {
+		if (claimed.getChannel() == NotificationChannel.WHATSAPP) {
+			deliverOnWhatsApp(claimed);
+			return;
+		}
 		if (claimed.getChannel() == NotificationChannel.SMS && this.smsSender.isEmpty()) {
 			finish(claimed.getId(), notification -> notification.skip("No provider for " + claimed.getChannel()));
 			return;
@@ -148,6 +164,67 @@ public class NotificationDispatcher {
 			return;
 		}
 		finish(claimed.getId(), notification -> notification.markSent(this.clock.instant()));
+	}
+
+	/** On WhatsApp if it can be, otherwise the same message goes by SMS. */
+	private void deliverOnWhatsApp(Notification claimed) {
+		Optional<String> from = this.whatsApp.activeSender();
+		if (from.isEmpty()) {
+			bySms(claimed.getId(), false, "WhatsApp is off for the hospital");
+			return;
+		}
+		boolean live = this.whatsAppSender.map(WhatsAppSender::isLive).orElse(false);
+		Optional<String> template = live
+				? this.whatsAppProperties.templateId(claimed.getTemplate(), claimed.getLanguage())
+				: Optional.of(claimed.getTemplate().name());
+		if (template.isEmpty()) {
+			bySms(claimed.getId(), false, "No approved WhatsApp template");
+			return;
+		}
+		try {
+			Map<String, String> variables = this.jsonMapper.readValue(claimed.getVariables(),
+					new TypeReference<Map<String, String>>() {
+					});
+			// The order of the placeholders in the approved templates, see ADR-0028.
+			Map<String, String> values = Map.of("1", variables.getOrDefault("patient", ""), "2",
+					variables.getOrDefault("doctor", ""), "3", variables.getOrDefault("when", ""), "4",
+					variables.getOrDefault("hospital", ""));
+			this.whatsAppSender.orElseThrow().send(from.get(), claimed.getRecipient(), template.get(), values);
+		}
+		catch (NotReachableException ex) {
+			log.warn("Notification {} can't be delivered on WhatsApp, it goes by SMS", claimed.getId());
+			bySms(claimed.getId(), true, "Not reachable on WhatsApp");
+			return;
+		}
+		catch (RuntimeException ex) {
+			String error = ex.getClass().getSimpleName();
+			log.warn("Notification {} attempt {} on WhatsApp failed: {}", claimed.getId(), claimed.getAttempts(), error);
+			if (claimed.getAttempts() >= this.whatsAppProperties.maxAttempts()) {
+				bySms(claimed.getId(), true, error);
+			}
+			else {
+				finish(claimed.getId(), notification -> notification.markFailed(error,
+						this.whatsAppProperties.maxAttempts(), this.properties.retryDelay(), this.clock.instant()));
+			}
+			return;
+		}
+		finish(claimed.getId(), notification -> notification.markSent(this.clock.instant()));
+	}
+
+	/**
+	 * Queues the same message as an SMS and finishes the WhatsApp one, in one transaction.
+	 * @param failed WhatsApp was tried and failed, rather than not tried at all
+	 */
+	private void bySms(UUID id, boolean failed, String reason) {
+		this.transactions.executeWithoutResult(status -> this.notifications.findById(id).ifPresent(whatsApp -> {
+			this.notifications.save(whatsApp.bySms(whatsApp.getRecipient(), this.clock.instant()));
+			if (failed) {
+				whatsApp.giveUp(reason + "; sent by SMS");
+			}
+			else {
+				whatsApp.skip(reason + "; sent by SMS");
+			}
+		}));
 	}
 
 	private void finish(UUID id, Consumer<Notification> outcome) {

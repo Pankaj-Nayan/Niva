@@ -54,6 +54,9 @@ export type MyMedicines = { timeZone: string; reminders: MyMedicine[] };
 export type BloodBank = Nullable<Schemas["BankResponse"], "phone">;
 export type BloodDonor = Schemas["DonorResponse"];
 export type BloodSearch = Omit<Schemas["BloodSearchResponse"], "banks"> & { banks: BloodBank[] };
+export type WhatsAppChoice = Schemas["WhatsAppChoice"];
+export type WhatsAppSettings = Nullable<Schemas["WhatsAppResponse"], "number" | "checkResult" | "checkedAt">;
+export type OutboxEntry = Nullable<Schemas["OutboxResponse"], "lastError" | "sentAt" | "fallbackOf">;
 export type MyDonor = Nullable<Schemas["MyDonorResponse"], "fullName" | "bloodGroup" | "district">;
 
 export type ReceptionistSettings = Schemas["SettingsDto"];

@@ -67,6 +67,9 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
 		if (!List.of("none", "twilio").contains(value(environment, "niva.notification.sms-sender"))) {
 			problems.add("niva.notification.sms-sender must be none or twilio");
 		}
+		if (!List.of("none", "twilio").contains(value(environment, "niva.notification.whatsapp-sender"))) {
+			problems.add("niva.notification.whatsapp-sender must be none or twilio");
+		}
 		requireHttps(environment, "niva.security.cors.allowed-origins", problems);
 		requireHttps(environment, "niva.notification.frontend-base-url", problems);
 		if (!problems.isEmpty()) {

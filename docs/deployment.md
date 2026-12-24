@@ -105,6 +105,22 @@ Ask Twilio whether your route needs them.
 `SENT` means that Twilio accepted a message. Whether it arrived is in Twilio's console. The backend's log has Twilio's
 [error code](https://www.twilio.com/docs/api/errors) for rejected messages, without the number.
 
+### WhatsApp
+
+Patients who opt in under Messages get confirmations and reminders on WhatsApp, from the hospital's own number, through the
+same Twilio account ([ADR-0028](adr/0028-whatsapp-messages-with-sms-fallback.md)).
+
+1. Register each hospital's number as a WhatsApp sender in Twilio (WhatsApp Business profile, Meta's review).
+2. Create a Content template per message and language (booked, rescheduled, cancelled, reminder; English, Hindi, Kannada)
+   with the placeholders `{{1}}` patient, `{{2}}` doctor, `{{3}}` time, `{{4}}` hospital, and have WhatsApp approve it as
+   a utility template.
+3. Set `NIVA_WHATSAPP_SENDER=twilio` and `NIVA_WHATSAPP_TEMPLATES` with their Content SIDs. A message without an approved
+   template goes by SMS.
+4. The hospital's admin enters the number under Settings and checks it there: Niva asks Twilio whether the sender is online.
+
+A message that WhatsApp refuses, or that fails twice, goes by SMS, and staff see both under *Sent messages*. Delivery
+reports from Twilio (accepted but not delivered) are not read yet; see ADR-0028.
+
 ## AI receptionist
 
 | Variable | Production value |

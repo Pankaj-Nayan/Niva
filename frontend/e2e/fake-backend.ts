@@ -61,6 +61,13 @@ export class FakeBackend {
   donors: Donor[] = [];
   /** Donor numbers a caller may still get today. */
   contactsLeft = 3;
+  /** The hospital's WhatsApp number, as the admin set it, and the patient's choice. */
+  whatsApp: { provider: "NONE" | "NOT_LIVE" | "LIVE"; number: string | null; enabled: boolean; checkResult: string | null; checkedAt: string | null } = {
+    provider: "NOT_LIVE", number: null, enabled: false, checkResult: null, checkedAt: null,
+  };
+  whatsAppOptIn = false;
+  /** Messages to patients, newest first, with masked numbers. */
+  outbox: Record<string, unknown>[] = [];
 
   constructor(readonly role: Role) {}
 
@@ -94,6 +101,12 @@ export class FakeBackend {
       this.taken.push(body);
       dose.takenAt ??= new Date().toISOString();
       return [204, undefined];
+    }
+    if (call === "GET /my-care/whatsapp") return [200, { offered: this.whatsApp.enabled, optedIn: this.whatsAppOptIn }];
+    if (call === "PUT /my-care/whatsapp") {
+      if (!this.whatsApp.enabled) return [409, { detail: "The hospital doesn't send messages on WhatsApp" }];
+      this.whatsAppOptIn = String(body.optIn) === "true";
+      return [200, { offered: true, optedIn: this.whatsAppOptIn }];
     }
     if (call === "GET /my-care/blood") {
       const group = this.donors.filter((d) => d.active && d.bloodGroup === url.searchParams.get("bloodGroup") && d.phone !== "+919123456789");
@@ -302,6 +315,23 @@ export class FakeBackend {
       if (!reminder) return [404, {}];
       reminder.stopped = true;
       return [200, reminder];
+    }
+    if (call === "GET /messaging/whatsapp") return this.role === "HOSPITAL_ADMIN" ? [200, this.whatsApp] : [403, {}];
+    if (call === "PUT /messaging/whatsapp") {
+      const number = String(body.number ?? "").replace(/[\s-]/g, "");
+      if (!/^\+[1-9]\d{7,14}$/.test(number)) return [400, { detail: "Give the WhatsApp number with its country code, such as +919876543210" }];
+      if (number !== this.whatsApp.number) Object.assign(this.whatsApp, { checkResult: null, checkedAt: null });
+      Object.assign(this.whatsApp, { number, enabled: String(body.enabled) === "true" });
+      return [200, this.whatsApp];
+    }
+    if (call === "POST /messaging/whatsapp/check") {
+      Object.assign(this.whatsApp, { checkResult: this.whatsApp.provider === "LIVE" ? "READY" : "NOT_LIVE", checkedAt: new Date().toISOString() });
+      return [200, this.whatsApp];
+    }
+    if (call === "GET /messaging/outbox") {
+      const [status, channel] = [url.searchParams.get("status"), url.searchParams.get("channel")];
+      const items = this.outbox.filter((m) => (!status || m.status === status) && (!channel || m.channel === channel));
+      return [200, { items, page: 0, size: 20, totalItems: items.length, totalPages: 1 }];
     }
     if (call === "GET /blood/donors") {
       const group = url.searchParams.get("bloodGroup");

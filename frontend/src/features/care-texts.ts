@@ -14,6 +14,7 @@ export type CareTexts = {
   services: Record<Service, { name: string; hint: string }>;
   messages: { none: string; now: string; kind: Record<Message["kind"], string>; outcome: Record<Message["outcome"], string>; channel: Record<Message["channel"], string> };
   blood: { urgent: string; explain: string; open: string; confirm: string };
+  whatsApp: { title: string; explain: string; start: string; on: string; stop: string; failed: string };
   devices: { title: string; none: string; current: string; lastUsed: string; signOut: string; signOutHere: string; signedOut: string };
   app: {
     install: string;
@@ -52,7 +53,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       now: "Appointment:",
       kind: { BOOKED: "Booking confirmed", RESCHEDULED: "Time changed", CANCELLED: "Appointment cancelled", REMINDER: "Reminder" },
       outcome: { WAITING: "Being sent", SENT: "Sent", NOT_SENT: "Could not be sent" },
-      channel: { EMAIL: "by e-mail", SMS: "by SMS" },
+      channel: { EMAIL: "by e-mail", SMS: "by SMS", WHATSAPP: "on WhatsApp" },
     },
     devices: {
       title: "Signed in on",
@@ -79,6 +80,14 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       notifyOn: "This phone tells you when it is your turn, while the app is open.",
       newMessages: (count: number) => (count === 1 ? "1 new" : `${count} new`),
     },
+    whatsApp: {
+      title: "Get these messages on WhatsApp",
+      explain: "They come from the hospital's WhatsApp number. If WhatsApp can't deliver one, it comes by SMS. You can stop at any time.",
+      start: "Send them on WhatsApp",
+      on: "You get these messages on WhatsApp.",
+      stop: "Stop WhatsApp messages",
+      failed: "That didn't work. Please try again.",
+    },
     blood: {
       urgent: "Heavy bleeding or an accident?",
       explain: "The Government of India's e-RaktKosh also lists blood banks across the country and what they have in stock.",
@@ -104,7 +113,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       now: "अपॉइंटमेंट:",
       kind: { BOOKED: "बुकिंग की पुष्टि", RESCHEDULED: "समय बदला", CANCELLED: "अपॉइंटमेंट रद्द", REMINDER: "याद दिलाने का संदेश" },
       outcome: { WAITING: "भेजा जा रहा है", SENT: "भेजा गया", NOT_SENT: "नहीं भेजा जा सका" },
-      channel: { EMAIL: "ई-मेल से", SMS: "SMS से" },
+      channel: { EMAIL: "ई-मेल से", SMS: "SMS से", WHATSAPP: "WhatsApp पर" },
     },
     devices: {
       title: "इन पर साइन इन है",
@@ -131,6 +140,14 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       notifyOn: "ऐप खुला रहने पर यह फ़ोन आपकी बारी आने पर बताएगा।",
       newMessages: (count: number) => `${count} नए`,
     },
+    whatsApp: {
+      title: "ये संदेश WhatsApp पर पाएँ",
+      explain: "ये अस्पताल के WhatsApp नंबर से आते हैं। अगर WhatsApp पर कोई संदेश नहीं पहुँच पाता, तो वह SMS से आता है। आप कभी भी बंद कर सकते हैं।",
+      start: "WhatsApp पर भेजें",
+      on: "आपको ये संदेश WhatsApp पर मिलते हैं।",
+      stop: "WhatsApp संदेश बंद करें",
+      failed: "यह नहीं हो पाया। कृपया फिर से कोशिश करें।",
+    },
     blood: {
       urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
       explain: "भारत सरकार के e-RaktKosh पर देश भर के ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी भी मिलती है।",
@@ -156,7 +173,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       now: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್:",
       kind: { BOOKED: "ಬುಕಿಂಗ್ ಖಚಿತವಾಗಿದೆ", RESCHEDULED: "ಸಮಯ ಬದಲಾಗಿದೆ", CANCELLED: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದಾಗಿದೆ", REMINDER: "ನೆನಪಿನ ಸಂದೇಶ" },
       outcome: { WAITING: "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ", SENT: "ಕಳುಹಿಸಲಾಗಿದೆ", NOT_SENT: "ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ" },
-      channel: { EMAIL: "ಇ-ಮೇಲ್ ಮೂಲಕ", SMS: "SMS ಮೂಲಕ" },
+      channel: { EMAIL: "ಇ-ಮೇಲ್ ಮೂಲಕ", SMS: "SMS ಮೂಲಕ", WHATSAPP: "WhatsApp ನಲ್ಲಿ" },
     },
     devices: {
       title: "ಇವುಗಳಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿದೆ",
@@ -182,6 +199,14 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       notify: "ನನ್ನ ಸರದಿ ಬಂದಾಗ ಈ ಫೋನ್‌ನಲ್ಲಿ ತಿಳಿಸಿ",
       notifyOn: "ಆ್ಯಪ್ ತೆರೆದಿರುವಾಗ ನಿಮ್ಮ ಸರದಿ ಬಂದರೆ ಈ ಫೋನ್ ತಿಳಿಸುತ್ತದೆ.",
       newMessages: (count: number) => `${count} ಹೊಸದು`,
+    },
+    whatsApp: {
+      title: "ಈ ಸಂದೇಶಗಳನ್ನು WhatsApp ನಲ್ಲಿ ಪಡೆಯಿರಿ",
+      explain: "ಇವು ಆಸ್ಪತ್ರೆಯ WhatsApp ಸಂಖ್ಯೆಯಿಂದ ಬರುತ್ತವೆ. WhatsApp ನಲ್ಲಿ ಸಂದೇಶ ತಲುಪದಿದ್ದರೆ, ಅದು SMS ಮೂಲಕ ಬರುತ್ತದೆ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು.",
+      start: "WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ",
+      on: "ನೀವು ಈ ಸಂದೇಶಗಳನ್ನು WhatsApp ನಲ್ಲಿ ಪಡೆಯುತ್ತೀರಿ.",
+      stop: "WhatsApp ಸಂದೇಶಗಳನ್ನು ನಿಲ್ಲಿಸಿ",
+      failed: "ಅದು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     },
     blood: {
       urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",

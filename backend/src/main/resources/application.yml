@@ -109,6 +109,13 @@ niva:
   notification:
     sender: ${NIVA_NOTIFICATION_SENDER:log} # log | smtp
     sms-sender: ${NIVA_SMS_SENDER:none} # none | twilio | log (development only)
+    whatsapp-sender: ${NIVA_WHATSAPP_SENDER:none} # none | twilio | log (development only)
+    whatsapp:
+      # Twilio Content SIDs of the approved templates, as TEMPLATE:LANGUAGE=HX..., comma-separated, such as
+      # APPOINTMENT_BOOKED:ENGLISH=HX0123... Without one, that message goes by SMS.
+      templates: ${NIVA_WHATSAPP_TEMPLATES:}
+      max-attempts: ${NIVA_WHATSAPP_MAX_ATTEMPTS:2} # then the message goes by SMS
+      twilio-messaging-url: https://messaging.twilio.com
     twilio:
       account-sid: ${NIVA_TWILIO_ACCOUNT_SID:}
       api-key-sid: ${NIVA_TWILIO_API_KEY_SID:}

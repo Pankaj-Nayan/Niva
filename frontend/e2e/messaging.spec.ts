@@ -1,0 +1,101 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { FakeBackend } from "./fake-backend";
+
+async function verify(page: Page) {
+  await page.getByLabel("Mobile number").fill("9123456789");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+test.describe("patients", () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test("choose WhatsApp for their messages only where the hospital offers it, and stop again", async ({ page, context }) => {
+    const backend = new FakeBackend("RECEPTIONIST");
+    await backend.attach(context, false);
+    await page.goto("/care/city-general/messages");
+    await verify(page);
+    await expect(page.getByText("The hospital has not sent you any messages yet.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Get these messages on WhatsApp" })).toHaveCount(0);
+
+    backend.whatsApp.enabled = true;
+    await page.reload();
+    await verify(page);
+    const section = page.getByRole("region", { name: "Get these messages on WhatsApp" });
+    await expect(section).toContainText("If WhatsApp can't deliver one, it comes by SMS.");
+    await section.getByRole("button", { name: "Send them on WhatsApp" }).click();
+    await expect(section.getByRole("status")).toHaveText("You get these messages on WhatsApp.");
+    expect(backend.whatsAppOptIn).toBe(true);
+
+    await section.getByRole("button", { name: "Stop WhatsApp messages" }).click();
+    await expect(section.getByRole("button", { name: "Send them on WhatsApp" })).toBeVisible();
+    expect(backend.whatsAppOptIn).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("see the choice in Hindi", async ({ page, context }) => {
+    const backend = new FakeBackend("RECEPTIONIST");
+    backend.whatsApp.enabled = true;
+    await backend.attach(context, false);
+    await page.goto("/care/city-general/messages");
+    await verify(page);
+    await page.getByRole("link", { name: "All services" }).click();
+    await page.getByRole("button", { name: "हिन्दी" }).click();
+    await page.getByRole("link", { name: /^संदेश/ }).click();
+    await expect(page.getByRole("button", { name: "WhatsApp पर भेजें" })).toBeVisible();
+  });
+});
+
+test("an admin sets the WhatsApp number and checks it; without a key nothing reaches patients", async ({ page, context }) => {
+  const backend = new FakeBackend("HOSPITAL_ADMIN");
+  await backend.attach(context);
+  await page.goto("/settings");
+  const whatsApp = page.getByRole("region", { name: "WhatsApp" });
+  await expect(whatsApp.getByRole("note")).toHaveText("Key not set: WhatsApp messages are only written to the log, nothing reaches patients.");
+  await expect(whatsApp.getByRole("button", { name: "Check the number now" })).toHaveCount(0);
+
+  await whatsApp.getByLabel("Hospital's WhatsApp number").fill("98000");
+  await whatsApp.getByRole("button", { name: "Save WhatsApp" }).click();
+  await expect(whatsApp.getByText("Give the WhatsApp number with its country code")).toBeVisible();
+
+  await whatsApp.getByLabel("Hospital's WhatsApp number").fill("+91 98000 00000");
+  await whatsApp.getByLabel("Send on WhatsApp to patients who opted in").check();
+  await whatsApp.getByRole("button", { name: "Save WhatsApp" }).click();
+  await expect(whatsApp.getByText("Not checked since the number was set.")).toBeVisible();
+  expect(backend.whatsApp).toMatchObject({ number: "+919800000000", enabled: true });
+
+  await whatsApp.getByRole("button", { name: "Check the number now" }).click();
+  await expect(whatsApp.getByRole("status")).toContainText("Key not set: messages are only written to the log");
+
+  backend.whatsApp.provider = "LIVE";
+  await page.reload();
+  await expect(whatsApp.getByRole("note")).toHaveCount(0);
+  await whatsApp.getByRole("button", { name: "Check the number now" }).click();
+  await expect(whatsApp.getByRole("status")).toContainText("Ready: Twilio lists the number and it can send.");
+});
+
+test("the front desk sees what was sent, with shortened numbers, and SMS sent instead of WhatsApp", async ({ page, context }) => {
+  const backend = new FakeBackend("RECEPTIONIST");
+  const at = new Date().toISOString();
+  const message = { template: "APPOINTMENT_BOOKED", recipient: "+91 •••••210", attempts: 1, createdAt: at, sentAt: at, referenceId: "a1" };
+  backend.outbox = [
+    { ...message, id: "n2", channel: "SMS", status: "SENT", lastError: null, fallbackOf: "n1" },
+    { ...message, id: "n1", channel: "WHATSAPP", status: "FAILED", lastError: "Not reachable on WhatsApp; sent by SMS", fallbackOf: null, sentAt: null },
+    { ...message, id: "n0", channel: "SMS", status: "PENDING", attempts: 3, template: "APPOINTMENT_REMINDER", lastError: "TwilioException", fallbackOf: null, sentAt: null },
+  ];
+  await backend.attach(context);
+  await page.goto("/appointments");
+  await page.getByRole("link", { name: "Sent messages" }).click();
+  const rows = page.getByRole("row");
+  await expect(rows.filter({ hasText: "Instead of WhatsApp" })).toContainText("+91 •••••210");
+  await expect(rows.filter({ hasText: "Not reachable on WhatsApp; sent by SMS" })).toContainText("Failed");
+  await expect(rows.filter({ hasText: "Reminder" })).toContainText("3 attempts");
+  await expect(page.getByText("+919876543210")).toHaveCount(0);
+
+  await page.getByLabel("Channel").selectOption("WHATSAPP");
+  await expect(page.getByRole("row")).toHaveCount(2); // the header and one message
+  await page.getByLabel("Status").selectOption("SENT");
+  await expect(page.getByText("No messages like these.")).toBeVisible();
+});

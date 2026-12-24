@@ -1201,6 +1201,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messaging/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List messages to patients
+         * @description Newest first, with masked recipients. A WhatsApp message that could not be delivered has an SMS whose fallbackOf names it.
+         */
+        get: operations["outbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the WhatsApp settings
+         * @description Whether the platform can send at all (provider), and the hospital's number with the result of its last check.
+         */
+        get: operations["whatsAppSettings"];
+        /**
+         * Set the WhatsApp number
+         * @description The hospital's number registered with WhatsApp through the platform's Twilio account. Messages go there only to patients who opted in, and by SMS when WhatsApp can't deliver.
+         */
+        put: operations["configureWhatsApp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messaging/whatsapp/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the WhatsApp number now
+         * @description Asks the provider whether the number can send. NOT_LIVE: no key is set, messages are only written to the log.
+         */
+        post: operations["checkWhatsApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-care/appointments": {
         parameters: {
             query?: never;
@@ -1496,6 +1560,30 @@ export interface paths {
          */
         get: operations["messages"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my WhatsApp choice
+         * @description Offered is false when the hospital doesn't send on WhatsApp.
+         */
+        get: operations["myWhatsApp"];
+        /**
+         * Get messages on WhatsApp, or stop
+         * @description With my consent, for my verified number. Messages that can't reach me on WhatsApp come by SMS.
+         */
+        put: operations["chooseWhatsApp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3191,7 +3279,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /** @enum {string} */
-            channel: "EMAIL" | "SMS";
+            channel: "EMAIL" | "SMS" | "WHATSAPP";
             /** @enum {string} */
             kind: "BOOKED" | "RESCHEDULED" | "CANCELLED" | "REMINDER";
             /** @enum {string} */
@@ -3216,6 +3304,39 @@ export interface components {
             password: string;
             /** @description The part after token= in the e-mailed link */
             token: string;
+        };
+        OutboxResponse: {
+            /** Format: int32 */
+            attempts: number;
+            /** @enum {string} */
+            channel: "EMAIL" | "SMS" | "WHATSAPP";
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The WhatsApp message this SMS replaces; null for others
+             */
+            fallbackOf: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Why the last attempt failed; null if none did */
+            lastError: string;
+            /** @description Masked, such as +91 •••••210 */
+            recipient: string;
+            /**
+             * Format: uuid
+             * @description The appointment the message is about
+             */
+            referenceId: string;
+            /**
+             * Format: date-time
+             * @description Null until sent
+             */
+            sentAt: string;
+            /** @enum {string} */
+            status: "PENDING" | "SENT" | "FAILED" | "SKIPPED";
+            /** @enum {string} */
+            template: "STAFF_INVITE" | "PASSWORD_RESET" | "APPOINTMENT_BOOKED" | "APPOINTMENT_RESCHEDULED" | "APPOINTMENT_CANCELLED" | "APPOINTMENT_REMINDER";
         };
         PageResponseAccessEntryResponse: {
             items: components["schemas"]["AccessEntryResponse"][];
@@ -3263,6 +3384,17 @@ export interface components {
         };
         PageResponseHospitalResponse: {
             items: components["schemas"]["HospitalResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseOutboxResponse: {
+            items: components["schemas"]["OutboxResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3661,6 +3793,39 @@ export interface components {
              * @description Seconds until another code can be requested
              */
             resendAfter: number;
+        };
+        WhatsAppChoice: {
+            offered: boolean;
+            optedIn: boolean;
+        };
+        WhatsAppChoiceRequest: {
+            /** @description I agree to get the hospital's messages on WhatsApp */
+            optIn: boolean;
+        };
+        WhatsAppNumberRequest: {
+            enabled?: boolean;
+            /** @description With country code, such as +919876543210 */
+            number: string;
+        };
+        WhatsAppResponse: {
+            /**
+             * @description Null until the number was checked
+             * @enum {string}
+             */
+            checkResult: "READY" | "NOT_READY" | "NOT_FOUND" | "KEY_REJECTED" | "UNREACHABLE" | "NOT_LIVE";
+            /**
+             * Format: date-time
+             * @description Null until the number was checked
+             */
+            checkedAt: string;
+            enabled: boolean;
+            /** @description Null until an admin sets it */
+            number: string;
+            /**
+             * @description NONE: the platform has no WhatsApp provider; NOT_LIVE: no key is set, messages are only written to the log
+             * @enum {string}
+             */
+            provider: "NONE" | "NOT_LIVE" | "LIVE";
         };
         WorkingHoursDto: {
             /** @enum {string} */
@@ -5474,6 +5639,95 @@ export interface operations {
             };
         };
     };
+    outbox: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "SENT" | "FAILED" | "SKIPPED";
+                channel?: "EMAIL" | "SMS" | "WHATSAPP";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseOutboxResponse"];
+                };
+            };
+        };
+    };
+    whatsAppSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppResponse"];
+                };
+            };
+        };
+    };
+    configureWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppResponse"];
+                };
+            };
+        };
+    };
+    checkWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppResponse"];
+                };
+            };
+        };
+    };
     appointments: {
         parameters: {
             query?: never;
@@ -5840,6 +6094,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyMessagesResponse"];
+                };
+            };
+        };
+    };
+    myWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppChoice"];
+                };
+            };
+        };
+    };
+    chooseWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppChoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppChoice"];
                 };
             };
         };

@@ -21,6 +21,7 @@ niva:
     development-key: true # used unless NIVA_ENCRYPTION_KEY is set
   notification:
     sms-sender: ${NIVA_SMS_SENDER:log}
+    whatsapp-sender: ${NIVA_WHATSAPP_SENDER:log}
     log-content: true # the log sender prints whole messages, including invite links and
     # verification codes
   security:

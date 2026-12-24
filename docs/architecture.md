@@ -74,7 +74,7 @@ them on every build.
 | `receptionist` | AI receptionist: chat sessions, transcripts, settings, tool API, audit, human handoff | `receptionist_sessions`, `receptionist_messages`, `receptionist_settings`, `receptionist_callbacks`, `receptionist_consents`, `ai_audit_log` | shared, audit, hospital, department, doctor, patient, appointment, knowledge, notification, medicine, blood | Implemented |
 | `medicine` | Medicine reminders entered by doctors and nurses; doses patients marked as taken | `medicine_reminders`, `medicine_doses_taken` | shared, audit, hospital, patient | Implemented |
 | `blood` | Blood Finder: blood banks imported from a verified file; volunteer donors with consent; limited, recorded number reveals | `blood_banks`, `blood_donors`, `blood_contact_reveals` | shared, hospital, patient | Implemented |
-| `notification` | Outbound messages reacting to domain events, delivery log, retries | `notifications` | shared, identity, hospital, doctor, patient, appointment | Implemented |
+| `notification` | Outbound messages reacting to domain events, delivery log, retries; WhatsApp to patients who opted in, with SMS fallback; staff outbox | `notifications`, `messaging_channels`, `whatsapp_opt_ins` | shared, identity, hospital, doctor, patient, appointment | Implemented |
 | `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
 
 [Diagrams and descriptions](modules/all-docs.adoc) of each module are generated from the code.

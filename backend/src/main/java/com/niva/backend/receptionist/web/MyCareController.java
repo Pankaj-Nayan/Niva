@@ -25,6 +25,7 @@ import com.niva.backend.receptionist.application.MyCare.MyAppointment;
 import com.niva.backend.receptionist.application.MyCare.MyMedicines;
 import com.niva.backend.receptionist.application.MyCare.Overview;
 import com.niva.backend.receptionist.application.MyCare;
+import com.niva.backend.receptionist.application.MyCare.WhatsAppChoice;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.ServiceTokens;
 import io.swagger.v3.oas.annotations.Operation;
@@ -149,6 +150,20 @@ class MyCareController {
 	@PostMapping("/blood/donors/{id}/contact")
 	DonorContactResponse bloodDonorContact(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
 		return new DonorContactResponse(this.myCare.bloodDonorContact(sessionId(jwt), id));
+	}
+
+	@Operation(summary = "Get my WhatsApp choice", description = "Offered is false when the hospital doesn't send "
+			+ "on WhatsApp.")
+	@GetMapping("/whatsapp")
+	WhatsAppChoice myWhatsApp(@AuthenticationPrincipal Jwt jwt) {
+		return this.myCare.whatsApp(sessionId(jwt));
+	}
+
+	@Operation(summary = "Get messages on WhatsApp, or stop", description = "With my consent, for my verified number. "
+			+ "Messages that can't reach me on WhatsApp come by SMS.")
+	@PutMapping("/whatsapp")
+	WhatsAppChoice chooseWhatsApp(@Valid @RequestBody WhatsAppChoiceRequest request, @AuthenticationPrincipal Jwt jwt) {
+		return this.myCare.chooseWhatsApp(sessionId(jwt), request.optIn());
 	}
 
 	@Operation(summary = "Get my donor registration", description = "Registered false when I am not a donor.")
@@ -415,6 +430,9 @@ class MyCareController {
 	}
 
 	record MoveMyAppointmentRequest(@NotNull Instant startAt) {
+	}
+
+	record WhatsAppChoiceRequest(@Schema(description = "I agree to get the hospital's messages on WhatsApp") @NotNull Boolean optIn) {
 	}
 
 }

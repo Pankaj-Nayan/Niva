@@ -3,16 +3,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { LANGUAGE_OPTIONS } from "@/components/languages";
-import { ErrorNote, Form, Loading, PageHeader, SelectField } from "@/components/ui";
+import {
+  ErrorNote,
+  Form,
+  Loading,
+  PageHeader,
+  SelectField,
+} from "@/components/ui";
 import { api, call } from "@/lib/api/client";
 import type { CurrentHospital, Language } from "@/lib/api/types";
+import { WhatsAppSettingsPanel } from "@/features/messaging-admin";
 import { useHospital } from "@/lib/queries";
 
 export default function SettingsPage() {
   const hospital = useHospital();
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: (values: FormData) => call<CurrentHospital>(api.PUT("/api/v1/hospital/language", { body: { language: values.get("language") as Language } })),
+    mutationFn: (values: FormData) =>
+      call<CurrentHospital>(
+        api.PUT("/api/v1/hospital/language", {
+          body: { language: values.get("language") as Language },
+        }),
+      ),
     onSuccess: (saved) => client.setQueryData(["hospital"], saved),
   });
   return (
@@ -23,11 +35,24 @@ export default function SettingsPage() {
       {hospital.isPending && <Loading what="the settings" />}
       {hospital.data && (
         <div className="max-w-md">
-          <Form submit="Save settings" busy={save.isPending} error={save.error} onSubmit={save.mutate}>
-            <SelectField label="Language of messages" name="language" defaultValue={hospital.data.language} error={save.error}>
+          <Form
+            submit="Save settings"
+            busy={save.isPending}
+            error={save.error}
+            onSubmit={save.mutate}
+          >
+            <SelectField
+              label="Language of messages"
+              name="language"
+              defaultValue={hospital.data.language}
+              error={save.error}
+            >
               {LANGUAGE_OPTIONS}
             </SelectField>
-            <p className="text-sm text-ink-soft">For invitations to staff, and for patients who have no language of their own in their record.</p>
+            <p className="text-sm text-ink-soft">
+              For invitations to staff, and for patients who have no language of
+              their own in their record.
+            </p>
           </Form>
           {save.isSuccess && (
             <p role="status" className="mt-4">
@@ -36,6 +61,9 @@ export default function SettingsPage() {
           )}
         </div>
       )}
+      <div className="mt-10">
+        <WhatsAppSettingsPanel />
+      </div>
     </>
   );
 }
