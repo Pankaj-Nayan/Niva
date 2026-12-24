@@ -357,3 +357,14 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Live events | Name the conversation only | Same rule as urgent alerts: details are loaded with logged access. |
 | Response times | Median and nine in ten, per day, week or month | Means hide the long waits; counts only, no patient data. |
 | Developer tools | Admins only: services, AI tool calls, simulator, API | One place to see what is real; keys are named, never shown. |
+
+## When the assistant fails (2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| What a patient gets when the model or the AI service fails | The conversation goes to staff (status HANDOFF, reason "The assistant was not available"), with a fixed text in the patient's language: staff will call, and 112 in an emergency | A wrong key, a used-up quota or a provider outage must not leave a patient with "try again". Staff see it like any other handoff: in the conversation list and the live view. |
+| Which conversations | A patient's own, with a number they proved: website, WhatsApp, Telegram after sharing the number, calls | Staff can call them back. A Telegram chat without a shared number keeps the retries and "try again later": nobody could call back. |
+| Staff typing for a caller | Unchanged: an error, try again | A member of staff is already there. |
+| After the first failure, or after several | The first | The AI service already retries the model once; a handoff costs a call, a lost patient costs more. |
+| Urgency | Not assessed: the rules run in the AI service | The text names 112 for an emergency; the message is in the transcript for staff. |
+
