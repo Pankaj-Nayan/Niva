@@ -1,7 +1,8 @@
 # Niva architecture
 
-Status: living document, describes what is built. Last updated 2026-12-22.
-The decisions behind this design are recorded as [ADRs](adr/README.md).
+Status: living document, describes what is built. Last updated 2026-12-24.
+The decisions behind this design are recorded as [ADRs](adr/README.md). Which features of the earlier
+NIVA-AI prototype are built, partly built or missing is in [feature parity](feature-parity.md).
 
 Niva is a **multi-tenant hospital platform**. Each hospital (tenant) manages its departments,
 doctors, patients and appointments. An **AI receptionist** talks to patients and books
