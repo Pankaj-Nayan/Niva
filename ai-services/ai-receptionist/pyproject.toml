@@ -42,6 +42,7 @@ ignore = ["RUF001", "RUF003"] # Hindi and Kannada text
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"evals/*" = ["S"]
 
 [tool.mypy]
 strict = true
