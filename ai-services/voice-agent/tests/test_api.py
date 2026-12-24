@@ -137,7 +137,7 @@ async def test_speaks_for_the_caller_with_the_patient_token(
 
 
 async def test_health(client: httpx.AsyncClient) -> None:
-    assert (await client.get("/health")).json() == {"status": "UP"}
+    assert (await client.get("/health")).json() == {"status": "UP", "speech": "mock"}
 
 
 def test_prod_needs_a_speech_provider() -> None:

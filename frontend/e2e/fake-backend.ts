@@ -29,6 +29,8 @@ export class FakeBackend {
   slotTaken = false;
   private agreed = false;
   accessLog: Record<string, unknown>[] = [];
+  /** Phone numbers and birth dates staff asked to see, with why. */
+  reveals: { id: string; reason: string }[] = [];
   bookings: Record<string, string>[] = [];
   chat: string[] = [];
   callbacks: Record<string, string | null>[] = [];
@@ -50,6 +52,10 @@ export class FakeBackend {
   /** Open urgent conversations, as the backend lists them. */
   urgent: (Record<string, unknown> & { id: string })[] = [];
   urgentStreams = 0;
+  /** Conversations going on now, and what was said in them; the live page sees changes at its next event. */
+  live: (Record<string, unknown> & { id: string })[] = [];
+  liveMessages: Record<string, { author: string; content: string }[]> = {};
+  liveStreams = 0;
   /** Cases of the care queue, open and resolved. */
   cases: (Record<string, unknown> & { id: string; sessionId: string; state: string })[] = [];
   history: Record<string, Record<string, unknown>[]> = {};
@@ -77,6 +83,7 @@ export class FakeBackend {
   telegramToken: string | null = null;
   /** False: the backend runs without the development simulator, as in production. */
   simulator = true;
+  toolCalls: Record<string, unknown>[] = [];
   /** Replies to simulated patients, by messenger. */
   simulated: Record<string, { text: string; asksForContact: boolean; at: string }[]> = { WHATSAPP: [], TELEGRAM: [] };
   private simulatorAgreed = new Set<string>();
@@ -220,9 +227,10 @@ export class FakeBackend {
       return route.fulfill({ status: 204, headers });
     }
     const url = new URL(request.url());
-    if (url.pathname === "/api/v1/receptionist/urgent/stream") {
+    if (url.pathname === "/api/v1/receptionist/urgent/stream" || url.pathname === "/api/v1/receptionist/live/stream") {
       // A real stream stays open; this one ends at once, and the page opens it again.
-      this.urgentStreams++;
+      if (url.pathname.includes("urgent")) this.urgentStreams++;
+      else this.liveStreams++;
       return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": "text/event-stream" }, body: "event:ready\ndata:{}\n\n" });
     }
     const body = (request.postDataJSON() ?? {}) as Record<string, string>;
@@ -405,7 +413,7 @@ export class FakeBackend {
       return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
     }
     if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
-    if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from"))];
+    if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from")).map(maskAppointment)];
     if (call === "GET /queue") return [200, this.queue()];
     const calling = /^POST \/queue\/(?:doctors\/d1\/(next)|appointments\/(\w+)\/call)$/.exec(call);
     if (calling) {
@@ -421,7 +429,17 @@ export class FakeBackend {
     }
     if (call === "POST /patients/search") {
       const items = this.patients.filter((p) => p.fullName.toLowerCase().includes((body.query ?? "").toLowerCase()));
-      return [200, { items, page: 0, size: 6, totalItems: items.length, totalPages: 1 }];
+      return [200, { items: items.map(maskPatient), page: 0, size: 6, totalItems: items.length, totalPages: 1 }];
+    }
+    const reveal = /^POST \/(patients|receptionist\/callbacks|receptionist\/sessions)\/(\w+)\/reveal$/.exec(call);
+    if (reveal) {
+      if (!body.reason) return [400, { detail: "Say why", errors: { reason: "must not be null" } }];
+      const [, kind, id = ""] = reveal;
+      const patient = this.patients.find((p) => p.id === id);
+      const phone = kind === "patients" ? patient?.phone : kind === "receptionist/callbacks" ? this.callbacks.find((c) => c.id === id)?.phone : [...this.urgent, ...this.live].find((c) => c.id === id)?.callerPhone;
+      if (phone === undefined) return [404, {}];
+      this.reveals.push({ id, reason: String(body.reason) });
+      return [200, patient && kind === "patients" ? { phone: patient.phone, contactPhone: patient.contactPhone, dateOfBirth: patient.dateOfBirth } : { phone }];
     }
     if (call === "POST /appointments") {
       this.appointments.push({
@@ -430,7 +448,7 @@ export class FakeBackend {
         endAt: new Date(Date.parse(body.startAt ?? "") + 1_800_000).toISOString(), status: "BOOKED", source: "STAFF",
         reason: body.reason ?? null, cancelReason: null,
       }); // prettier-ignore
-      return [201, this.appointments.at(-1)];
+      return [201, maskAppointment(this.appointments.at(-1))];
     }
     const change = /^POST \/appointments\/(\w+)\/(cancel|complete)$/.exec(call);
     if (change) {
@@ -446,9 +464,9 @@ export class FakeBackend {
         if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
         const member = { ...patient(`p${this.patients.length + 1}`, body.fullName ?? "", null), contactPhone: holder.phone, guardianId: holder.id, guardianName: holder.fullName, relationship: body.relationship ?? null };
         this.patients.push(member);
-        return [201, member];
+        return [201, maskPatient(member)];
       }
-      return [200, [holder, ...this.patients.filter((p) => p.guardianId === holder.id)]];
+      return [200, [holder, ...this.patients.filter((p) => p.guardianId === holder.id)].map(maskPatient)];
     }
     if (call === "GET /patients/p1/export") return [200, { patient: this.patients[0], records: { appointments: [] } }];
     if (call === "POST /patients/p1/anonymize") {
@@ -458,7 +476,7 @@ export class FakeBackend {
     }
     if (call === "GET /access-log") {
       const matches = (name: string, key: string) => (e: Record<string, unknown>) => !url.searchParams.get(name) || e[key] === url.searchParams.get(name);
-      const items = this.accessLog.filter(matches("patientId", "patientId")).filter(matches("actorId", "actorId")).filter(matches("action", "action"));
+      const items = this.accessLog.filter(matches("patientId", "patientId")).filter(matches("actorId", "actorId")).filter(matches("action", "action")).filter(matches("reason", "reason"));
       return [200, { items, page: 0, size: 50, totalItems: items.length, totalPages: 1 }];
     }
     if (call === "GET /information") return [200, this.documents];
@@ -474,32 +492,51 @@ export class FakeBackend {
       if (document[1] === "PUT") Object.assign(this.documents[index] ?? {}, body);
       return document[1] === "DELETE" ? [204, undefined] : [200, this.documents[index]];
     }
-    if (call === "GET /receptionist/callbacks") return [200, { items: this.callbacks, page: 0, size: 20, totalItems: this.callbacks.length, totalPages: 1 }];
+    if (call === "GET /receptionist/callbacks") return [200, { items: this.callbacks.map((c) => ({ ...c, phone: mask(c.phone) })), page: 0, size: 20, totalItems: this.callbacks.length, totalPages: 1 }];
     const closed = /^POST \/receptionist\/callbacks\/(\w+)\/close$/.exec(call);
     if (closed) {
       this.callbacks = this.callbacks.filter((c) => c.id !== closed[1]);
       return [200, {}];
     }
-    if (call === "GET /receptionist/urgent") return [200, this.urgent];
+    if (call === "GET /receptionist/urgent") return [200, this.urgent.map(maskSession)];
     const care = this.care(call, body);
     if (care) return care;
     const urgent = /^(GET|POST) \/receptionist\/urgent\/(\w+)(?:\/(take-over|end))?$/.exec(call);
     if (urgent) {
-      const found = this.urgent.find((s) => s.id === urgent[2]);
+      const found = this.urgent.find((s) => s.id === urgent[2]) ?? (urgent[3] === "take-over" ? this.live.find((s) => s.id === urgent[2]) : undefined);
       if (!found) return [404, {}];
       if (urgent[3] === "take-over") Object.assign(found, { status: "HANDOFF", takenOverBy: "u1", takenOverAt: new Date().toISOString() });
       if (urgent[3] === "end") {
         found.status = "ENDED";
         this.urgent = this.urgent.filter((s) => s !== found);
       }
-      if (urgent[3]) return [200, found];
+      if (urgent[3]) return [200, maskSession(found)];
       const at = String(found.urgencyRaisedAt);
       const messages = [
         { author: "CALLER", content: "मेरे पिता बेहोश हो गए हैं", source: null, createdAt: at },
         { author: "ASSISTANT", content: "यह आपातकालीन स्थिति हो सकती है। कृपया तुरंत 112 पर कॉल करें।", source: null, createdAt: at },
       ];
-      return [200, { session: found, messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
+      return [200, { session: maskSession(found), messages, consent: null, urgencySummary: "Urgency HIGH: unconscious. Language: Hindi. The caller wrote: मेरे पिता बेहोश हो गए हैं" }];
     }
+    if (call === "GET /dev-tools/services") {
+      const service = (name: string, mode: string, missingSettings: string[], detail: string | null) => ({ name, purpose: `What ${name} does`, mode, missingSettings, detail });
+      return [200, {
+        services: [service("AI receptionist", "SIMULATED", ["NIVA_AI_LLM_PROVIDER"], "A fixed script answers instead of a language model."), service("SMS", "LIVE", [], "Through Twilio"), service("Voice calls", "OFF", ["NIVA_LIVEKIT_URL"], "Patients can't call.")],
+        simulators: this.simulator, apiDocs: false,
+      }]; // prettier-ignore
+    }
+    if (call === "GET /receptionist/audit") {
+      const items = this.toolCalls;
+      return [200, { items, page: 0, size: 20, totalItems: items.length, totalPages: 1 }];
+    }
+    if (call === "GET /receptionist/response-times") {
+      const days = Number(url.searchParams.get("days") ?? 7);
+      const measure = (answered: number, median: number | null, waiting: number) => ({ answered, medianSeconds: median, slowestTenthSeconds: median && median * 3, waiting });
+      return [200, { days, careTaken: measure(4 * days, 240, 1), careResolved: measure(3 * days, 3900, 2), callbacksClosed: measure(0, null, 0) }];
+    }
+    if (call === "GET /receptionist/live") return [200, this.live.filter((s) => s.status !== "ENDED").map(maskSession)];
+    const watched = this.live.find((s) => call === `GET /receptionist/sessions/${s.id}`);
+    if (watched) return [200, { session: maskSession(watched), messages: (this.liveMessages[watched.id] ?? []).map((m) => ({ ...m, source: null, createdAt: new Date().toISOString() })) }];
     if (call.startsWith("GET /receptionist/sessions/")) return [200, { session: this.session("ACTIVE"), messages: [] }];
     if (call === "GET /receptionist/sessions") return [200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }];
     if (call === "GET /receptionist/settings") return [200, { enabled: true, widgetEnabled: true, language: "HINDI", transcriptRetentionDays: 30 }];
@@ -602,8 +639,28 @@ export class FakeBackend {
   }
 }
 
+/** As the backend shows numbers to staff: the last four digits. */
+function mask(phone: unknown) {
+  if (typeof phone !== "string") return phone;
+  let keep = 4;
+  return [...phone].reverse().map((c) => (/\d/.test(c) ? (keep-- > 0 ? c : "•") : c)).reverse().join("");
+}
+
+function maskPatient<T extends { phone: unknown; contactPhone: unknown; dateOfBirth: unknown }>(p: T) {
+  const born = typeof p.dateOfBirth === "string" ? Number(p.dateOfBirth.slice(0, 4)) : null;
+  return { ...p, phone: mask(p.phone), contactPhone: mask(p.contactPhone), dateOfBirth: null, birthYear: born, masked: true };
+}
+
+function maskAppointment<T extends object>(a: T | undefined) {
+  return a && { ...a, patientPhone: mask((a as { patientPhone?: unknown }).patientPhone) };
+}
+
+function maskSession<T extends object>(s: T) {
+  return { ...s, callerPhone: mask((s as { callerPhone?: unknown }).callerPhone) };
+}
+
 function patient(id: string, fullName: string, phone: string | null) {
-  return { id, fullName, phone, email: null, dateOfBirth: null, gender: null, notes: null, language: null, contactPhone: phone, guardianId: null as string | null, guardianName: null as string | null, relationship: null as string | null };
+  return { id, fullName, phone, email: null, dateOfBirth: null as string | null, gender: null, notes: null, language: null, contactPhone: phone, guardianId: null as string | null, guardianName: null as string | null, relationship: null as string | null };
 }
 
 function slot(day: string, hour: number) {

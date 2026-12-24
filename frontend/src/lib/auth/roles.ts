@@ -11,6 +11,7 @@ export const PAGES: readonly Page[] = [
   { href: "/appointments", label: "Appointments", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/patients", label: "Patients", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/assistant", label: "AI receptionist", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
+  { href: "/live", label: "Live conversations", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/urgent", label: "Care queue", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/blood", label: "Blood Finder", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
   { href: "/outbox", label: "Sent messages", roles: ["RECEPTIONIST", "HOSPITAL_ADMIN"] },
@@ -20,6 +21,7 @@ export const PAGES: readonly Page[] = [
   { href: "/staff", label: "Staff", roles: ["HOSPITAL_ADMIN"] },
   { href: "/access-log", label: "Access log", roles: ["HOSPITAL_ADMIN"] },
   { href: "/settings", label: "Settings", roles: ["HOSPITAL_ADMIN"] },
+  { href: "/dev-tools", label: "Developer tools", roles: ["HOSPITAL_ADMIN"] },
   { href: "/account", label: "My account", roles: ["PLATFORM_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"] },
 ];
 

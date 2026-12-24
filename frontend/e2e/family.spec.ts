@@ -8,7 +8,7 @@ test("front-desk staff register a child under the mother's number, with her cons
   await page.goto("/patients");
   await page.getByRole("button", { name: "Family of Asha Verma" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Reached through +919876543210, the number of Asha Verma.");
+  await expect(dialog).toContainText("Reached through +••••••••3210, the number of Asha Verma.");
   await expect(dialog).toContainText("No family members yet.");
 
   await dialog.getByLabel("Full name").fill("Ravi Verma");
@@ -21,7 +21,7 @@ test("front-desk staff register a child under the mother's number, with her cons
   await page.keyboard.press("Escape");
 
   const ravi = page.getByRole("row").filter({ hasText: "Ravi Verma" });
-  await expect(ravi).toContainText("+919876543210");
+  await expect(ravi).toContainText("+••••••••3210");
   await expect(ravi).toContainText("Child of Asha Verma");
   await ravi.getByRole("button", { name: "Edit Ravi Verma" }).click();
   await expect(page.getByRole("dialog").getByLabel("Own phone")).toHaveValue("");

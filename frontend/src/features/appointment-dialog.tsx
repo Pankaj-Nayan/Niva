@@ -3,10 +3,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
+import { MaskedPhone } from "@/components/reveal";
 import { Button, Dialog, Empty, ErrorNote, Form, Loading, Tag, text, TextField } from "@/components/ui";
 import { CallPatient, describeTicket } from "@/features/queue";
 import { api, call } from "@/lib/api/client";
-import type { Appointment } from "@/lib/api/types";
+import type { Appointment, RevealedPatient } from "@/lib/api/types";
+import { useSession } from "@/lib/auth/use-session";
 import { slotsQuery, today, useQueue, useRefreshAppointments } from "@/lib/queries";
 import { dayOf, formatMoment, formatTime } from "@/lib/time";
 
@@ -29,6 +31,8 @@ export function AppointmentDialog({ appointment, zone, canChange, onClose }: Pro
   const started = Date.parse(appointment.startAt) <= now;
   const booked = appointment.status === "BOOKED";
   const ticket = useQueue(dayOf(appointment.startAt, zone) === today(zone)).data?.get(appointment.id);
+  const role = useSession().user?.role;
+  const frontDesk = role === "HOSPITAL_ADMIN" || role === "RECEPTIONIST";
   return (
     <Dialog title={appointment.patientName} onClose={onClose}>
       <dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
@@ -42,9 +46,14 @@ export function AppointmentDialog({ appointment, zone, canChange, onClose }: Pro
         </Detail>
         {appointment.patientPhone && (
           <Detail name="Phone">
-            <a href={`tel:${appointment.patientPhone}`} className="underline underline-offset-4">
-              {appointment.patientPhone}
-            </a>
+            <MaskedPhone
+              masked={appointment.patientPhone}
+              label={`Show the number of ${appointment.patientName}`}
+              canReveal={frontDesk}
+              reveal={async (reason) =>
+                (await call<RevealedPatient>(api.POST("/api/v1/patients/{id}/reveal", { params: { path: { id: appointment.patientId } }, body: { reason } }))).contactPhone
+              }
+            />
           </Detail>
         )}
         {appointment.reason && <Detail name="Reason">{appointment.reason}</Detail>}

@@ -43,7 +43,14 @@ public class AccessTrail {
 	/** In the transaction of the change, so that neither exists without the other. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void changed(AccessAction action, AccessedRecord record) {
-		write(action, List.of(new Entry(UUID.randomUUID(), record)), Actor.current(), this.clock.instant());
+		write(action, List.of(new Entry(UUID.randomUUID(), record)), Actor.current(), this.clock.instant(), null);
+	}
+
+	/** Every time, with the reason: unlike viewing, a reveal is a decision of the person. */
+	@Transactional
+	public void revealed(AccessedRecord record, RevealReason reason) {
+		write(AccessAction.REVEALED, List.of(new Entry(UUID.randomUUID(), record)), Actor.current(), this.clock.instant(),
+				reason);
 	}
 
 	/** Pages refresh themselves, so the same person viewing the same record counts once per hour. */
@@ -63,7 +70,7 @@ public class AccessTrail {
 			.toList();
 		for (int from = 0; from < entries.size(); from += ROWS_PER_STATEMENT) {
 			write(AccessAction.VIEWED, entries.subList(from, Math.min(from + ROWS_PER_STATEMENT, entries.size())),
-					actor, now);
+					actor, now, null);
 		}
 	}
 
@@ -71,7 +78,7 @@ public class AccessTrail {
 		viewed(List.of(record));
 	}
 
-	private void write(AccessAction action, List<Entry> entries, Actor actor, Instant now) {
+	private void write(AccessAction action, List<Entry> entries, Actor actor, Instant now, RevealReason reason) {
 		String hospitalId = TenantContext.requireHospitalId().toString();
 		LocalDateTime createdAt = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
 		List<Object> values = new ArrayList<>();
@@ -79,11 +86,11 @@ public class AccessTrail {
 			AccessedRecord record = entry.record();
 			Collections.addAll(values, entry.id().toString(), hospitalId, actor.type().name(), text(actor.id()),
 					action.name(), record.type().name(), record.id().toString(), text(record.patientId()),
-					CorrelationIdFilter.current(), createdAt);
+					CorrelationIdFilter.current(), createdAt, (reason != null) ? reason.name() : null);
 		}
-		String row = "(uuid_to_bin(?), uuid_to_bin(?), ?, uuid_to_bin(?), ?, ?, uuid_to_bin(?), uuid_to_bin(?), ?, ?)";
+		String row = "(uuid_to_bin(?), uuid_to_bin(?), ?, uuid_to_bin(?), ?, ?, uuid_to_bin(?), uuid_to_bin(?), ?, ?, ?)";
 		this.jdbc.update("insert into access_log (id, hospital_id, actor_type, actor_id, action, record_type, record_id, "
-				+ "patient_id, correlation_id, created_at) values "
+				+ "patient_id, correlation_id, created_at, reason) values "
 				+ String.join(", ", Collections.nCopies(entries.size(), row))
 				+ " on duplicate key update id = access_log.id", values.toArray());
 	}

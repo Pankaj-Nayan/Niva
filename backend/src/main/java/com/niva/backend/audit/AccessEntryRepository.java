@@ -15,9 +15,10 @@ interface AccessEntryRepository extends Repository<AccessEntry, UUID> {
 
 	@Query("select e from AccessEntry e where e.createdAt >= :from and e.createdAt < :to "
 			+ "and (:patientId is null or e.patientId = :patientId) and (:actorId is null or e.actorId = :actorId) "
-			+ "and (:action is null or e.action = :action)")
+			+ "and (:action is null or e.action = :action) and (:reason is null or e.reason = :reason)")
 	Page<AccessEntry> search(@Param("from") Instant from, @Param("to") Instant to, @Param("patientId") UUID patientId,
-			@Param("actorId") UUID actorId, @Param("action") AccessAction action, Pageable pageable);
+			@Param("actorId") UUID actorId, @Param("action") AccessAction action, @Param("reason") RevealReason reason,
+			Pageable pageable);
 
 	/** Of all hospitals. A limited number at a time, so that no request has to wait for long. */
 	@Modifying

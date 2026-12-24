@@ -34,4 +34,7 @@ public interface CareCaseRepository extends JpaRepository<CareCase, UUID> {
 	@Query("select c from CareCase c where c.state = CareCaseState.OPEN and c.dueAt <= :now")
 	List<CareCase> findOverdue(@Param("now") Instant now);
 
+	@Query("select c from CareCase c where c.openedAt >= :since")
+	List<CareCase> findOpenedSince(@Param("since") Instant since);
+
 }

@@ -105,16 +105,18 @@ test("an admin sets the Telegram bot and talks to it as a patient in the simulat
   await backend.attach(context);
   await page.goto("/settings");
   const telegram = page.getByRole("region", { name: "Telegram" });
-  await expect(telegram.getByRole("note")).toHaveText("Simulated: nothing reaches Telegram. Replies show up in the simulator below.");
+  await expect(telegram.getByRole("note")).toHaveText("Simulated: nothing reaches Telegram. Replies show up in the simulator under Developer tools.");
 
   await telegram.getByLabel("Bot token").fill("not-a-token");
   await telegram.getByRole("button", { name: "Save Telegram" }).click();
   await expect(telegram.getByText("Telegram doesn't know this token. Copy it again from BotFather.")).toBeVisible();
 
+  await page.goto("/dev-tools");
   const simulator = page.getByRole("region", { name: "Messaging simulator" });
   await simulator.getByLabel("Messenger").selectOption("TELEGRAM");
-  await expect(simulator.getByText("Switch on Telegram above first.")).toBeVisible();
+  await expect(simulator.getByText("Switch on Telegram under Settings first.")).toBeVisible();
 
+  await page.goto("/settings");
   await telegram.getByLabel("Bot token").fill(`123456:${"A".repeat(35)}`);
   await telegram.getByLabel("Answer messages to the bot").check();
   await telegram.getByRole("button", { name: "Save Telegram" }).click();
@@ -122,6 +124,9 @@ test("an admin sets the Telegram bot and talks to it as a patient in the simulat
   await expect(telegram.getByRole("status")).toContainText("Simulated: nothing reaches Telegram.");
   await expect(telegram.getByLabel("Bot token")).toHaveValue(""); // never shown again
   expect(backend.telegramToken).toBe(`123456:${"A".repeat(35)}`);
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Developer tools" }).click();
+  await simulator.getByLabel("Messenger").selectOption("TELEGRAM");
 
   const chat = simulator.getByRole("list", { name: "Simulated chat" });
   await simulator.getByLabel("Message").fill("Hello");
@@ -142,11 +147,11 @@ test("an admin sets the Telegram bot and talks to it as a patient in the simulat
   await expect(chat.getByRole("listitem").nth(-2)).toHaveText("Patient: When are you open?");
 });
 
-test("without the development simulator, settings show no simulator", async ({ page, context }) => {
+test("without the development simulator, developer tools show no simulator", async ({ page, context }) => {
   const backend = new FakeBackend("HOSPITAL_ADMIN");
   backend.simulator = false;
   await backend.attach(context);
-  await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "Telegram" })).toBeVisible();
+  await page.goto("/dev-tools");
+  await expect(page.getByRole("heading", { name: "AI tool calls" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Messaging simulator" })).toHaveCount(0);
 });

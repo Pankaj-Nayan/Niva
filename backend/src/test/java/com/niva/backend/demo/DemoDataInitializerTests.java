@@ -61,7 +61,7 @@ class DemoDataInitializerTests {
 		this.fixtures.get("/api/v1/information", reception).andExpect(jsonPath("$.length()").value(3));
 		this.fixtures.get("/api/v1/doctors", reception).andExpect(jsonPath("$.length()").value(4));
 		this.fixtures.post("/api/v1/patients/search", reception, "{\"query\":\"asha\"}")
-			.andExpect(jsonPath("$.items[0].phone").value("+919000000001"));
+			.andExpect(jsonPath("$.items[0].phone").value("+••••••••0001")); // masked
 		assertThat(this.jdbc.sql("""
 				SELECT COUNT(*) FROM appointments a JOIN hospitals h ON h.id = a.hospital_id WHERE h.code = 'demo'""")
 			.query(Long.class)

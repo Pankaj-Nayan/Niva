@@ -520,6 +520,99 @@
           }
         },
         {
+          "name": "Show the number to call back",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/callbacks/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "callbacks",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Masked elsewhere. Every reveal is written to the access log with its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List conversations going on now",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "live"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Not ended and with a message within the idle time of a conversation; the latest first. At most 50."
+          }
+        },
+        {
+          "name": "How quickly staff answer what the assistant hands them",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/response-times",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "response-times"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "1",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Of the urgent care cases and questions to call back about that came in during the last days. Times in seconds; null when nothing was answered yet."
+          }
+        },
+        {
           "name": "List conversations",
           "request": {
             "method": "GET",
@@ -685,6 +778,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"message\": \"<message>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show the caller's verified number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/sessions/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "sessions",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Masked elsewhere. Every reveal is written to the access log with its reason. Also for nurses, who call back urgent callers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -893,6 +1029,11 @@
                 {
                   "key": "action",
                   "value": "VIEWED",
+                  "disabled": true
+                },
+                {
+                  "key": "reason",
+                  "value": "CALLING_PATIENT",
                   "disabled": true
                 },
                 {
@@ -1784,6 +1925,33 @@
               ]
             },
             "description": "409 while doctors or invites refer to it."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Developer tools",
+      "item": [
+        {
+          "name": "Which outside services are real, simulated or off",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dev-tools/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dev-tools",
+                "services"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Asks the AI services for their health, at most a few seconds each."
           }
         }
       ]
@@ -3310,6 +3478,48 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"consent\": true,\n  \"dateOfBirth\": \"2027-01-05\",\n  \"fullName\": \"<fullName>\",\n  \"gender\": \"FEMALE\",\n  \"language\": \"ENGLISH\",\n  \"relationship\": \"SPOUSE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show a patient's phone numbers and date of birth",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/:id/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patients",
+                ":id",
+                "reveal"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Staff see them masked elsewhere. Every reveal is written to the access log with its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"CALLING_PATIENT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

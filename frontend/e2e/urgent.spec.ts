@@ -45,7 +45,11 @@ test("a nurse goes on duty, takes an escalated case, hands it over and sees it i
   await expect(open.getByRole("button")).toHaveCount(2);
   await expect(open.getByRole("button").first()).toContainText("Escalated");
   await expect(page.getByText("Urgency HIGH: unconscious. Language: Hindi.")).toBeVisible();
+  await expect(page.getByText("+••••••••3210")).toBeVisible();
+  await page.getByRole("button", { name: "Show the caller's number" }).click();
+  await page.getByRole("form", { name: "Show the caller's number" }).getByRole("button", { name: "Show" }).click();
   await expect(page.getByRole("link", { name: "Call +919876543210" })).toHaveAttribute("href", "tel:+919876543210");
+  expect(backend.reveals).toEqual([{ id: "s9", reason: "CALLING_PATIENT" }]);
 
   await page.getByRole("button", { name: "Take the case" }).click();
   await expect(page.getByText("You have this case.")).toBeVisible();

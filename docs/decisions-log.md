@@ -344,3 +344,16 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Finding speech | By loudness above the room's noise | Simple, no model to ship; the message field is the fallback. |
 | Call button | Only with `NIVA_VOICE_ENABLED` and LiveKit set up | The microphone and the LiveKit address are allowed only then. |
 
+
+## Staff workspace (ADR-0031, 2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| Who sees contact details masked | All staff; reveal per patient, caller or callback | The last digits are enough to tell patients apart; a full number is needed only to call or check. |
+| Where masking happens | On the server | The browser never holds a value it didn't ask for, so the reveal log means something. |
+| What a reveal asks | A reason from a short list | Quick at a busy desk; the access log can be filtered by it. |
+| What stays full | Create, change and export responses | Staff just typed the values, or the patient asked for their data. |
+| Live view | All ongoing AI conversations, live transcript, take over | The front desk can step in before a conversation goes wrong. |
+| Live events | Name the conversation only | Same rule as urgent alerts: details are loaded with logged access. |
+| Response times | Median and nine in ten, per day, week or month | Means hide the long waits; counts only, no patient data. |
+| Developer tools | Admins only: services, AI tool calls, simulator, API | One place to see what is real; keys are named, never shown. |

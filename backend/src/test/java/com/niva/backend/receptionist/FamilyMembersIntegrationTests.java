@@ -12,6 +12,7 @@ import com.niva.backend.shared.i18n.Language;
 import com.niva.backend.shared.security.Role;
 import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.TestFixtures;
 import com.niva.backend.support.TestFixtures.Clinic;
@@ -100,7 +101,7 @@ class FamilyMembersIntegrationTests {
 					"{\"patientId\":\"%s\",\"doctorId\":\"%s\",\"startAt\":\"%s\"}".formatted(child,
 							this.clinic.doctorId(), this.clinic.slot(2, "10:00")))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.patientPhone").value(this.phone)), "$.id");
+			.andExpect(jsonPath("$.patientPhone").value(Masks.phone(this.phone))), "$.id");
 		assertThat(TenantContext.callAs(TenantScope.hospital(this.clinic.hospital().getId()),
 				() -> this.notifications.findByReferenceIdOrderByCreatedAt(UUID.fromString(appointment))))
 			.extracting(Notification::getRecipient)

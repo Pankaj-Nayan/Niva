@@ -162,7 +162,8 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        return {"status": "UP"}
+        """Liveness, and which speech provider listens and speaks; never a key."""
+        return {"status": "UP", "speech": config.speech_provider}
 
     @app.post("/v1/calls", status_code=202)
     async def start_call(

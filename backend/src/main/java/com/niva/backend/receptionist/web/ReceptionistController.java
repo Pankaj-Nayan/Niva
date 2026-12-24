@@ -19,6 +19,7 @@ import com.niva.backend.receptionist.domain.SessionMedium;
 import com.niva.backend.receptionist.domain.SessionStatus;
 import com.niva.backend.receptionist.domain.Urgency;
 import com.niva.backend.shared.i18n.Language;
+import com.niva.backend.shared.privacy.Masks;
 import com.niva.backend.shared.privacy.PersonalData;
 import com.niva.backend.shared.security.Access;
 import com.niva.backend.shared.security.CurrentUser;
@@ -104,6 +105,17 @@ class ReceptionistController {
 		return SessionDetailsResponse.of(session, this.chat);
 	}
 
+	@Operation(summary = "Show the caller's verified number",
+			description = "Masked elsewhere. Every reveal is written to the access log with its reason. Also for nurses, "
+					+ "who call back urgent callers.")
+	@PostMapping("/sessions/{id}/reveal")
+	@PreAuthorize(Access.URGENT_CARE)
+	RevealedPhone revealCaller(@PathVariable UUID id, @Valid @RequestBody RevealRequest request) {
+		ReceptionistSession session = this.chat.get(id);
+		this.trail.revealed(AccessedRecord.conversation(id), request.reason());
+		return new RevealedPhone(session.getVerifiedPhone());
+	}
+
 	@Operation(summary = "End a conversation", description = "Also marks a handed-over conversation as dealt with.")
 	@PostMapping("/sessions/{id}/end")
 	SessionResponse end(@PathVariable UUID id) {
@@ -162,8 +174,8 @@ class ReceptionistController {
 
 	record SessionResponse(UUID id, SessionChannel channel,
 			@Schema(description = "Where the patient writes from; WEB for staff conversations") SessionMedium medium,
-			@Schema(description = "Verified number of a patient, null for staff conversations and on Telegram until "
-					+ "the user shares it") @PersonalData String callerPhone,
+			@Schema(description = "Verified number of a patient, masked: only the last four digits. Null for staff "
+					+ "conversations and on Telegram until the user shares it") @PersonalData String callerPhone,
 			Language language, SessionStatus status, String lastIntent,
 			String handoffReason, int messageCount, UUID startedBy, Instant startedAt, Instant lastActivityAt,
 			Instant endedAt, @Schema(description = "Only rises. HIGH: staff take over") Urgency urgency,
@@ -174,7 +186,7 @@ class ReceptionistController {
 
 		static SessionResponse from(ReceptionistSession session) {
 			return new SessionResponse(session.getId(), session.getChannel(), session.getMedium(),
-					session.getVerifiedPhone(), session.getLanguage(), session.getStatus(),
+					Masks.phone(session.getVerifiedPhone()), session.getLanguage(), session.getStatus(),
 					session.getLastIntent(), session.getHandoffReason(), session.getMessageCount(),
 					session.getStartedBy(), session.getStartedAt(), session.getLastActivityAt(), session.getEndedAt(),
 					session.getUrgency(), session.urgencySignList(), session.getUrgencyRaisedAt(),

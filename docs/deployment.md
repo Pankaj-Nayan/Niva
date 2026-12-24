@@ -185,6 +185,14 @@ stored anywhere; the conversation is kept as text like any chat.
 With docker compose, LiveKit and the voice agent run on this machine (mock speech); set `NIVA_VOICE_ENABLED=true` in
 `infrastructure/.env` to see the call button.
 
+## Checking the setup
+
+After deploying, a hospital admin opens **Developer tools**: it lists each outside service as real, simulated, off or
+not working, and names the environment variables still missing, never their values
+([ADR-0031](adr/0031-staff-workspace-masking-live-view-dev-tools.md)). The backend asks the AI receptionist and the voice
+agent for their `/health`, which names the kind of model and speech provider. The messaging simulator is there too when
+`niva.messaging.simulator` is on (development only).
+
 ## Logs
 
 Both services write one JSON object per line to standard output in production. The backend logs every API request with

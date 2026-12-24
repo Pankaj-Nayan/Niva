@@ -1,6 +1,10 @@
 == NivaBackendApplication
 plantuml::components.puml[,,format=svg]
 
+== Developer tools
+plantuml::module-devtools.puml[,,format=svg]
+include::module-devtools.adoc[]
+
 == Shared
 plantuml::module-shared.puml[,,format=svg]
 include::module-shared.adoc[]

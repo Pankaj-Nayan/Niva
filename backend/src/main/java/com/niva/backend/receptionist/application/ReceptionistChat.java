@@ -311,13 +311,23 @@ public class ReceptionistChat {
 	public ReceptionistSession end(UUID sessionId) {
 		return this.transactions.execute(status -> {
 			ReceptionistSession session = get(sessionId);
-			boolean urgent = session.getUrgency() != Urgency.NONE && session.getStatus() != SessionStatus.ENDED;
+			boolean open = session.getStatus() != SessionStatus.ENDED;
 			session.end(this.clock.instant());
-			if (urgent) {
+			if (open && session.getUrgency() != Urgency.NONE) {
 				changed(session);
+			}
+			if (open) {
+				active(session);
 			}
 			return session;
 		});
+	}
+
+	/** Conversations going on now, on every channel: the latest first. */
+	@Transactional(readOnly = true)
+	public List<ReceptionistSession> ongoing(int limit) {
+		return this.sessions.findOngoing(this.clock.instant().minus(this.properties.sessionIdle()),
+				Pageable.ofSize(limit));
 	}
 
 	/** Open conversations that sound urgent, the most urgent first. */
@@ -338,6 +348,7 @@ public class ReceptionistChat {
 		}
 		if (session.takeOver(userId, this.clock.instant())) {
 			changed(session);
+			active(session);
 		}
 		this.care.conversationTakenOver(sessionId, userId);
 		return session;
@@ -369,6 +380,12 @@ public class ReceptionistChat {
 		return this.messages.deleteExpired(ReceptionistSettings.DEFAULT_RETENTION_DAYS, this.clock.instant());
 	}
 
+	/** The front desk is told after the commit, see {@link LiveConversations}. Carries no personal data. */
+	private void active(ReceptionistSession session) {
+		this.events.publishEvent(new ConversationActivity(session.getHospitalId(), session.getId(),
+				session.getStatus()));
+	}
+
 	private ChatTurn record(UUID sessionId, String text, Instant received, AiReply reply) {
 		ReceptionistSession session = get(sessionId);
 		Instant now = this.clock.instant();
@@ -387,6 +404,7 @@ public class ReceptionistChat {
 		if (settings().getTranscriptRetentionDays() > 0) {
 			this.messages.saveAll(List.of(question, answer));
 		}
+		active(session);
 		return new ChatTurn(reply.reply(), reply.intent(), reply.awaitingConfirmation(), session.getStatus(),
 				(reply.action() != null) ? reply.action().appointmentId() : null, reply.source(), session.getUrgency());
 	}

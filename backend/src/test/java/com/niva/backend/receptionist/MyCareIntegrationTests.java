@@ -117,8 +117,10 @@ class MyCareIntegrationTests {
 		String id = TestFixtures.read(book(this.patient, this.clinic.slot(2, "10:00"), "Ravi"), "$.id");
 		Clinic other = this.fixtures.clinic();
 		openToPatients(other, true);
-		String samePhone = TestFixtures.read(
-				this.fixtures.get("/api/v1/appointments/" + id, this.clinic.receptionist()), "$.patientPhone");
+		String patientId = TestFixtures.read(
+				this.fixtures.get("/api/v1/appointments/" + id, this.clinic.receptionist()), "$.patientId");
+		String samePhone = TestFixtures.read(this.fixtures.post("/api/v1/patients/" + patientId + "/reveal",
+				this.clinic.receptionist(), "{\"reason\":\"OTHER\"}"), "$.contactPhone");
 		for (Session stranger : new Session[] { patient(this.clinic, newPhone()), patient(this.clinic, "+919876543210"),
 				patient(other, samePhone) }) {
 			this.fixtures.get(MINE, stranger).andExpect(jsonPath("$.upcoming.length()").value(0));
