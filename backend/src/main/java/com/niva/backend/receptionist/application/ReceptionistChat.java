@@ -32,6 +32,7 @@ import com.niva.backend.shared.tenancy.TenantContext;
 import com.niva.backend.shared.web.ConflictException;
 import com.niva.backend.shared.web.InvalidRequestException;
 import com.niva.backend.shared.web.ResourceNotFoundException;
+import com.niva.backend.shared.web.ServiceUnavailableException;
 import com.niva.backend.shared.web.TooManyRequestsException;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -288,8 +289,24 @@ public class ReceptionistChat {
 			throw new ConflictException("This conversation has ended. Start a new one.");
 		}
 		Instant received = this.clock.instant();
-		AiReply reply = this.ai.chat(session, text);
+		AiReply reply = ask(session, text);
 		return this.transactions.execute(status -> record(sessionId, text, received, reply));
+	}
+
+	/**
+	 * If the assistant fails, a patient who proved their number is handed to staff, who call back. Staff typing
+	 * for a caller see the error, and so does a caller nobody could call back.
+	 */
+	private AiReply ask(ReceptionistSession session, String text) {
+		try {
+			return this.ai.chat(session, text);
+		}
+		catch (ServiceUnavailableException ex) {
+			if (session.getChannel() != SessionChannel.PATIENT || session.getVerifiedPhone() == null) {
+				throw ex;
+			}
+			return AssistantDown.reply(session.getLanguage());
+		}
 	}
 
 	@Transactional(readOnly = true)

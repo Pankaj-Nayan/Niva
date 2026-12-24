@@ -163,6 +163,25 @@ class MessengerIntegrationTests {
 	}
 
 	@Test
+	void whenTheAssistantFailsOnWhatsAppStaffTakeTheConversation() throws Exception {
+		configureWhatsApp(this.clinic, this.hospitalNumber);
+		receiveWhatsApp("SM1", "Hello");
+		receiveWhatsApp("SM2", "yes");
+		this.ai.answer(503, "{}");
+		receiveWhatsApp("SM3", "When is my appointment?");
+		assertThat(this.whatsApp.textsTo(this.phone).getLast()).startsWith("The assistant isn't working right now")
+			.contains("Someone will call you", "112");
+		this.fixtures.get("/api/v1/receptionist/sessions?status=HANDOFF", this.clinic.receptionist())
+			.andExpect(jsonPath("$.items[0].medium").value("WHATSAPP"))
+			.andExpect(jsonPath("$.items[0].handoffReason").value("The assistant was not available"));
+
+		int asked = this.ai.received().size();
+		receiveWhatsApp("SM4", "Hello?");
+		assertThat(this.whatsApp.textsTo(this.phone).getLast()).contains("will call you");
+		assertThat(this.ai.received()).as("staff have the conversation now").hasSize(asked);
+	}
+
+	@Test
 	void telegramUsersShareTheirOwnNumberBeforeTheAssistantReachesAppointments() throws Exception {
 		this.fixtures.call(HttpMethod.PUT, TELEGRAM, this.clinic.receptionist(), bot(BOT_TOKEN))
 			.andExpect(status().isForbidden());
