@@ -34,5 +34,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0027](0027-blood-finder.md) | Blood Finder lists blood banks from a verified file and reaches donors only with their consent | Accepted |
 | [0028](0028-whatsapp-messages-with-sms-fallback.md) | WhatsApp messages go only to patients who opted in, through Twilio, with SMS when WhatsApp can't deliver | Accepted |
 | [0029](0029-conversations-on-whatsapp-and-telegram.md) | Patients talk to the assistant on WhatsApp and Telegram, after agreeing in the chat; Telegram needs their own number first | Accepted |
+| [0030](0030-voice-calls.md) | Patients talk with the assistant on a voice call from the browser, through self-hosted LiveKit; Sarvam AI or a mock for speech; transcript only | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

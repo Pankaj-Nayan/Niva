@@ -91,6 +91,11 @@ Profiles: base `application.yml` (production-safe defaults), `dev` (default, loc
 | `NIVA_TWILIO_AUTH_TOKEN` | — | The Twilio account's Auth Token, to check Twilio's webhook signatures |
 | `NIVA_MESSENGER_CHAT_RETENTION` | `180d` | A WhatsApp number or Telegram chat is forgotten this long after its last message |
 | `NIVA_TELEGRAM_CLIENT` | dev: `simulated` | Development only: `http` tries a real Telegram bot; production always uses `http` |
+| `NIVA_LIVEKIT_URL` | — | Where browsers reach LiveKit, `wss://` in production; without it no voice calls are offered ([ADR-0030](../docs/adr/0030-voice-calls.md)) |
+| `NIVA_LIVEKIT_INTERNAL_URL` | `NIVA_LIVEKIT_URL` | Where the voice agent reaches LiveKit |
+| `NIVA_LIVEKIT_API_KEY`, `NIVA_LIVEKIT_API_SECRET` | — | LiveKit's key and secret (32 characters or more); the backend signs call tokens with them |
+| `NIVA_VOICE_AGENT_URL` | `http://localhost:8100` | The voice agent |
+| `NIVA_VOICE_MAX_CALL` | `15m` | A call ends after this long |
 | `NIVA_SMS_SENDER` | `none` (dev: `log`) | `twilio` sends text messages; needs `NIVA_TWILIO_*`, see [deployment](../docs/deployment.md#text-messages) |
 | `NIVA_NOTIFICATION_FROM` | `no-reply@niva.local` | Sender address |
 | `NIVA_FRONTEND_BASE_URL` | `http://localhost:3000` | Base of links in messages |
