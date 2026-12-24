@@ -20,16 +20,24 @@ record TwilioProperties(@DefaultValue("https://api.twilio.com") String baseUrl, 
 
 	/** Says what is wrong without quoting any value. */
 	void validate() {
-		requireSid("NIVA_TWILIO_ACCOUNT_SID", this.accountSid, "AC");
-		requireSid("NIVA_TWILIO_API_KEY_SID", this.apiKeySid, "SK");
-		require(StringUtils.hasText(this.apiKeySecret), "NIVA_TWILIO_API_KEY_SECRET is not set");
+		validateAccount();
 		require(StringUtils.hasText(this.from) != StringUtils.hasText(this.messagingServiceSid),
 				"set either NIVA_TWILIO_FROM or NIVA_TWILIO_MESSAGING_SERVICE_SID");
 		if (StringUtils.hasText(this.messagingServiceSid)) {
 			requireSid("NIVA_TWILIO_MESSAGING_SERVICE_SID", this.messagingServiceSid, "MG");
 		}
-		require(this.baseUrl.startsWith("https://") || LOCAL.matcher(this.baseUrl).matches(),
-				"the Twilio address must start with https://");
+	}
+
+	/** What WhatsApp needs too: the senders are the hospitals' numbers. */
+	void validateAccount() {
+		requireSid("NIVA_TWILIO_ACCOUNT_SID", this.accountSid, "AC");
+		requireSid("NIVA_TWILIO_API_KEY_SID", this.apiKeySid, "SK");
+		require(StringUtils.hasText(this.apiKeySecret), "NIVA_TWILIO_API_KEY_SECRET is not set");
+		require(isAllowedAddress(this.baseUrl), "the Twilio address must start with https://");
+	}
+
+	static boolean isAllowedAddress(String url) {
+		return url.startsWith("https://") || LOCAL.matcher(url).matches();
 	}
 
 	private static void requireSid(String name, String value, String prefix) {
@@ -39,7 +47,7 @@ record TwilioProperties(@DefaultValue("https://api.twilio.com") String baseUrl, 
 
 	private static void require(boolean condition, String problem) {
 		if (!condition) {
-			throw new IllegalStateException("SMS through Twilio: " + problem);
+			throw new IllegalStateException("Twilio: " + problem);
 		}
 	}
 

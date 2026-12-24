@@ -2551,6 +2551,135 @@
       ]
     },
     {
+      "name": "Messaging",
+      "item": [
+        {
+          "name": "List messages to patients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "outbox"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true
+                },
+                {
+                  "key": "channel",
+                  "value": "EMAIL",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "1",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Newest first, with masked recipients. A WhatsApp message that could not be delivered has an SMS whose fallbackOf names it."
+          }
+        },
+        {
+          "name": "Show the WhatsApp settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/whatsapp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "whatsapp"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Whether the platform can send at all (provider), and the hospital's number with the result of its last check."
+          }
+        },
+        {
+          "name": "Set the WhatsApp number",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/whatsapp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "whatsapp"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "The hospital's number registered with WhatsApp through the platform's Twilio account. Messages go there only to patients who opted in, and by SMS when WhatsApp can't deliver.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"number\": \"<number>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Check the WhatsApp number now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/messaging/whatsapp/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messaging",
+                "whatsapp",
+                "check"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Asks the provider whether the number can send. NOT_LIVE: no key is set, messages are only written to the log."
+          }
+        }
+      ]
+    },
+    {
       "name": "Patient chat",
       "item": [
         {

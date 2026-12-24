@@ -21,7 +21,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** Messages to patients: by e-mail if the address is known, otherwise by SMS. */
+/**
+ * Messages to patients: on WhatsApp if their number opted in, otherwise by e-mail if the address is known, otherwise by
+ * SMS.
+ */
 @Component
 class AppointmentNotifications {
 
@@ -39,8 +42,11 @@ class AppointmentNotifications {
 
 	private final PatientDirectory patients;
 
+	private final WhatsAppMessaging whatsApp;
+
 	AppointmentNotifications(NotificationOutbox outbox, HospitalDirectory hospitals, DoctorDirectory doctors,
-			PatientDirectory patients) {
+			PatientDirectory patients, WhatsAppMessaging whatsApp) {
+		this.whatsApp = whatsApp;
 		this.outbox = outbox;
 		this.hospitals = hospitals;
 		this.doctors = doctors;
@@ -53,13 +59,17 @@ class AppointmentNotifications {
 		PatientInfo patient = this.patients.find(event.patientId()).orElseThrow();
 		String doctor = this.doctors.find(event.doctorId()).orElseThrow().fullName();
 		Language language = (patient.language() != null) ? patient.language() : hospital.language();
-		boolean byEmail = patient.email() != null;
-		if (!byEmail && patient.contactPhone() == null) {
+		String phone = patient.contactPhone();
+		boolean byWhatsApp = phone != null && this.whatsApp.senderFor(phone).isPresent();
+		boolean byEmail = !byWhatsApp && patient.email() != null;
+		if (!byEmail && phone == null) {
 			log.info("Appointment {}: the patient can't be reached, no message", event.appointmentId());
 			return; // a family member whose guardian's data was deleted
 		}
-		this.outbox.enqueue(event.hospitalId(), byEmail ? NotificationChannel.EMAIL : NotificationChannel.SMS,
-				templateFor(event.type()), language, byEmail ? patient.email() : patient.contactPhone(), event.appointmentId(),
+		NotificationChannel channel = byWhatsApp ? NotificationChannel.WHATSAPP
+				: byEmail ? NotificationChannel.EMAIL : NotificationChannel.SMS;
+		this.outbox.enqueue(event.hospitalId(), channel, templateFor(event.type()), language,
+				byEmail ? patient.email() : phone, event.appointmentId(),
 				Map.of("hospital", hospital.name(), "patient", patient.fullName(), "doctor", doctor, "when",
 						WHEN.get(language).format(event.startAt().atZone(hospital.timeZone()))));
 	}

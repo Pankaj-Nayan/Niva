@@ -37,6 +37,7 @@ import com.niva.backend.medicine.MedicineReminders;
 import com.niva.backend.medicine.MedicineReminders.Reminder;
 import com.niva.backend.medicine.MedicineReminders.Today;
 import com.niva.backend.notification.SentMessages;
+import com.niva.backend.notification.WhatsAppOptIns;
 import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.patient.PatientDirectory;
 import com.niva.backend.patient.PatientDirectory.Family;
@@ -92,6 +93,8 @@ public class MyCare {
 
 	private final BloodFinder blood;
 
+	private final WhatsAppOptIns whatsApp;
+
 	private final PatientChat limits;
 
 	private final Clock clock;
@@ -99,7 +102,8 @@ public class MyCare {
 	MyCare(ReceptionistChat chat, PatientDirectory patients, Appointments appointments, PatientBookings bookings,
 			DayQueue queue, DoctorDirectory doctors, DoctorAvailability availability, DepartmentDirectory departments,
 			HospitalDirectory hospitals, SentMessages sentMessages, RateLimiter rateLimiter, MedicineReminders medicines,
-			BloodFinder blood, ReceptionistProperties properties, Clock clock) {
+			BloodFinder blood, WhatsAppOptIns whatsApp, ReceptionistProperties properties, Clock clock) {
+		this.whatsApp = whatsApp;
 		this.chat = chat;
 		this.patients = patients;
 		this.appointments = appointments;
@@ -282,6 +286,25 @@ public class MyCare {
 		this.blood.withdrawSelf(access(sessionId).getVerifiedPhone());
 	}
 
+	/** Whether the hospital offers WhatsApp, and whether the verified number gets its messages there. */
+	public WhatsAppChoice whatsApp(UUID sessionId) {
+		String phone = access(sessionId).getVerifiedPhone();
+		return new WhatsAppChoice(this.whatsApp.isOffered(), this.whatsApp.isOptedIn(phone));
+	}
+
+	/** The holder of the verified number agrees to get the hospital's messages on WhatsApp, or stops. */
+	public WhatsAppChoice chooseWhatsApp(UUID sessionId, boolean optIn) {
+		String phone = change(sessionId).getVerifiedPhone();
+		if (optIn) {
+			this.whatsApp.optIn(phone);
+		}
+		else {
+			this.whatsApp.optOut(phone);
+		}
+		log.info("Patient session {} chose {} for WhatsApp messages", sessionId, optIn ? "yes" : "no");
+		return whatsApp(sessionId);
+	}
+
 	public void reschedule(UUID sessionId, UUID appointmentId, Instant startAt) {
 		requireOwnFuture(change(sessionId), appointmentId);
 		this.appointments.reschedule(appointmentId, startAt);
@@ -397,6 +420,9 @@ public class MyCare {
 			return "MyMedicines[" + this.reminders.size() + "]";
 		}
 
+	}
+
+	public record WhatsAppChoice(boolean offered, boolean optedIn) {
 	}
 
 }

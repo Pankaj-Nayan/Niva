@@ -59,6 +59,10 @@ public class Notification {
 	@Column(name = "reference_id", nullable = false, updatable = false)
 	private UUID referenceId;
 
+	/** The WhatsApp message this SMS replaces, because it could not be delivered. */
+	@Column(name = "fallback_of", updatable = false)
+	private UUID fallbackOf;
+
 	@Convert(converter = EncryptedColumns.Variables.class)
 	@JdbcTypeCode(SqlTypes.LONGVARCHAR)
 	@Column
@@ -106,6 +110,20 @@ public class Notification {
 		notification.createdAt = now;
 		notification.updatedAt = now;
 		return notification;
+	}
+
+	/**
+	 * The same message by SMS, because this WhatsApp message can't be delivered. Call before this one is finished,
+	 * while its values are still there.
+	 */
+	public Notification bySms(String phone, Instant now) {
+		if (this.channel != NotificationChannel.WHATSAPP) {
+			throw new IllegalStateException("Only WhatsApp messages fall back to SMS");
+		}
+		Notification sms = create(this.hospitalId, NotificationChannel.SMS, this.template, this.language, phone,
+				this.referenceId, this.variables, now);
+		sms.fallbackOf = this.id;
+		return sms;
 	}
 
 	/** Counts the attempt and hides the row from other dispatchers until the lease runs out. */
