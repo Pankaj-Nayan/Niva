@@ -29,8 +29,14 @@ public class ContactReveal {
 	@Column(name = "donor_id", nullable = false, updatable = false)
 	private UUID donorId;
 
-	/** SHA-256 of the caller's verified number: enough to count, not to tell who it was. */
-	@Column(name = "requester_hash", nullable = false, updatable = false, length = 64)
+	/** Marks a reveal whose caller's data was erased: it matches no number. */
+	public static final String ERASED = "erased";
+
+	/**
+	 * SHA-256 of the caller's verified number: enough to count, not to tell who it was. {@link #ERASED} once the
+	 * caller's data was erased.
+	 */
+	@Column(name = "requester_hash", nullable = false, length = 64)
 	private String requesterHash;
 
 	@Column(name = "revealed_at", nullable = false, updatable = false)
@@ -43,6 +49,11 @@ public class ContactReveal {
 		reveal.requesterHash = requesterHash;
 		reveal.revealedAt = now;
 		return reveal;
+	}
+
+	/** The reveal still counts for the donor's daily limit, but no longer leads to the caller. */
+	public void forgetRequester() {
+		this.requesterHash = ERASED;
 	}
 
 }

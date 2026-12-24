@@ -368,3 +368,12 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | After the first failure, or after several | The first | The AI service already retries the model once; a handoff costs a call, a lost patient costs more. |
 | Urgency | Not assessed: the rules run in the AI service | The text names 112 for an emergency; the message is in the transcript for staff. |
 
+## Blood Finder in a patient's export and erasure (2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| How a donor is matched to a patient | By the patient's own number in the same hospital | Donors are kept by number, not by patient record. Family members have no number of their own, so nothing is found for them. |
+| What the export has | The donor registration, when the number was given out, and when the patient got a donor's number | It is all about them. Who got their number, and which donors they reached, are other people's data and are left out. |
+| What erasure deletes | The donor and the record of each time their number was given out | Nothing about them as a donor stays. |
+| Records of numbers the patient got | Kept, with the patient's number hash replaced by a marker | The donor's daily limit still counts them; they no longer lead to the patient. |
+| Donors who are not patients | Not covered: they can withdraw | Erasure starts from a patient record. Deleting such a donor on request stays a follow-up. |

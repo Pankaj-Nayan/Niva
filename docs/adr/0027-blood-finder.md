@@ -44,6 +44,9 @@ open to anyone would be harvested for spam and could put donors at risk.
 - Donors are matched by blood group and district only; no compatibility rules, no last-donation date,
   no eligibility check. Those are for the blood bank.
 - A withdrawn donor stays in the table (without being found) so that past reveals remain explainable.
-  Donors are not yet part of the patient data export and erasure; deleting a donor on request is a
-  follow-up.
+  Since 2026-12-24, a patient's export and erasure include Blood Finder, found by the patient's own
+  number: the donor registration and when the number was given out are exported and deleted; where the
+  patient got a donor's number, the record stays for the donor's daily limit but no longer leads to the
+  patient. A donor who is not a patient of the hospital can still only withdraw; deleting such a donor on
+  request is a follow-up.
 - Viewing the staff donor list is not yet in the access log.
