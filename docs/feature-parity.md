@@ -53,7 +53,7 @@ to what Niva has, with the honest status.
 | Departments, doctors, hospital documents, settings | Done | Initial build | [architecture](architecture.md) | No account needed | |
 | Several hospitals on one installation | Done | Initial build | [ADR-0007](adr/0007-multi-tenancy-shared-schema.md) | No account needed | Every table has `hospital_id`, with cross-hospital tests. |
 | Developer tools (service status, AI tool calls, simulator, API) | Done | #31 | [ADR-0031](adr/0031-staff-workspace-masking-live-view-dev-tools.md) | No account needed | Hospital admins only; keys are named, never shown. |
-| AI safety evals and stack smoke test in CI | Done (in review) | #32 | [AI receptionist README](../ai-services/ai-receptionist/README.md) | Mock model, no network | 40 conversation evals over 5 rules; the smoke test starts every service with Docker Compose. |
+| AI safety evals and stack smoke test in CI | Done | #32 | [AI receptionist README](../ai-services/ai-receptionist/README.md) | Mock model, no network | 40 conversation evals over 5 rules; the smoke test starts every service with Docker Compose. |
 
 ## Not built
 
