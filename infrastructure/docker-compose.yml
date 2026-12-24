@@ -130,6 +130,10 @@ services:
           tcp_port: 7881
           udp_port: 7882
           use_external_ip: false
+          # Browsers on this machine reach the media ports through the published 127.0.0.1 ports, as Docker Desktop
+          # can't route to the container's address; the voice agent, inside Docker, uses that address. Only for
+          # this one-machine stack: see docs/deployment.md for production.
+          enable_loopback_candidate: true
         keys:
           niva-dev: ${NIVA_LIVEKIT_API_SECRET:-development-only-secret-0123456789abcdef}
         logging:

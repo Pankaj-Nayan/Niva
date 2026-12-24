@@ -160,8 +160,9 @@ nothing of this is offered.
 1. **LiveKit** (`livekit/livekit-server`), self-hosted. Give it a key and a secret of 32 characters or more (`keys:` in its
    configuration), put it behind TLS on its own name such as `calls.hospital.example` (port 7880, WebSocket), and open
    TCP 7881 and the UDP port(s) of `rtc.udp_port` (or `rtc.port_range_*`) to the internet. Behind NAT set
-   `rtc.use_external_ip: true`; for patients on networks that block UDP, add its TURN server. LiveKit can't revoke tokens,
-   so Niva's are short.
+   `rtc.use_external_ip: true` (or `rtc.node_ip` to the public address); for patients on networks that block UDP, add its
+   TURN server. Leave `rtc.enable_loopback_candidate` off: it is only for the compose stack on one machine (below).
+   LiveKit can't revoke tokens, so Niva's are short.
 2. **Voice agent** (`ai-services/voice-agent`), reachable for the backend only:
 
    | Variable | Production value |
@@ -183,7 +184,11 @@ Sarvam AI receives what patients say and the answers' text: agree on this with S
 stored anywhere; the conversation is kept as text like any chat.
 
 With docker compose, LiveKit and the voice agent run on this machine (mock speech); set `NIVA_VOICE_ENABLED=true` in
-`infrastructure/.env` to see the call button.
+`infrastructure/.env` to see the call button. A browser on the same machine reaches LiveKit's media ports through
+127.0.0.1, because Docker Desktop (Windows, macOS) can't route to the container's own address; the voice agent, inside
+Docker, uses that container address. So the compose file has LiveKit offer both (`rtc.enable_loopback_candidate`). A
+browser on another device, such as a phone on the same Wi-Fi, can't call this stack. To check a call in a real browser,
+with the stack running: `cd frontend && npx playwright test -c playwright.stack.config.ts`.
 
 ## Checking the setup
 
