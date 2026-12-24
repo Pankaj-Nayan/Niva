@@ -33,5 +33,6 @@ ADRs are immutable once accepted. To change a decision, add a new ADR that super
 | [0026](0026-medicine-reminders-entered-by-staff.md) | Medicine reminders are entered by doctors and nurses only; the AI never advises on medicines | Accepted |
 | [0027](0027-blood-finder.md) | Blood Finder lists blood banks from a verified file and reaches donors only with their consent | Accepted |
 | [0028](0028-whatsapp-messages-with-sms-fallback.md) | WhatsApp messages go only to patients who opted in, through Twilio, with SMS when WhatsApp can't deliver | Accepted |
+| [0029](0029-conversations-on-whatsapp-and-telegram.md) | Patients talk to the assistant on WhatsApp and Telegram, after agreeing in the chat; Telegram needs their own number first | Accepted |
 
 Template: `# NNNN. Title` followed by **Status**, **Date**, **Context**, **Decision**, **Consequences**.

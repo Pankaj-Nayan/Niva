@@ -316,3 +316,17 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | After a withheld reply | One note to the model, then a fixed text | Usually corrected once; never loops. |
 | Claims after `find_appointments` | Allowed | "You have Tuesday booked" is then a report, not a claim. |
 | Retrying cancel and move | Yes, like other calls | Both give the same answer again (backend), so a lost answer no longer reads as a failure. |
+
+## Conversations on WhatsApp and Telegram (ADR-0029, 2026-12-24)
+
+| Question | Choice | Why |
+|---|---|---|
+| Webhooks answer | At once, after storing the message; a worker answers it | Twilio and Telegram retry slow webhooks, and an answer can take a minute. |
+| Signature for Twilio | Auth Token, HMAC-SHA1 | Twilio signs only with it; API keys can't. |
+| Secret for Telegram | Random per bot, set with `setWebhook`, encrypted | Telegram sends it back in a header; the bot token stays out of the address. |
+| Consent | A notice and YES in the chat, before the first message reaches the AI | The same rule as on the website; the first message itself is not kept. |
+| Telegram number | Only a contact that is the sender's own | Telegram marks it; a typed number is not proof. |
+| Undelivered WhatsApp | Delivery report, then SMS once | `SENT` only means accepted; patients must get the message. |
+| Lost replies | Not sent again | Answering the question again would make the assistant repeat itself. |
+| Staff takeover | Patient is told staff will call | Writing into WhatsApp or Telegram from Niva is a feature of its own. |
+| Webhooks in OpenAPI | Hidden | Only Twilio and Telegram call them, with signatures no client can make. |

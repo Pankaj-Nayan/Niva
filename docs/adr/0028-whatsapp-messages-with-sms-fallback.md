@@ -37,8 +37,8 @@ follow in a second step (inbound webhooks, simulator), on top of this one.
 
 ## Consequences
 
-- Delivery isn't confirmed: `SENT` means Twilio accepted the message. A WhatsApp message that is accepted but not
-  delivered later doesn't fall back to SMS yet. Twilio's status callbacks (signed webhooks) come with the inbound half.
+- `SENT` means Twilio accepted the message. Since [ADR-0029](0029-conversations-on-whatsapp-and-telegram.md), Twilio's
+  delivery reports send an accepted but undelivered message by SMS, when Niva has a public address.
 - The templates must be created and approved per language before WhatsApp is used; until then everything goes by SMS.
 - Whether a number is on WhatsApp is only learned by trying. Error codes beyond those above were not confirmed from
   Twilio's documentation, so other failures are tried again once and then sent by SMS.
