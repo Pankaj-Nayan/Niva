@@ -81,7 +81,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     },
     blood: {
       urgent: "Heavy bleeding or an accident?",
-      explain: "Niva can't search for blood itself yet. The Government of India's e-RaktKosh lists blood banks and what they have in stock.",
+      explain: "The Government of India's e-RaktKosh also lists blood banks across the country and what they have in stock.",
       open: "Open e-RaktKosh",
       confirm: "Call the blood bank before you go. The treating doctor and the blood bank decide which blood is suitable.",
     },
@@ -133,7 +133,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     },
     blood: {
       urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
-      explain: "Niva अभी खुद रक्त नहीं खोज सकता। भारत सरकार के e-RaktKosh पर ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी मिलती है।",
+      explain: "भारत सरकार के e-RaktKosh पर देश भर के ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी भी मिलती है।",
       open: "e-RaktKosh खोलें",
       confirm: "जाने से पहले ब्लड बैंक को कॉल करें। कौन सा रक्त सही है, यह इलाज करने वाले डॉक्टर और ब्लड बैंक तय करते हैं।",
     },
@@ -185,7 +185,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
     },
     blood: {
       urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",
-      explain: "Niva ಇನ್ನೂ ಸ್ವತಃ ರಕ್ತವನ್ನು ಹುಡುಕಲು ಸಾಧ್ಯವಿಲ್ಲ. ಭಾರತ ಸರ್ಕಾರದ e-RaktKosh ನಲ್ಲಿ ರಕ್ತನಿಧಿಗಳು ಮತ್ತು ಅವುಗಳಲ್ಲಿ ಲಭ್ಯವಿರುವ ರಕ್ತದ ಮಾಹಿತಿ ಇದೆ.",
+      explain: "ಭಾರತ ಸರ್ಕಾರದ e-RaktKosh ನಲ್ಲಿ ದೇಶದಾದ್ಯಂತದ ರಕ್ತನಿಧಿಗಳು ಮತ್ತು ಅವುಗಳಲ್ಲಿ ಲಭ್ಯವಿರುವ ರಕ್ತದ ಮಾಹಿತಿಯೂ ಇದೆ.",
       open: "e-RaktKosh ತೆರೆಯಿರಿ",
       confirm: "ಹೋಗುವ ಮೊದಲು ರಕ್ತನಿಧಿಗೆ ಕರೆ ಮಾಡಿ. ಯಾವ ರಕ್ತ ಸೂಕ್ತ ಎಂಬುದನ್ನು ಚಿಕಿತ್ಸೆ ನೀಡುವ ವೈದ್ಯರು ಮತ್ತು ರಕ್ತನಿಧಿ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
     },

@@ -111,7 +111,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
           {!service && <Services slug={slug} language={language} token={access.kind === "in" ? access.token : undefined} />}
           {service === "blood" && (
             <div className="grow overflow-y-auto p-4">
-              <BloodHelp language={language} />
+              <BloodHelp slug={slug} language={language} token={access.kind === "in" ? access.token : undefined} />
             </div>
           )}
           {access.kind === "in" ? (

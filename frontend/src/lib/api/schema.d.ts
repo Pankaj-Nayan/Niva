@@ -584,6 +584,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blood/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List blood banks
+         * @description By district, as the imported source lists them.
+         */
+        get: operations["bloodBanks"];
+        /**
+         * Import blood banks
+         * @description Replaces the list with that of a verified source file, such as the state's directory. Each entry has the day the source last verified it. At most 500.
+         */
+        put: operations["importBloodBanks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood/donors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List donors
+         * @description Withdrawn donors last. Their numbers are for the hospital to call them.
+         */
+        get: operations["donors"];
+        put?: never;
+        /**
+         * Register a donor
+         * @description With the donor's consent, given to the member of staff. A number registered already is updated.
+         */
+        post: operations["registerDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood/donors/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a donor
+         * @description Nobody is told about the donor any more.
+         */
+        post: operations["withdrawDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/care/carers": {
         parameters: {
             query?: never;
@@ -1197,6 +1265,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/my-care/blood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find blood
+         * @description Blood banks of the hospital's list, and volunteer donors of the group: first names of those who agreed to share their number, and how many more only the hospital calls.
+         */
+        get: operations["bloodSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/blood/donor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my donor registration
+         * @description Registered false when I am not a donor.
+         */
+        get: operations["myDonorRegistration"];
+        /**
+         * Register as a blood donor
+         * @description With my verified number, or change my details. Needs my consent; sharing my number with callers is a choice of its own.
+         */
+        put: operations["registerAsDonor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/blood/donor/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop being a blood donor
+         * @description Nobody is told about me any more.
+         */
+        post: operations["withdrawAsDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/my-care/blood/donors/{id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a donor's number
+         * @description Only of donors who agreed to share it. A few a day per number and per donor (429 after that); the same donor again within a day doesn't count.
+         */
+        post: operations["bloodDonorContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-care/devices": {
         parameters: {
             query?: never;
@@ -1689,6 +1841,26 @@ export interface paths {
          * @description 404 if it doesn't.
          */
         get: operations["hospital"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/hospitals/{slug}/blood-banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a hospital's blood banks
+         * @description No login needed. Each entry has its source and the day it was last verified.
+         */
+        get: operations["publicBloodBanks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2304,6 +2476,52 @@ export interface components {
             tokenType: string;
             user: components["schemas"]["UserResponse"];
         };
+        BankRequest: {
+            address: string;
+            district: string;
+            name: string;
+            openAllDay?: boolean;
+            phone?: string;
+            /**
+             * Format: date
+             * @description When the source last verified the entry
+             */
+            verifiedOn: string;
+        };
+        BankResponse: {
+            address: string;
+            district: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            openAllDay: boolean;
+            /** @description The bank's public number */
+            phone: string;
+            source: string;
+            /** Format: date */
+            verifiedOn: string;
+        };
+        BloodBankResponse: {
+            address: string;
+            district: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            openAllDay: boolean;
+            phone: string;
+            source: string;
+            /** Format: date */
+            verifiedOn: string;
+        };
+        BloodSearchResponse: {
+            banks: components["schemas"]["BloodBankResponse"][];
+            donors: components["schemas"]["DonorChoiceResponse"][];
+            /**
+             * Format: int64
+             * @description Donors of the group whom only the hospital calls
+             */
+            otherDonors: number;
+        };
         BookAppointmentRequest: {
             /** Format: uuid */
             doctorId: string;
@@ -2639,6 +2857,46 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        DonorChoiceResponse: {
+            district: string;
+            firstName: string;
+            /** Format: uuid */
+            id: string;
+        };
+        DonorContactResponse: {
+            phone: string;
+        };
+        DonorRequest: {
+            /** @enum {string} */
+            bloodGroup: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+            /** @description The donor agreed to be asked for blood */
+            consent: boolean;
+            district: string;
+            fullName: string;
+            phone: string;
+            /** @description The donor agrees that callers with a verified number get it */
+            sharePhone?: boolean;
+        };
+        DonorResponse: {
+            active: boolean;
+            /** @enum {string} */
+            bloodGroup: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+            /** Format: date-time */
+            consentAt: string;
+            district: string;
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            phone: string;
+            /** @description Registered by the donor, not by staff */
+            self: boolean;
+            sharePhone: boolean;
+            /**
+             * Format: int64
+             * @description How often callers got the number
+             */
+            timesShared: number;
+        };
         DoseResponse: {
             /** Format: date-time */
             dueAt: string;
@@ -2750,6 +3008,11 @@ export interface components {
             timeZone: string;
             /** Format: date */
             today: string;
+        };
+        ImportRequest: {
+            banks: components["schemas"]["BankRequest"][];
+            /** @description The file the list comes from, such as "State blood bank directory, Dec 2026" */
+            source: string;
         };
         InformationTitleTool: {
             /** Format: uuid */
@@ -2889,6 +3152,14 @@ export interface components {
             name: string;
             /** Format: date-time */
             signedInAt: string;
+        };
+        MyDonorResponse: {
+            /** @enum {string} */
+            bloodGroup: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+            district: string;
+            fullName: string;
+            registered: boolean;
+            sharePhone: boolean;
         };
         MyDoseResponse: {
             /** Format: date-time */
@@ -3139,6 +3410,18 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        PublicBank: {
+            address: string;
+            district: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            openAllDay: boolean;
+            phone: string;
+            source: string;
+            /** Format: date */
+            verifiedOn: string;
+        };
         PublicHospitalResponse: {
             /** @description Where codes can be sent, such as +91 */
             countryCodes: string[];
@@ -3159,6 +3442,16 @@ export interface components {
             number: number;
             /** @enum {string} */
             status: "WAITING" | "CALLED" | "DONE";
+        };
+        RegisterDonorRequest: {
+            /** @enum {string} */
+            bloodGroup: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+            /** @description I agree to be asked for blood */
+            consent: boolean;
+            district: string;
+            fullName: string;
+            /** @description Callers with a verified number may get my number */
+            sharePhone?: boolean;
         };
         ReminderRequest: {
             /** Format: date */
@@ -4130,6 +4423,118 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuthResponse"];
+                };
+            };
+        };
+    };
+    bloodBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankResponse"][];
+                };
+            };
+        };
+    };
+    importBloodBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankResponse"][];
+                };
+            };
+        };
+    };
+    donors: {
+        parameters: {
+            query?: {
+                bloodGroup?: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DonorResponse"][];
+                };
+            };
+        };
+    };
+    registerDonor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DonorRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DonorResponse"];
+                };
+            };
+        };
+    };
+    withdrawDonor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DonorResponse"];
                 };
             };
         };
@@ -5159,6 +5564,113 @@ export interface operations {
             };
         };
     };
+    bloodSearch: {
+        parameters: {
+            query: {
+                bloodGroup: "A_POSITIVE" | "A_NEGATIVE" | "B_POSITIVE" | "B_NEGATIVE" | "AB_POSITIVE" | "AB_NEGATIVE" | "O_POSITIVE" | "O_NEGATIVE";
+                district?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BloodSearchResponse"];
+                };
+            };
+        };
+    };
+    myDonorRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyDonorResponse"];
+                };
+            };
+        };
+    };
+    registerAsDonor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDonorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyDonorResponse"];
+                };
+            };
+        };
+    };
+    withdrawAsDonor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bloodDonorContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DonorContactResponse"];
+                };
+            };
+        };
+    };
     list_11: {
         parameters: {
             query?: never;
@@ -5831,6 +6343,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicHospitalResponse"];
+                };
+            };
+        };
+    };
+    publicBloodBanks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicBank"][];
                 };
             };
         };

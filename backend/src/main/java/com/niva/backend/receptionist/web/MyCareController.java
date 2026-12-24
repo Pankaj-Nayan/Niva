@@ -12,6 +12,9 @@ import com.niva.backend.appointment.QueueTicket;
 import com.niva.backend.notification.NotificationChannel;
 import com.niva.backend.notification.SentMessages.SentMessage;
 import com.niva.backend.notification.SentMessages;
+import com.niva.backend.blood.BloodFinder.Donor;
+import com.niva.backend.blood.BloodFinder.Search;
+import com.niva.backend.blood.BloodGroup;
 import com.niva.backend.medicine.MedicineReminders.Reminder;
 import com.niva.backend.patient.PatientInfo;
 import com.niva.backend.patient.Relationship;
@@ -41,6 +44,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -129,6 +133,43 @@ class MyCareController {
 	void medicineTaken(@PathVariable UUID id, @Valid @RequestBody DoseTakenRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
 		this.myCare.medicineTaken(sessionId(jwt), id, request.dueAt());
+	}
+
+	@Operation(summary = "Find blood", description = "Blood banks of the hospital's list, and volunteer donors of the "
+			+ "group: first names of those who agreed to share their number, and how many more only the hospital "
+			+ "calls.")
+	@GetMapping("/blood")
+	BloodSearchResponse bloodSearch(@RequestParam BloodGroup bloodGroup, @RequestParam(required = false) String district,
+			@AuthenticationPrincipal Jwt jwt) {
+		return BloodSearchResponse.from(this.myCare.bloodSearch(sessionId(jwt), bloodGroup, district));
+	}
+
+	@Operation(summary = "Get a donor's number", description = "Only of donors who agreed to share it. A few a day "
+			+ "per number and per donor (429 after that); the same donor again within a day doesn't count.")
+	@PostMapping("/blood/donors/{id}/contact")
+	DonorContactResponse bloodDonorContact(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		return new DonorContactResponse(this.myCare.bloodDonorContact(sessionId(jwt), id));
+	}
+
+	@Operation(summary = "Get my donor registration", description = "Registered false when I am not a donor.")
+	@GetMapping("/blood/donor")
+	MyDonorResponse myDonorRegistration(@AuthenticationPrincipal Jwt jwt) {
+		return this.myCare.myDonorRegistration(sessionId(jwt)).map(MyDonorResponse::from).orElse(MyDonorResponse.NONE);
+	}
+
+	@Operation(summary = "Register as a blood donor", description = "With my verified number, or change my details. "
+			+ "Needs my consent; sharing my number with callers is a choice of its own.")
+	@PutMapping("/blood/donor")
+	MyDonorResponse registerAsDonor(@Valid @RequestBody RegisterDonorRequest request, @AuthenticationPrincipal Jwt jwt) {
+		return MyDonorResponse.from(this.myCare.registerAsDonor(sessionId(jwt), request.fullName(), request.bloodGroup(),
+				request.district(), request.sharePhone()));
+	}
+
+	@Operation(summary = "Stop being a blood donor", description = "Nobody is told about me any more.")
+	@PostMapping("/blood/donor/withdraw")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void withdrawAsDonor(@AuthenticationPrincipal Jwt jwt) {
+		this.myCare.withdrawAsDonor(sessionId(jwt));
 	}
 
 	@Operation(summary = "Move my appointment", description = "To another free time of the same doctor, before it starts.")
@@ -262,6 +303,74 @@ class MyCareController {
 	}
 
 	record DoseTakenRequest(@NotNull Instant dueAt) {
+	}
+
+	record BloodSearchResponse(List<BloodBankResponse> banks, List<DonorChoiceResponse> donors,
+			@Schema(description = "Donors of the group whom only the hospital calls") long otherDonors) {
+
+		static BloodSearchResponse from(Search search) {
+			return new BloodSearchResponse(search.banks()
+				.stream()
+				.map(bank -> new BloodBankResponse(bank.id(), bank.name(), bank.address(), bank.district(), bank.phone(),
+						bank.openAllDay(), bank.source(), bank.verifiedOn()))
+				.toList(),
+					search.donors()
+						.stream()
+						.map(donor -> new DonorChoiceResponse(donor.id(), donor.firstName(), donor.district()))
+						.toList(),
+					search.otherDonors());
+		}
+
+	}
+
+	record BloodBankResponse(UUID id, String name, String address, String district, String phone, boolean openAllDay,
+			String source, LocalDate verifiedOn) {
+	}
+
+	record DonorChoiceResponse(UUID id, @PersonalData String firstName, String district) {
+
+		@Override
+		public String toString() {
+			return "DonorChoiceResponse[" + this.id + "]";
+		}
+
+	}
+
+	record DonorContactResponse(@PersonalData String phone) {
+
+		@Override
+		public String toString() {
+			return "DonorContactResponse[***]";
+		}
+
+	}
+
+	record RegisterDonorRequest(@PersonalData @NotBlank @Size(max = 100) String fullName, @NotNull BloodGroup bloodGroup,
+			@NotBlank @Size(max = 100) String district,
+			@Schema(description = "Callers with a verified number may get my number") boolean sharePhone,
+			@Schema(description = "I agree to be asked for blood") @NotNull @AssertTrue Boolean consent) {
+
+		@Override
+		public String toString() {
+			return "RegisterDonorRequest[***]";
+		}
+
+	}
+
+	record MyDonorResponse(boolean registered, @PersonalData String fullName, BloodGroup bloodGroup, String district,
+			boolean sharePhone) {
+
+		static final MyDonorResponse NONE = new MyDonorResponse(false, null, null, null, false);
+
+		static MyDonorResponse from(Donor donor) {
+			return new MyDonorResponse(true, donor.fullName(), donor.bloodGroup(), donor.district(), donor.sharePhone());
+		}
+
+		@Override
+		public String toString() {
+			return "MyDonorResponse[" + this.registered + "]";
+		}
+
 	}
 
 	record FamilyMemberResponse(UUID id, @PersonalData String fullName, Relationship relationship) {

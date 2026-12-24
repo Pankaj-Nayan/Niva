@@ -33,6 +33,10 @@ include::module-identity.adoc[]
 plantuml::module-patient.puml[,,format=svg]
 include::module-patient.adoc[]
 
+== Blood Finder
+plantuml::module-blood.puml[,,format=svg]
+include::module-blood.adoc[]
+
 == Doctor Management
 plantuml::module-doctor.puml[,,format=svg]
 include::module-doctor.adoc[]

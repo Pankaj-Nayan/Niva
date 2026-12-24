@@ -1183,6 +1183,194 @@
       ]
     },
     {
+      "name": "Blood Finder",
+      "item": [
+        {
+          "name": "List blood banks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/banks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "banks"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "By district, as the imported source lists them."
+          }
+        },
+        {
+          "name": "Import blood banks",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/banks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "banks"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Replaces the list with that of a verified source file, such as the state's directory. Each entry has the day the source last verified it. At most 500.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"banks\": [\n    {\n      \"address\": \"<address>\",\n      \"district\": \"<district>\",\n      \"name\": \"<name>\",\n      \"openAllDay\": true,\n      \"phone\": \"<phone>\",\n      \"verifiedOn\": \"2027-01-05\"\n    }\n  ],\n  \"source\": \"<source>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List donors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/donors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "donors"
+              ],
+              "query": [
+                {
+                  "key": "bloodGroup",
+                  "value": "A_POSITIVE",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Withdrawn donors last. Their numbers are for the hospital to call them."
+          }
+        },
+        {
+          "name": "Register a donor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/donors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "donors"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "With the donor's consent, given to the member of staff. A number registered already is updated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodGroup\": \"A_POSITIVE\",\n  \"consent\": true,\n  \"district\": \"<district>\",\n  \"fullName\": \"<fullName>\",\n  \"phone\": \"<phone>\",\n  \"sharePhone\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Withdraw a donor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/blood/donors/:id/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "blood",
+                "donors",
+                ":id",
+                "withdraw"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Nobody is told about the donor any more."
+          }
+        },
+        {
+          "name": "List a hospital's blood banks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/blood-banks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "blood-banks"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "No login needed. Each entry has its source and the day it was last verified.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Care queue",
       "item": [
         {

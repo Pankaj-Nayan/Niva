@@ -1,0 +1,17 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.niva.backend.blood`
+|Spring components
+|_Services_
+
+* `c.n.b.b.BloodFinder`
+
+_Configuration properties_
+
+* `c.n.b.b.BloodProperties`
+|Bean references
+|* `c.n.b.h.HospitalDirectory` (in Hospital Management)
+* `c.n.b.p.PatientDirectory` (in Patient Management)
+* `c.n.b.s.ratelimit.RateLimiter` (in Shared)
+|===
