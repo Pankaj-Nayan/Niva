@@ -57,7 +57,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 function Sidebar({ user, path }: { user: User; path: string }) {
   return (
-    <div className="flex flex-col bg-gentian text-white md:sticky md:top-0 md:h-dvh">
+    <div className="flex flex-col bg-navy text-white md:sticky md:top-0 md:h-dvh">
       <div className="px-4 pt-4 md:px-5 md:pt-6">
         <p className="text-3xl font-semibold [font-stretch:80%]">Niva</p>
         {user.hospitalId && <HospitalName />}
@@ -71,7 +71,7 @@ function Sidebar({ user, path }: { user: User; path: string }) {
                 <Link
                   href={href}
                   aria-current={current ? "page" : undefined}
-                  className="block whitespace-nowrap px-4 py-2.5 -outline-offset-4 outline-white hover:bg-gentian-deep aria-[current]:bg-paper aria-[current]:font-medium aria-[current]:text-gentian aria-[current]:outline-gentian md:px-5"
+                  className="block whitespace-nowrap px-4 py-2.5 -outline-offset-4 outline-white hover:bg-white/10 aria-[current]:bg-paper aria-[current]:font-medium aria-[current]:text-accent aria-[current]:outline-accent md:px-5"
                 >
                   {label}
                 </Link>

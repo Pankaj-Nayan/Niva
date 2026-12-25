@@ -42,7 +42,7 @@ export function PatientChat({ slug, voice }: { slug: string; voice: boolean }) {
 
   return (
     <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
-      <header className="bg-gentian px-4 py-3 text-white">
+      <header className="bg-accent px-4 py-3 text-white">
         <h1 className="text-xl">{hospital.data?.name ?? "Niva"}</h1>
         <p className="text-sm">{texts.emergency}</p>
       </header>
@@ -122,7 +122,7 @@ export function Verification({ slug, language, texts, countryCodes, start, offer
         {offerRemember && (
           <div>
             <label className="flex min-h-12 items-center gap-3 font-medium">
-              <input type="checkbox" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} aria-describedby="remember-hint" className="size-6 accent-gentian" />
+              <input type="checkbox" name="remember" checked={remember} onChange={(event) => setRemember(event.target.checked)} aria-describedby="remember-hint" className="size-6 accent-accent" />
               {texts.remember}
             </label>
             <p id="remember-hint" className="text-sm text-ink-soft">
@@ -274,7 +274,7 @@ function PatientArea({ token, language, texts, voice, onRestart }: AreaProps) {
     <>
       <nav className="flex border-b border-rule">
         {(["chat", "care"] as const).map((page) => (
-          <button key={page} type="button" aria-current={shown === page ? "page" : undefined} onClick={() => setShown(page)} className="min-h-12 grow px-4 font-medium outline-offset-[-3px] aria-[current]:border-b-4 aria-[current]:border-gentian aria-[current]:text-gentian">
+          <button key={page} type="button" aria-current={shown === page ? "page" : undefined} onClick={() => setShown(page)} className="min-h-12 grow px-4 font-medium outline-offset-[-3px] aria-[current]:border-b-4 aria-[current]:border-accent aria-[current]:text-accent">
             {page === "chat" ? labels.chat : labels.myCare}
           </button>
         ))}

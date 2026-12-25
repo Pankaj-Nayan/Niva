@@ -143,7 +143,7 @@ export function WhatsAppSettingsPanel() {
                 type="checkbox"
                 name="enabled"
                 defaultChecked={found.enabled}
-                className="size-5 shrink-0 accent-gentian"
+                className="size-5 shrink-0 accent-accent"
               />
               Send on WhatsApp to patients who opted in
             </label>
@@ -406,7 +406,7 @@ export function TelegramSettingsPanel() {
                 type="checkbox"
                 name="enabled"
                 defaultChecked={found.enabled}
-                className="size-5 shrink-0 accent-gentian"
+                className="size-5 shrink-0 accent-accent"
               />
               Answer messages to the bot
             </label>
@@ -541,7 +541,7 @@ export function MessengerSimulator() {
                 key={line.key}
                 className={
                   line.who === "patient"
-                    ? "justify-self-end bg-gentian-tint px-3 py-2"
+                    ? "justify-self-end bg-accent-tint px-3 py-2"
                     : "justify-self-start border border-rule bg-sheet px-3 py-2"
                 }
               >

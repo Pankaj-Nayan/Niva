@@ -79,7 +79,7 @@ export function MaskedPhone({ masked, label, reveal, defaultReason, canReveal = 
   const [phone, setPhone] = useState<string | null>();
   if (phone) {
     return (
-      <a href={`tel:${phone}`} className="font-semibold text-gentian underline underline-offset-4">
+      <a href={`tel:${phone}`} className="font-semibold text-accent underline underline-offset-4">
         {callText}
         {phone}
       </a>

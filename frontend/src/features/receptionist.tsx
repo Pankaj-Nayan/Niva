@@ -67,11 +67,11 @@ export function Receptionist({ alt, className = "" }: { alt: string; className?:
 
   return (
     <figure className={`relative ${className}`}>
-      <p aria-hidden="true" className={`glass absolute -top-3 -left-2 z-10 rounded-2xl rounded-bl-sm px-4 py-2 text-lg font-medium text-gentian-deep shadow-sm transition-opacity duration-700 md:text-xl ${greeting ? "opacity-100" : "opacity-0"}`}>
+      <p aria-hidden="true" className={`glass absolute -top-3 -left-2 z-10 rounded-2xl rounded-bl-sm px-4 py-2 text-lg font-medium text-accent-deep shadow-sm transition-opacity duration-700 md:text-xl ${greeting ? "opacity-100" : "opacity-0"}`}>
         <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
       </p>
       {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
-      <div className="glass relative aspect-[4/5] w-full overflow-hidden rounded-t-full rounded-b-md border-2">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full rounded-b-[2rem] border border-white/80 bg-gradient-to-b from-[#d4f4fb] to-[#97d9f0] shadow-card">
         <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes="(min-width: 768px) 24rem, 15rem" unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
         {RECEPTIONIST_MODEL && <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />}
       </div>

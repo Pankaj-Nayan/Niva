@@ -57,7 +57,7 @@ async function fakeSpeech(page: Page) {
 async function open(page: Page, address: string, language: string) {
   await page.goto(address);
   await page.getByRole("button", { name: language }).click();
-  await page.locator("a[href$='/talk']").first().click(); // the start page's own link, not the one in the bar
+  await page.locator("main a[href$='/talk']").first().click(); // the start page's own link, not the bar's or the sidebar's
   await page.locator("input[type=tel]").fill("9123456789");
   await page.locator("button[type=submit]").click();
   await page.locator("input[name=code]").fill("123456");

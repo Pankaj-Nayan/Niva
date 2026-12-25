@@ -6,7 +6,7 @@ import type { Language } from "@/lib/api/types";
 
 export function Problem({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="border-l-4 border-iodine bg-iodine-tint px-4 py-2">
+    <p role="alert" className="rounded-xl border-l-4 border-iodine bg-iodine-tint px-4 py-2">
       {children}
     </p>
   );

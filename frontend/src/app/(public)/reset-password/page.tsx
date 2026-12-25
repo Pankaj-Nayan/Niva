@@ -7,7 +7,7 @@ import { Form, TextField } from "@/components/ui";
 import { call, publicApi } from "@/lib/api/client";
 import { useLinkToken } from "@/lib/link-token";
 
-const LINK = "font-medium text-gentian underline underline-offset-4";
+const LINK = "font-medium text-accent underline underline-offset-4";
 
 export default function ResetPasswordPage() {
   const token = useLinkToken();

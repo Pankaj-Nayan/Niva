@@ -43,14 +43,14 @@ export function BloodHelp({ slug, language, token }: { slug: string; language: L
         ) : (
           <p>
             {blood.signIn}{" "}
-            <Link href={`/care/${slug}/my-care`} className="font-medium text-gentian underline underline-offset-4">
+            <Link href={`/care/${slug}/my-care`} className="font-medium text-accent underline underline-offset-4">
               {CARE_TEXTS[language].services["my-care"].name}
             </Link>
           </p>
         )}
       </section>
       <p>{texts.explain}</p>
-      <a href={OFFICIAL_DIRECTORY} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-self-start rounded-sm border border-gentian px-4 font-medium text-gentian hover:bg-gentian-tint">
+      <a href={OFFICIAL_DIRECTORY} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-self-start rounded-sm border border-accent px-4 font-medium text-accent hover:bg-accent-tint">
         {texts.open}
       </a>
       <p>{texts.confirm}</p>
@@ -80,7 +80,7 @@ function Banks({ slug, language }: { slug: string; language: Language }) {
               {bank.openAllDay && ` · ${texts.allDay}`}
             </p>
             {bank.phone && (
-              <a href={`tel:${bank.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-10 items-center justify-self-start font-medium text-gentian underline underline-offset-4">
+              <a href={`tel:${bank.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-10 items-center justify-self-start font-medium text-accent underline underline-offset-4">
                 {texts.call} {bank.phone}
               </a>
             )}
@@ -153,7 +153,7 @@ function DonorItem({ api, donor, texts }: { api: Api; donor: BloodSearch["donors
       <span className="font-medium">{donor.firstName}</span>
       <span className="text-ink-soft">{donor.district}</span>
       {contact.data ? (
-        <a href={`tel:${contact.data.phone}`} className="flex min-h-10 items-center font-medium text-gentian underline underline-offset-4">
+        <a href={`tel:${contact.data.phone}`} className="flex min-h-10 items-center font-medium text-accent underline underline-offset-4">
           {texts.call} {contact.data.phone}
         </a>
       ) : (
@@ -214,14 +214,14 @@ function BecomeDonor({ api, token, language }: { api: Api; token: string; langua
         <GroupField label={texts.yourGroup} name="bloodGroup" defaultValue={donor.bloodGroup ?? ""} />
         <TextField label={texts.yourDistrict} name="district" required maxLength={100} autoComplete="address-level2" defaultValue={donor.district ?? ""} />
         <label className="flex min-h-12 items-start gap-3">
-          <input type="checkbox" name="sharePhone" defaultChecked={donor.sharePhone} className="mt-1 size-5 shrink-0 accent-gentian" />
+          <input type="checkbox" name="sharePhone" defaultChecked={donor.sharePhone} className="mt-1 size-5 shrink-0 accent-accent" />
           <span>
             <span className="font-medium">{texts.share}</span>
             <span className="block text-sm text-ink-soft">{texts.shareHint}</span>
           </span>
         </label>
         <label className="flex min-h-12 items-center gap-3 font-medium">
-          <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-gentian" />
+          <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-accent" />
           {texts.consent}
         </label>
         {save.isError && <p role="alert">{texts.failed}</p>}

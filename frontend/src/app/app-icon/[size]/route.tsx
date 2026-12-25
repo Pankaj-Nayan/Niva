@@ -18,7 +18,7 @@ export function GET(_: Request, { params }: { params: Promise<{ size: string }> 
     const bar = mark / 3.2;
     return new ImageResponse(
       (
-        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#43297f" }}>
+        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#0a2350" }}>
           <div style={{ width: mark, height: mark, borderRadius: mark / 2, background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ position: "absolute", width: bar, height: mark * 0.62, borderRadius: bar / 4, background: "#17604a" }} />
             <div style={{ position: "absolute", width: mark * 0.62, height: bar, borderRadius: bar / 4, background: "#17604a" }} />

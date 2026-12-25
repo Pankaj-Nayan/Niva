@@ -48,7 +48,7 @@ test("the patient sees today's medicines on the app's start page and marks a dos
   }];
   await backend.attach(context, false);
   await page.goto("/care/city-general");
-  await page.getByRole("link", { name: /My Care/ }).click();
+  await page.getByRole("navigation", { name: "Services" }).getByRole("link", { name: /My Care/ }).click();
   await signIn(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
 

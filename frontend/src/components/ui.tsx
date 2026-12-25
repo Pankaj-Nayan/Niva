@@ -19,10 +19,10 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const LOOKS = {
-  primary: "bg-gentian text-white hover:bg-gentian-deep",
-  plain: "border border-ink-soft/40 bg-sheet hover:border-gentian hover:text-gentian",
+  primary: "bg-accent text-white shadow-[0_6px_16px_-8px_rgb(11_92_196/0.7)] hover:bg-accent-deep",
+  plain: "border border-ink-soft/60 bg-sheet hover:border-accent hover:text-accent",
   danger: "border border-iodine/50 bg-sheet text-iodine hover:bg-iodine-tint",
-  quiet: "text-gentian underline-offset-4 hover:underline",
+  quiet: "text-accent underline-offset-4 hover:underline",
 };
 
 export function Button({ look = "plain", busy = false, className = "", children, ...props }: ButtonProps) {
@@ -32,7 +32,7 @@ export function Button({ look = "plain", busy = false, className = "", children,
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`min-h-10 rounded-sm font-medium disabled:opacity-55 ${look === "quiet" ? "px-1" : "px-4"} ${LOOKS[look]} ${className}`}
+      className={`min-h-11 rounded-xl font-medium disabled:opacity-55 ${look === "quiet" ? "px-1" : "px-4"} ${LOOKS[look]} ${className}`}
     >
       {children}
     </button>
@@ -40,7 +40,7 @@ export function Button({ look = "plain", busy = false, className = "", children,
 }
 
 const CONTROL =
-  "min-h-10 w-full rounded-sm border border-ink-soft/50 bg-sheet px-3 aria-invalid:border-iodine aria-invalid:bg-iodine-tint/40";
+  "min-h-11 w-full rounded-xl border border-ink-soft/70 bg-sheet px-3 aria-invalid:border-iodine aria-invalid:bg-iodine-tint/40";
 
 type FieldProps = { label: string; name: string; hint?: string; error?: unknown };
 
@@ -98,7 +98,7 @@ export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void
     return null;
   }
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 border-l-4 border-iodine bg-iodine-tint px-4 py-2">
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-iodine/30 border-l-4 border-l-iodine bg-iodine-tint px-4 py-2">
       <p>{error instanceof ApiError ? error.message : "This page could not be loaded. Reload it to try again."}</p>
       {retry && (
         <Button look="quiet" onClick={retry}>
@@ -136,7 +136,7 @@ const TONES: Record<Tone, string> = {
   neutral: "bg-rule/60 text-ink-soft",
   good: "bg-linen text-linen-deep",
   attention: "bg-iodine-tint text-iodine",
-  active: "bg-gentian-tint text-gentian",
+  active: "bg-accent-tint text-accent",
 };
 
 export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
@@ -190,7 +190,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto max-h-[92dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-md bg-sheet p-6 text-ink"
+      className="m-auto max-h-[92dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card bg-sheet p-6 text-ink shadow-card"
     >
       <div className="mb-4 flex items-start justify-between gap-4">
         <h2 id={titleId}>{title}</h2>

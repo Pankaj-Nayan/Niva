@@ -86,7 +86,8 @@ test("once opened, the app opens without a network", async ({ page, context }) =
   await page.goto("/care/city-general");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // now through the service worker, which keeps the page
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("City General");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How can we help today?");
+  await expect(page.getByRole("link", { name: "Niva City General" })).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();

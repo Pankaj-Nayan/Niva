@@ -23,10 +23,10 @@ test.describe("the entrance at 390px", () => {
       await expect(page.getByRole("button", { name: language.button })).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("div:has(> main)")).toHaveAttribute("lang", language.lang);
 
-      // Headings in order: one h1, then the h2s, the signs as h3s
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(language.welcome);
+      // Headings in order: the question is the h1, the welcome a line above it, then the h2s, the signs as h3s
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(language.visiting);
+      await expect(page.getByText(language.welcome, { exact: true })).toBeVisible();
       expect(await page.locator("h1, h2, h3").evaluateAll((all) => all.map((h) => h.tagName))).toEqual(["H1", "H2", "H2", "H3", "H3", "H3"]);
-      await expect(page.getByRole("heading", { level: 2, name: language.visiting })).toBeVisible();
       await expect(page.getByRole("heading", { level: 3, name: language.sign })).toBeVisible();
       await expect(page.getByRole("link", { name: language.emergency })).toHaveAttribute("href", "tel:112");
 

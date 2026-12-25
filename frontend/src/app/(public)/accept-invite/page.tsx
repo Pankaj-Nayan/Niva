@@ -28,7 +28,7 @@ export default function AcceptInvitePage() {
       <>
         <h1 className="mb-3">Your account is ready</h1>
         <p className="mb-6">Log in as {accept.data.email} with the password you just chose.</p>
-        <Link href="/login" className="font-medium text-gentian underline underline-offset-4">
+        <Link href="/login" className="font-medium text-accent underline underline-offset-4">
           Log in
         </Link>
       </>

@@ -121,7 +121,7 @@ export function VoiceControls({ voice, language, busy, onText }: { voice: Voice;
           </Button>
         )}
         {voice.maySpeak && (
-          <Button className="min-h-11 aria-pressed:border-gentian aria-pressed:bg-gentian-tint" aria-pressed={voice.aloud} onClick={voice.toggleAloud}>
+          <Button className="min-h-11 aria-pressed:border-accent aria-pressed:bg-accent-tint" aria-pressed={voice.aloud} onClick={voice.toggleAloud}>
             {texts.aloud}
           </Button>
         )}

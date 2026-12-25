@@ -194,7 +194,7 @@ function AddFamilyMember({ api, language, onDone, onBack }: Shared & { onDone: (
       </SelectField>
       <TextField label={texts.dateOfBirth} name="dateOfBirth" type="date" />
       <label className="flex min-h-12 items-center gap-3 font-medium">
-        <input type="checkbox" name="consent" required className="size-6 shrink-0 accent-gentian" />
+        <input type="checkbox" name="consent" required className="size-6 shrink-0 accent-accent" />
         {texts.consent}
       </label>
       {add.error && <Problem>{add.error instanceof ApiError && add.error.status === 409 ? texts.full : explain(add.error, TEXTS[language], TEXTS[language].failed)}</Problem>}

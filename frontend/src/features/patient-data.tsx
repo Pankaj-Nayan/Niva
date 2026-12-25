@@ -37,7 +37,7 @@ export function PatientData({ patient, onClose }: { patient: Patient; onClose: (
         </section>
         <section>
           <h3>See who had access</h3>
-          <Link href={`/access-log?patient=${patient.id}`} className="font-medium text-gentian underline">
+          <Link href={`/access-log?patient=${patient.id}`} className="font-medium text-accent underline">
             Open the access log
           </Link>
         </section>

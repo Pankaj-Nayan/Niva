@@ -122,11 +122,11 @@ function RegisterDonor() {
           <TextField label="District" name="district" required maxLength={100} error={error} />
         </div>
         <label className="flex min-h-10 items-center gap-3">
-          <input type="checkbox" name="sharePhone" className="size-5 shrink-0 accent-gentian" />
+          <input type="checkbox" name="sharePhone" className="size-5 shrink-0 accent-accent" />
           The donor agrees that callers with a verified number may get their number
         </label>
         <label className="flex min-h-10 items-center gap-3 font-medium">
-          <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-gentian" />
+          <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-accent" />
           The donor agrees to be asked for blood, and knows they can stop at any time.
         </label>
       </Form>

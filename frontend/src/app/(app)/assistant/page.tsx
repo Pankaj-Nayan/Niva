@@ -61,7 +61,7 @@ function Start({ defaultLanguage, onStarted }: { defaultLanguage: Language; onSt
   return (
     <form onSubmit={handle} className="flex flex-wrap items-center gap-3">
       <label className="flex min-h-10 items-center gap-2">
-        <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="size-5 accent-gentian" />
+        <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="size-5 accent-accent" />
         The caller knows that an AI helps, and agrees
       </label>
       <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
@@ -149,7 +149,7 @@ function Conversations({ selected, onSelect }: { selected?: string; onSelect: (i
         {zone &&
           items.map((session) => (
             <li key={session.id}>
-              <button type="button" aria-current={session.id === selected || undefined} onClick={() => onSelect(session.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-gentian-tint aria-[current]:bg-gentian-tint">
+              <button type="button" aria-current={session.id === selected || undefined} onClick={() => onSelect(session.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-accent-tint aria-[current]:bg-accent-tint">
                 <span className="flex items-center justify-between gap-2">
                   {formatMoment(session.lastActivityAt, zone)}
                   <span className="flex gap-1">

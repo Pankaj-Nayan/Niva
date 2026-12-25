@@ -31,7 +31,7 @@ export default function DoctorsPage() {
           {doctors.data.map((doctor) => (
             <Row key={doctor.id}>
               <Cell>
-                <Link href={`/doctors/${doctor.id}`} className="font-medium text-gentian underline underline-offset-4">
+                <Link href={`/doctors/${doctor.id}`} className="font-medium text-accent underline underline-offset-4">
                   {doctor.fullName}
                 </Link>
               </Cell>
