@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
 import { Receptionist } from "@/features/receptionist";
-import { RECEPTIONIST_MODEL, shows3d, type Device } from "@/features/receptionist-model";
+import { RECEPTIONIST_MODEL, RECEPTIONIST_STILL, shows3d, type Device } from "@/features/receptionist-model";
 import { START_TEXTS } from "@/features/start-texts";
 
 const CAPABLE: Device = { webgl: true, reducedMotion: false, slowNetwork: false, lowEnd: false };
@@ -21,16 +21,16 @@ describe("the 3D receptionist", () => {
     expect(shows3d("/avatar/niva.vrm", { ...CAPABLE, webgl: false })).toBe(false);
   });
 
-  test("no model is set until one with a known licence is added", () => {
-    expect(RECEPTIONIST_MODEL).toBeNull();
+  test("the model is pixiv's sample, served with Niva", () => {
+    expect(RECEPTIONIST_MODEL).toBe("/avatar/niva.vrm");
   });
 
-  test("the image has alt text, and screen readers skip the decoration", () => {
-    const { container } = render(<Receptionist alt={START_TEXTS.KANNADA.receptionist} />);
-    expect(container.querySelector("figure")).toHaveProperty("ariaHidden", "true");
-    expect(container.querySelector("img")?.getAttribute("alt")).toBe(START_TEXTS.KANNADA.receptionist);
-    expect(container.querySelector("canvas")).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull(); // hidden from the accessibility tree
+  test("the still has alt text; the canvas is decoration for screen readers and waits for the page to be idle", () => {
+    render(<Receptionist alt={START_TEXTS.KANNADA.receptionist} />);
+    expect(screen.getByRole("img", { name: START_TEXTS.KANNADA.receptionist }).getAttribute("src")).toBe(RECEPTIONIST_STILL);
+    const canvas = document.querySelector("canvas");
+    expect(canvas?.getAttribute("aria-hidden")).toBe("true");
+    expect(canvas?.hasAttribute("data-live")).toBe(false); // jsdom has no WebGL: the still stays
   });
 });
 

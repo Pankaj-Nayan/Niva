@@ -31,7 +31,7 @@ export default function Entrance() {
           <p className="mt-4 max-w-[34rem] text-lg text-ink-soft md:text-xl">{texts.intro}</p>
         </div>
 
-        <Receptionist alt={texts.receptionist} className="mx-auto h-56 w-full max-w-72 [grid-area:niva] md:h-[26rem] md:max-w-none md:self-end" />
+        <Receptionist alt={texts.receptionist} className="mx-auto w-60 pt-4 [grid-area:niva] md:w-full md:max-w-sm md:self-end" />
 
         <div className="[grid-area:doors]">
           <h2 className="mb-4 text-3xl font-semibold [font-stretch:85%] md:text-4xl">{texts.whoIsVisiting}</h2>

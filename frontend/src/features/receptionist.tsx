@@ -3,54 +3,78 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { readDevice, RECEPTIONIST_MODEL, shows3d } from "@/features/receptionist-model";
+import { readDevice, RECEPTIONIST_MODEL, RECEPTIONIST_STILL, shows3d } from "@/features/receptionist-model";
+
+/** How long Niva "says" the greeting once she is there. */
+const GREETING_MS = 3200;
 
 /**
- * Niva at the reception desk, with a greeting in the three languages. Decoration: screen readers skip it, as
- * the page says the same in words. The image is there at once; the 3D model, if any, replaces it once loaded.
+ * Niva in the arch of the reception, head and shoulders, with a greeting in the three languages.
+ *
+ * The still is there at once. Where the device can afford it, the 3D model is loaded once the page is idle and
+ * replaces the still in the same box, so nothing moves. The canvas is decoration for screen readers; the still
+ * keeps its alt text.
  */
 export function Receptionist({ alt, className = "" }: { alt: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
+  const [greeting, setGreeting] = useState(true);
 
   useEffect(() => {
     const model = RECEPTIONIST_MODEL;
-    if (!canvas.current || !shows3d(model, readDevice())) {
+    const target = canvas.current;
+    if (!target || !shows3d(model, readDevice())) {
       return;
     }
-    const target = canvas.current;
-    let stop: (() => void) | undefined;
+    let scene: { setTalking(talking: boolean): void; stop(): void } | undefined;
     let left = false;
-    // After the page is usable: three.js is a separate download.
-    const later = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500));
-    later(() => {
+    let quiet: number | undefined;
+    // Only after the page is usable: three.js and the model are separate downloads.
+    const idle = window.requestIdleCallback?.(start, { timeout: 4000 });
+    const fallback = idle === undefined ? window.setTimeout(start, 1500) : undefined;
+
+    function start() {
       import("@/features/receptionist-scene")
-        .then(({ startReceptionist }) => startReceptionist(target, model))
-        .then((end) => {
+        .then(({ startReceptionist }) => startReceptionist(target!, model!))
+        .then((started) => {
           if (left) {
-            end();
-          } else {
-            stop = end;
-            setLive(true);
+            started.stop();
+            return;
           }
+          scene = started;
+          setLive(true);
+          started.setTalking(true);
+          quiet = window.setTimeout(() => {
+            started.setTalking(false);
+            setGreeting(false);
+          }, GREETING_MS);
         })
         .catch(() => {
-          // The image stays.
+          // The still stays.
         });
-    });
+    }
+
     return () => {
       left = true;
-      stop?.();
+      if (idle !== undefined) {
+        window.cancelIdleCallback(idle);
+      }
+      window.clearTimeout(fallback);
+      window.clearTimeout(quiet);
+      scene?.stop();
     };
   }, []);
 
   return (
-    <figure aria-hidden="true" className={`relative ${className}`}>
-      <p className="glass absolute top-0 left-0 z-10 rounded-2xl rounded-bl-sm px-4 py-2 text-lg font-medium text-gentian-deep shadow-sm md:text-xl">
+    <figure className={`relative ${className}`}>
+      <p aria-hidden="true" className={`glass absolute -top-3 -left-2 z-10 rounded-2xl rounded-bl-sm px-4 py-2 text-lg font-medium text-gentian-deep shadow-sm transition-opacity duration-700 md:text-xl ${greeting ? "opacity-100" : "opacity-0"}`}>
         <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
       </p>
-      <Image src="/avatar/niva-receptionist.svg" alt={alt} width={360} height={400} unoptimized priority hidden={live} className="h-full w-full object-contain object-bottom" />
-      {RECEPTIONIST_MODEL && <canvas ref={canvas} hidden={!live} className="h-full w-full" />}
+      {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
+      <div className="glass relative aspect-[4/5] w-full overflow-hidden rounded-t-full rounded-b-md border-2">
+        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes="(min-width: 768px) 24rem, 15rem" unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
+        {RECEPTIONIST_MODEL && <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />}
+      </div>
     </figure>
   );
 }
