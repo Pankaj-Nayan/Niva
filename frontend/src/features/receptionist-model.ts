@@ -1,28 +1,23 @@
 /**
- * The 3D model of Niva, the receptionist, served from frontend/public/avatar/.
- *
- * TODO(avatar): no model is shipped yet, so the page shows /avatar/niva-receptionist.svg. To turn the 3D
- * receptionist on:
- * 1. Put a VRM model whose licence allows this use in frontend/public/avatar/ (a headset is part of the look).
- *    Never a model whose licence is unknown.
- * 2. Credit it in docs/credits.md: name, author, source link, licence.
- * 3. Set the path below, such as "/avatar/niva.vrm".
- * 4. Allow `blob:` in img-src and connect-src in src/proxy.ts: three.js hands a model's textures to the
- *    browser as blob: URLs, which the content security policy blocks today. That loosens the policy a little
- *    and is a decision for whoever owns it; until it is made, the model fails to load and the image stays.
+ * Niva, the receptionist: pixiv's sample model "VRM1_Constraint_Twist_Sample" (VRM Public License 1.0), with
+ * its textures compressed. Source, licence and changes: docs/credits.md.
  */
-export const RECEPTIONIST_MODEL: string | null = null;
+export const RECEPTIONIST_MODEL: string | null = "/avatar/niva.vrm";
+
+/** The same model, drawn once: shown until the model is ready, and instead of it where it would cost too much. */
+export const RECEPTIONIST_STILL = "/avatar/niva-still.webp";
 
 export type Device = {
+  /** WebGL drawn by a graphics chip. Software WebGL counts as none: it freezes the page while drawing. */
   webgl: boolean;
   reducedMotion: boolean;
-  /** The browser asks to save data, or the connection is 2G-like. */
+  /** The browser asks to save data, or the connection is 2G or 3G-like. */
   slowNetwork: boolean;
   /** Few cores or little memory, as on a low-cost phone. */
   lowEnd: boolean;
 };
 
-/** Whether to load the 3D receptionist, which costs about a megabyte of code plus the model. */
+/** Whether to load the 3D receptionist: about 1 MB of code plus the model. */
 export function shows3d(model: string | null, device: Device): model is string {
   return model !== null && device.webgl && !device.reducedMotion && !device.slowNetwork && !device.lowEnd;
 }
@@ -30,18 +25,28 @@ export function shows3d(model: string | null, device: Device): model is string {
 type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 
 export function readDevice(): Device {
-  const navigatorWithHints = navigator as Navigator & { connection?: NetworkInformation; deviceMemory?: number };
-  const connection = navigatorWithHints.connection;
+  const hints = navigator as Navigator & { connection?: NetworkInformation; deviceMemory?: number };
   let webgl = false;
   try {
-    webgl = Boolean(document.createElement("canvas").getContext("webgl2"));
+    const gl = document.createElement("canvas").getContext("webgl2");
+    webgl = gl !== null && !/swiftshader|llvmpipe|software|basic render/i.test(rendererOf(gl));
   } catch {
     // no WebGL
   }
   return {
     webgl,
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    slowNetwork: Boolean(connection?.saveData) || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? ""),
-    lowEnd: (navigatorWithHints.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency || 8) < 4,
+    slowNetwork: Boolean(hints.connection?.saveData) || ["slow-2g", "2g", "3g"].includes(hints.connection?.effectiveType ?? ""),
+    lowEnd: (hints.deviceMemory ?? 8) < 4 || (navigator.hardwareConcurrency || 8) < 4,
   };
+}
+
+/** The name of the graphics chip, or of the software that stands in for one. */
+function rendererOf(gl: WebGL2RenderingContext): string {
+  const renderer = String(gl.getParameter(gl.RENDERER));
+  if (renderer !== "WebKit WebGL") {
+    return renderer; // Firefox gives the real name here
+  }
+  const info = gl.getExtension("WEBGL_debug_renderer_info"); // Chrome and Safari hide it behind this
+  return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : renderer;
 }

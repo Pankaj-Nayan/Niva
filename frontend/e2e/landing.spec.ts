@@ -30,10 +30,9 @@ test.describe("the entrance at 390px", () => {
       await expect(page.getByRole("heading", { level: 3, name: language.sign })).toBeVisible();
       await expect(page.getByRole("link", { name: language.emergency })).toHaveAttribute("href", "tel:112");
 
-      // The receptionist: alt text, but decoration for screen readers; no 3D without a model
-      await expect(page.locator("figure img")).toHaveAttribute("alt", /Niva/);
-      await expect(page.locator("figure")).toHaveAttribute("aria-hidden", "true");
-      await expect(page.locator("canvas")).toHaveCount(0);
+      // The receptionist: the still in this language for screen readers, the canvas decoration
+      await expect(page.getByRole("img", { name: /Niva/ })).toBeVisible();
+      await expect(page.locator("figure canvas")).toHaveAttribute("aria-hidden", "true");
 
       // Mobile: one column, touch targets of at least 44px
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
