@@ -132,13 +132,13 @@ export function Bubble({ author, content, source, names = STAFF_NAMES, sourceLab
   const caller = author === "CALLER";
   return (
     <div className={`mb-3 flex ${caller ? "justify-end" : ""}`}>
-      <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-gentian text-white" : "rounded-md rounded-bl-none bg-gentian-tint"}`}>
+      <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-accent text-white" : "rounded-md rounded-bl-none bg-accent-tint"}`}>
         <span lang={names === STAFF_NAMES ? "en" : undefined} className="sr-only">
           {names[author]}:{" "}
         </span>
         {content}
         {source && (
-          <figure className="mt-2 border-t border-gentian/30 pt-2 text-sm">
+          <figure className="mt-2 border-t border-accent/30 pt-2 text-sm">
             <figcaption>
               {sourceLabel}: <span className="font-medium">{source.title}</span>
             </figcaption>

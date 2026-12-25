@@ -6,7 +6,7 @@ import { Lobby } from "@/components/lobby";
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <Lobby>
-      <div className="glass mx-auto w-full max-w-md rounded-t-2xl rounded-b-md p-6 md:p-10">{children}</div>
+      <div className="glass mx-auto w-full max-w-md rounded-card p-6 md:p-10">{children}</div>
     </Lobby>
   );
 }

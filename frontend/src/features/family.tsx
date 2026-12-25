@@ -86,7 +86,7 @@ export function FamilyDialog({ patient, onClose }: { patient: Patient; onClose: 
               {LANGUAGE_OPTIONS}
             </SelectField>
             <label className="flex min-h-10 items-center gap-3 font-medium">
-              <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-gentian" />
+              <input type="checkbox" name="consent" required className="size-5 shrink-0 accent-accent" />
               {holder.fullName} agrees that the hospital reaches this family member through their number.
             </label>
           </Form>

@@ -81,7 +81,7 @@ export function UrgentAlerts({ onUrgentPage }: { onUrgentPage: boolean }) {
     return <div role="status" className="sr-only" />;
   }
   return (
-    <div role={alarming > 0 ? "alert" : "status"} className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sm px-4 py-3 ${alarming > 0 ? "bg-iodine text-white" : "bg-gentian-tint text-gentian"}`}>
+    <div role={alarming > 0 ? "alert" : "status"} className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sm px-4 py-3 ${alarming > 0 ? "bg-iodine text-white" : "bg-accent-tint text-accent"}`}>
       <p className="font-medium">
         {alarming > 0
           ? `${alarming === 1 ? "A case" : `${alarming} cases`} may be an emergency. Nobody has taken ${alarming === 1 ? "it" : "them"} yet.`
@@ -107,7 +107,7 @@ export function CareQueue() {
       <Duty />
       <div role="tablist" aria-label="Cases" className="mb-3 flex gap-2">
         {(["open", "resolved"] as const).map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className="min-h-10 border-b-2 border-transparent px-3 aria-selected:border-gentian aria-selected:font-semibold">
+          <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className="min-h-10 border-b-2 border-transparent px-3 aria-selected:border-accent aria-selected:font-semibold">
             {name === "open" ? `Open${open.data ? ` (${open.data.length})` : ""}` : "History"}
           </button>
         ))}
@@ -131,7 +131,7 @@ function CaseList({ label, query, items, shown, onSelect }: { label: string; que
         {zone &&
           items.map((careCase) => (
             <li key={careCase.id}>
-              <button type="button" aria-current={careCase.id === shown || undefined} onClick={() => onSelect(careCase.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-gentian-tint aria-[current]:bg-gentian-tint">
+              <button type="button" aria-current={careCase.id === shown || undefined} onClick={() => onSelect(careCase.id)} className="block w-full px-3 py-2 text-left outline-offset-[-3px] hover:bg-accent-tint aria-[current]:bg-accent-tint">
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex gap-1">
                     <UrgencyTag urgency={careCase.urgency} /> <Tag tone={STATES[careCase.state].tone}>{STATES[careCase.state].label}</Tag>
@@ -235,7 +235,7 @@ function CaseDetails({ id }: { id: string }) {
       {conversation.data && conversation.data.messages.length === 0 && <p className="text-ink-soft">No transcript is kept.</p>}
       <ol className="grid gap-2 empty:hidden">
         {conversation.data?.messages.map((message, index) => (
-          <li key={index} className={`max-w-prose rounded-sm p-2 ${message.author === "CALLER" ? "bg-sheet" : "bg-gentian-tint"}`}>
+          <li key={index} className={`max-w-prose rounded-sm p-2 ${message.author === "CALLER" ? "bg-sheet" : "bg-accent-tint"}`}>
             <span className="block text-sm text-ink-soft">
               {message.author === "CALLER" ? "Caller" : "Assistant"}, {formatMoment(message.createdAt, zone)}
             </span>

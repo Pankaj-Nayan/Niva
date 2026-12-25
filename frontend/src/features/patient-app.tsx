@@ -111,7 +111,7 @@ export function NextVisit({ token, slug, language }: { token: string; slug: stri
   const time = new Intl.DateTimeFormat(LANGUAGES[language].tag, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(next.startAt));
   const called = next.token?.status === "CALLED";
   return (
-    <section aria-labelledby="next-visit" className={`grid gap-2 rounded-md p-4 ${called ? "bg-linen" : "border border-gentian"}`}>
+    <section aria-labelledby="next-visit" className={`grid gap-2 rounded-md p-4 ${called ? "bg-linen" : "border border-accent"}`}>
       <h2 id="next-visit" className="text-lg">
         {isToday ? texts.today : texts.tomorrow}, {time}
       </h2>
@@ -125,7 +125,7 @@ export function NextVisit({ token, slug, language }: { token: string; slug: stri
         </p>
       )}
       <TurnNoticeChoice language={language} />
-      <Link href={`/care/${slug}/my-care`} className="min-h-10 content-center justify-self-start font-medium text-gentian underline underline-offset-4">
+      <Link href={`/care/${slug}/my-care`} className="min-h-10 content-center justify-self-start font-medium text-accent underline underline-offset-4">
         {texts.open}
       </Link>
     </section>

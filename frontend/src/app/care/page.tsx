@@ -38,7 +38,7 @@ export default function ChooseHospital() {
             <Button type="submit" look="primary">
               {texts.next}
             </Button>
-            <Link href="/" className="py-2 font-medium text-gentian underline underline-offset-4">
+            <Link href="/" className="py-2 font-medium text-accent underline underline-offset-4">
               {texts.back}
             </Link>
           </div>

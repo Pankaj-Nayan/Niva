@@ -23,38 +23,38 @@ export default function Entrance() {
         <div className="entrance-door" />
       </div>
 
-      <section aria-labelledby="welcome" className="grid gap-x-12 gap-y-6 [grid-template-areas:'welcome'_'niva'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,24rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
+      <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-6 [grid-template-areas:'welcome'_'niva'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,26rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
         <div className="[grid-area:welcome]">
-          <h1 id="welcome" className="text-5xl leading-none font-semibold text-gentian-deep [font-stretch:78%] md:text-7xl">
-            {texts.welcome}
+          <p className="text-sm font-semibold tracking-[0.14em] text-ink-soft uppercase">{texts.welcome}</p>
+          <h1 id="welcome" className="mt-3 text-5xl leading-[1.02] font-bold tracking-tight text-navy [font-stretch:100%] md:text-7xl">
+            <Highlighted text={texts.whoIsVisiting} />
           </h1>
-          <p className="mt-4 max-w-[34rem] text-lg text-ink-soft md:text-xl">{texts.intro}</p>
+          <p className="mt-5 max-w-[34rem] text-lg text-ink-soft md:text-xl">{texts.intro}</p>
         </div>
 
-        <Receptionist alt={texts.receptionist} className="mx-auto w-60 pt-4 [grid-area:niva] md:w-full md:max-w-sm md:self-end" />
+        <Receptionist alt={texts.receptionist} className="mx-auto w-60 pt-4 [grid-area:niva] md:w-full md:max-w-sm md:self-center" />
 
         <div className="[grid-area:doors]">
-          <h2 className="mb-4 text-3xl font-semibold [font-stretch:85%] md:text-4xl">{texts.whoIsVisiting}</h2>
+          <h2 className="sr-only">{texts.chooseDoor}</h2>
           <ul className="grid gap-4 sm:grid-cols-2">
             <li>
-              <Door href="/care" title={texts.patient} hint={texts.patientHint} icon={<PatientIcon />} primary />
+              <Door href="/care" title={texts.patient} hint={texts.patientHint} go={texts.continuePatient} icon={<PatientIcon />} />
             </li>
             <li>
-              <Door href="/login" title={texts.staff} hint={texts.staffHint} icon={<StaffIcon />} />
+              <Door href="/login" title={texts.staff} hint={texts.staffHint} go={texts.continueStaff} icon={<StaffIcon />} />
             </li>
           </ul>
+          <section aria-labelledby="promises" className="mt-6">
+            <h2 id="promises" className="sr-only">
+              {texts.promises}
+            </h2>
+            <ul className="grid gap-3 md:grid-cols-3">
+              <Sign icon={<LanguageIcon />} title={texts.ownLanguage} text={texts.ownLanguageHint} />
+              <Sign icon={<HandoverIcon />} title={texts.handover} text={texts.handoverHint} />
+              <Sign icon={<ApprovedIcon />} title={texts.approved} text={texts.approvedHint} />
+            </ul>
+          </section>
         </div>
-      </section>
-
-      <section aria-labelledby="promises" className="mt-12 md:mt-16">
-        <h2 id="promises" className="sr-only">
-          {texts.promises}
-        </h2>
-        <ul className="grid gap-3 md:grid-cols-3">
-          <Sign icon={<LanguageIcon />} title={texts.ownLanguage} text={texts.ownLanguageHint} />
-          <Sign icon={<HandoverIcon />} title={texts.handover} text={texts.handoverHint} />
-          <Sign icon={<ApprovedIcon />} title={texts.approved} text={texts.approvedHint} />
-        </ul>
       </section>
 
       <div className="mt-6 max-w-xl">
@@ -64,33 +64,51 @@ export default function Entrance() {
   );
 }
 
-/** A card shaped like a glass door, with its push bar on the right. */
-function Door({ href, title, hint, icon, primary = false }: { href: string; title: string; hint: string; icon: ReactNode; primary?: boolean }) {
-  const look = primary ? "border-gentian-deep bg-gentian text-white hover:bg-gentian-deep" : "glass text-ink hover:border-gentian";
+/** The last word of the question in blue, as on a sign. The whole sentence stays one heading for screen readers. */
+function Highlighted({ text }: { text: string }) {
+  const split = text.lastIndexOf(" ");
+  if (split < 0) {
+    return text;
+  }
   return (
-    <Link href={href} className={`relative flex h-full min-h-36 flex-col gap-2 rounded-t-2xl rounded-b-md border-2 p-5 pr-12 transition-colors ${look}`}>
-      <span className={primary ? "text-white" : "text-gentian"}>{icon}</span>
-      <span className="text-2xl font-semibold [font-stretch:88%]">{title}</span>
-      <span className={primary ? "text-white/90" : "text-ink-soft"}>{hint}</span>
-      <span aria-hidden="true" className={`absolute top-1/2 right-4 h-16 w-1.5 -translate-y-1/2 rounded-full ${primary ? "bg-white/60" : "bg-gentian/40"}`} />
+    <>
+      {text.slice(0, split)}{" "}
+      <span className="bg-gradient-to-r from-accent to-[#1477d0] bg-clip-text text-transparent">{text.slice(split + 1)}</span>
+    </>
+  );
+}
+
+/** A glass card: who you are, what you find behind it, and the way in. */
+function Door({ href, title, hint, go, icon }: { href: string; title: string; hint: string; go: string; icon: ReactNode }) {
+  return (
+    <Link href={href} className="glass group flex h-full min-h-44 flex-col gap-2 rounded-card p-6 transition hover:-translate-y-0.5 hover:border-accent/40 motion-reduce:hover:translate-y-0">
+      <span className="mb-2 grid size-12 place-items-center rounded-full bg-accent-tint text-accent">{icon}</span>
+      <span className="text-xl font-semibold text-navy">{title}</span>
+      <span className="text-ink-soft">{hint}</span>
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-semibold text-accent">
+        {go}
+        <svg {...ARROW}>
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </span>
     </Link>
   );
 }
 
-/** Like the direction signs in a hospital corridor. */
+/** What Niva promises, each on its own small glass card. */
 function Sign({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <li className="flex gap-4 rounded-md bg-gentian-deep p-4 text-white">
-      <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-white text-gentian-deep">{icon}</span>
-      <div>
-        <h3 className="text-lg leading-snug font-semibold">{title}</h3>
-        <p className="text-white/85">{text}</p>
-      </div>
+    <li className="glass flex flex-col gap-2 rounded-card p-5">
+      <span className="grid size-10 place-items-center rounded-full bg-accent-tint text-accent">{icon}</span>
+      <h3 className="text-base leading-snug font-semibold text-navy">{title}</h3>
+      <p className="text-sm text-ink-soft">{text}</p>
     </li>
   );
 }
 
-const ICON = { viewBox: "0 0 24 24", "aria-hidden": true, className: "size-7", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const ARROW = { viewBox: "0 0 24 24", "aria-hidden": true, className: "size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+const ICON = { viewBox: "0 0 24 24", "aria-hidden": true, className: "size-6", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 function PatientIcon() {
   return (

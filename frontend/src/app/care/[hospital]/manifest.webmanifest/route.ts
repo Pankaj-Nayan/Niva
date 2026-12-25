@@ -18,7 +18,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ hospital: 
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
-    theme_color: "#43297f",
+    theme_color: "#0a2350",
     icons: [
       { src: "/app-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/app-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },

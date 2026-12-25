@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ hospital:
   };
 }
 
-export const viewport: Viewport = { themeColor: "#43297f" };
+export const viewport: Viewport = { themeColor: "#0a2350" };
 
 /** The address a hospital gives to its patients. The pages below only give a service its address and title. */
 export default async function CareLayout({ params, children }: { params: Promise<{ hospital: string }>; children: ReactNode }) {

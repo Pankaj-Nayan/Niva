@@ -109,7 +109,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const name = hospital.data?.name ?? "Niva";
   return (
     <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
-      <header className="flex items-end justify-between gap-4 bg-gentian px-4 py-3 text-white">
+      <header className="flex items-end justify-between gap-4 bg-accent px-4 py-3 text-white">
         <div>
           {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
           {service && <p className="text-sm">{name}</p>}
@@ -217,9 +217,9 @@ function BottomNav({ slug, language, service }: { slug: string; language: Langua
             <Link
               href={tab.href}
               aria-current={tab.current ? "page" : undefined}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-sm font-medium outline-offset-[-3px] ${tab.current ? "text-gentian" : "text-ink-soft hover:text-gentian"}`}
+              className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-sm font-medium outline-offset-[-3px] ${tab.current ? "text-accent" : "text-ink-soft hover:text-accent"}`}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-6 stroke-current stroke-2 ${tab.current ? "fill-gentian-tint" : "fill-none"}`}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-6 stroke-current stroke-2 ${tab.current ? "fill-accent-tint" : "fill-none"}`}>
                 <path d={tab.icon} strokeLinejoin="round" />
               </svg>
               <span className={tab.current ? "underline decoration-2 underline-offset-4" : undefined}>{tab.label}</span>
@@ -244,7 +244,7 @@ function Services({ slug, language, token }: { slug: string; language: Language;
             <li key={service}>
               <Link
                 href={`/care/${slug}/${service}`}
-                className={`block rounded-md px-5 ${service === "talk" ? "bg-gentian pt-10 pb-5 text-white hover:bg-gentian-deep" : "border border-ink-soft/50 py-4 hover:border-gentian hover:text-gentian"}`}
+                className={`block rounded-md px-5 ${service === "talk" ? "bg-accent pt-10 pb-5 text-white hover:bg-accent-deep" : "border border-ink-soft/50 py-4 hover:border-accent hover:text-accent"}`}
               >
                 <span className={`block font-semibold ${service === "talk" ? "text-3xl" : "text-xl"}`}>
                   {labels.services[service].name}
@@ -287,10 +287,10 @@ function Verified({ slug, token, language, voice, service, onRestart, onSignedOu
         {declined ? (
           <div className="grid gap-4 p-4">
             <p>{labels.withoutAssistant}</p>
-            <Link href={`/care/${slug}/my-care`} className="flex min-h-12 items-center justify-self-start rounded-sm bg-gentian px-4 font-medium text-white hover:bg-gentian-deep">
+            <Link href={`/care/${slug}/my-care`} className="flex min-h-12 items-center justify-self-start rounded-sm bg-accent px-4 font-medium text-white hover:bg-accent-deep">
               {labels.services["my-care"].name}
             </Link>
-            <button type="button" onClick={() => setDeclined(false)} className="min-h-12 justify-self-start font-medium text-gentian underline underline-offset-4">
+            <button type="button" onClick={() => setDeclined(false)} className="min-h-12 justify-self-start font-medium text-accent underline underline-offset-4">
               {labels.askAgain}
             </button>
           </div>

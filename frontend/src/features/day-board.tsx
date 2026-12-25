@@ -125,8 +125,8 @@ function TokenMark({ ticket }: { ticket: QueueTicket }) {
 }
 
 const BLOCKS: Record<Appointment["status"], string> = {
-  BOOKED: "border-gentian bg-gentian-tint hover:bg-gentian hover:text-white",
-  COMPLETED: "border-ink-soft/40 bg-paper text-ink-soft hover:border-gentian",
+  BOOKED: "border-accent bg-accent-tint hover:bg-accent hover:text-white",
+  COMPLETED: "border-ink-soft/40 bg-paper text-ink-soft hover:border-accent",
   NO_SHOW: "border-iodine bg-iodine-tint text-iodine hover:border-ink",
   CANCELLED: "hidden",
 };

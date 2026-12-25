@@ -112,7 +112,7 @@ function DoseItem({ api, token, reminderId, dose, zone, language, now }: DosePro
   return (
     <li className="grid gap-1">
       {due ? (
-        <button type="button" disabled={mark.isPending} onClick={() => mark.mutate()} className="min-h-10 rounded-sm border border-gentian px-3 font-medium text-gentian hover:bg-gentian-tint disabled:opacity-55">
+        <button type="button" disabled={mark.isPending} onClick={() => mark.mutate()} className="min-h-10 rounded-sm border border-accent px-3 font-medium text-accent hover:bg-accent-tint disabled:opacity-55">
           {time} · {texts.mark}
         </button>
       ) : (

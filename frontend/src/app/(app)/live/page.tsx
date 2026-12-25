@@ -49,7 +49,7 @@ export default function LivePage() {
                     type="button"
                     aria-current={open === session.id ? "true" : undefined}
                     onClick={() => setOpen(session.id)}
-                    className={`grid w-full gap-1 px-3 py-3 text-left hover:bg-gentian-tint ${open === session.id ? "bg-gentian-tint" : ""}`}
+                    className={`grid w-full gap-1 px-3 py-3 text-left hover:bg-accent-tint ${open === session.id ? "bg-accent-tint" : ""}`}
                   >
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{where(session)}</span> <SessionTag status={session.status} /> <UrgencyTag urgency={session.urgency} />

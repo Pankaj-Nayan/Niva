@@ -71,7 +71,7 @@ function PatientPicker({ onPick, onRegister }: { onPick: (patient: Patient) => v
       <ul aria-label="Patients found" aria-live="polite" className="divide-y divide-rule border-y border-rule">
         {found.data?.items.map((patient) => (
           <li key={patient.id}>
-            <button type="button" onClick={() => onPick(patient)} className="flex min-h-11 w-full items-center justify-between gap-3 px-2 text-left hover:bg-gentian-tint">
+            <button type="button" onClick={() => onPick(patient)} className="flex min-h-11 w-full items-center justify-between gap-3 px-2 text-left hover:bg-accent-tint">
               <span className="font-medium">{patient.fullName}</span>
               <span className="text-ink-soft">{patient.phone}</span>
             </button>

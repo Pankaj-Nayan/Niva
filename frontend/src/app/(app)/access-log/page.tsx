@@ -55,7 +55,7 @@ export default function AccessLogPage() {
       {patientId && (
         <p className="mb-5">
           Only entries about one patient.{" "}
-          <Link href="/access-log" className="font-medium text-gentian underline" onClick={() => setPage(0)}>
+          <Link href="/access-log" className="font-medium text-accent underline" onClick={() => setPage(0)}>
             Show all patients
           </Link>
         </p>
