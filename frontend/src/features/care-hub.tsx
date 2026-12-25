@@ -119,7 +119,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
         <header className={`mx-auto w-full px-4 md:mx-0 pt-4 pb-3 md:px-10 md:pt-10 md:pb-6 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
           {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
-          <p className="text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">{service ? name : labels.eyebrow}</p>
+          <p className="eyebrow">{service ? name : labels.eyebrow}</p>
           <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
             {service ? labels.services[service].name : labels.homeTitle}
           </h1>
@@ -275,7 +275,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
         {hospital && <p className="mt-1 text-sm text-ink-soft">{hospital}</p>}
       </div>
       <nav aria-label={labels.nav.label} className="grid gap-1">
-        <p className="px-3 pb-1 text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">{labels.eyebrow}</p>
+        <p className="eyebrow px-3 pb-1">{labels.eyebrow}</p>
         <ul className="grid gap-1">
           <li>{link("home", labels.nav.home)}</li>
           <li>{link("talk", labels.services.talk.name)}</li>

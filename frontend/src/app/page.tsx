@@ -25,7 +25,7 @@ export default function Entrance() {
 
       <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-6 [grid-template-areas:'welcome'_'niva'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,26rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
         <div className="[grid-area:welcome]">
-          <p className="text-sm font-semibold tracking-[0.14em] text-ink-soft uppercase">{texts.welcome}</p>
+          <p className="eyebrow md:text-sm">{texts.welcome}</p>
           <h1 id="welcome" className="mt-3 text-5xl leading-[1.02] font-bold tracking-tight text-navy [font-stretch:100%] md:text-7xl">
             <Highlighted text={texts.whoIsVisiting} />
           </h1>

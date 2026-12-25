@@ -110,7 +110,22 @@
   background:
     radial-gradient(60rem 30rem at 0% 0%, rgb(255 255 255 / 0.55), transparent 70%),
     linear-gradient(170deg, var(--color-aqua-light) 0%, #d3f0f5 45%, var(--color-aqua) 100%);
-  background-attachment: fixed;
+}
+
+/* The small label above a heading. Spaced capitals in English only: spacing pulls Kannada and Devanagari letters apart. */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+
+  &:lang(hi),
+  &:lang(kn) {
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
 }
 
 @layer components {
