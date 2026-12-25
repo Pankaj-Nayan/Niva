@@ -4,7 +4,16 @@ from datetime import date, datetime, timedelta
 from itertools import count
 from typing import Any
 
-from app.language import LANGUAGE_NAMES, Intent, Language, detect_intent, format_time, say
+from app.language import (
+    LANGUAGE_NAMES,
+    InformationTopic,
+    Intent,
+    Language,
+    detect_intent,
+    format_time,
+    information_topic,
+    say,
+)
 from app.llm.base import PROPOSED, Message, Tool, ToolCall
 
 _PHONE = re.compile(r"\+?\d[\d\s-]{7,16}\d")
@@ -147,6 +156,8 @@ def _current_request(messages: list[Message]) -> tuple[int, Intent | None]:
         if note and start is None:
             start = i
         intent = detect_intent(text)
+        if intent is None and information_topic(text) is InformationTopic.TIMES:
+            intent = Intent.INFORMATION  # "What are the opening hours?"
         if intent is Intent.INFORMATION and i != _last_question(messages):
             continue  # answered already
         if intent is not None:

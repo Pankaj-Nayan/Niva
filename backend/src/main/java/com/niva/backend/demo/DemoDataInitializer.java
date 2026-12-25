@@ -65,10 +65,10 @@ class DemoDataInitializer implements ApplicationRunner {
 	/**
 	 * The approved texts the assistant answers questions about the hospital from. Made up: the phone
 	 * numbers cannot be dialled. The mock model answers with the line that shares the most words with
-	 * the question, so only the visiting rules mention visiting or hours.
+	 * the question: only the visiting rules say "visiting hours", only the opening hours say "opening hours".
 	 */
 	static final List<Information> INFORMATION = List.of(new Information("Opening hours", "TIMINGS", """
-			Outpatient departments are open every day from 09:00 to 13:00 and from 14:00 to 18:00.
+			The opening hours of the outpatient departments are 09:00 to 13:00 and 14:00 to 18:00, every day.
 			The emergency department is open day and night."""), new Information("Visiting rules", "VISITING", """
 			Visiting hours are from 16:00 to 18:00 every day.
 			At most two visitors per patient at a time."""), new Information("Fees", "FEES", """

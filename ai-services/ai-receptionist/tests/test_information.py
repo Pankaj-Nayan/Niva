@@ -40,6 +40,18 @@ class TestWithMockProvider:
         assert reply["intent"] == "INFORMATION"
         assert not backend.callbacks
 
+    async def test_answers_a_question_about_times_from_the_documents(
+        self, caller: Caller, backend: FakeBackend
+    ) -> None:
+        backend.documents["aaaaaaaa-0000-0000-0000-000000000003"] = (
+            "Opening hours",
+            "The opening hours of the outpatient departments are 09:00 to 13:00.",
+        )
+        reply = await caller.say("What are the opening hours?")
+        assert reply["source"]["title"] == "Opening hours"
+        assert "09:00" in reply["reply"]
+        assert not backend.callbacks
+
     async def test_answers_in_hindi(self, new_caller: Any) -> None:
         reply = await new_caller("hi").say("परामर्श शुल्क कितना है?")
         assert "500" in reply["reply"]
