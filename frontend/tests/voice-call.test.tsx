@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { useVoiceCall, type Caption } from "@/features/voice-call";
 import type { patientApi } from "@/lib/api/client";
 import { readEvent } from "@/lib/call-events";
+import { isNivaSpeaking } from "@/lib/niva-speaking";
 import type { CallHandlers, Connect } from "@/lib/call-line";
 
 type Api = ReturnType<typeof patientApi>;
@@ -64,6 +65,19 @@ describe("a voice call", () => {
     expect(line.send).toHaveBeenLastCalledWith({ type: "hangup" });
     expect(line.hangUp).toHaveBeenCalled();
     expect(result.current).toMatchObject({ phase: "ended", ended: "hangup", active: false });
+  });
+
+  test("Niva's mouth moves while the assistant speaks on the call, and stops when the call ends", async () => {
+    const { connect, agent } = fakeLine();
+    const { result } = renderHook(() => useVoiceCall({ api: apiAnswering(200, STARTED), onCaption: vi.fn(), onExpired: vi.fn(), connect }));
+    await act(() => result.current.start());
+    agent({ type: "state", state: "speaking" });
+    expect(isNivaSpeaking()).toBe(true);
+    agent({ type: "state", state: "listening" });
+    expect(isNivaSpeaking()).toBe(false);
+    agent({ type: "state", state: "speaking" });
+    await act(() => result.current.hangUp());
+    expect(isNivaSpeaking()).toBe(false);
   });
 
   test("ends when the agent ends it, with the reason", async () => {

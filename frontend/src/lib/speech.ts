@@ -3,6 +3,8 @@
  * browsers send the recording to their maker for that, which patients are told next to the button.
  */
 
+import { setNivaSpeaking } from "@/lib/niva-speaking";
+
 /** The part of the Web Speech API used here. TypeScript doesn't know it, as not all browsers have it. */
 type Recognition = {
   lang: string;
@@ -83,10 +85,14 @@ export function speak(text: string, tag: string) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
+    utterance.onstart = () => setNivaSpeaking("aloud", true);
+    utterance.onend = () => setNivaSpeaking("aloud", false);
+    utterance.onerror = () => setNivaSpeaking("aloud", false);
     window.speechSynthesis.speak(utterance);
   }
 }
 
 export function silence() {
   window.speechSynthesis?.cancel();
+  setNivaSpeaking("aloud", false);
 }

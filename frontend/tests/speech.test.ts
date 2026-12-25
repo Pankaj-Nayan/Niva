@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { canListen, canSpeak, listen, speak } from "@/lib/speech";
+import { isNivaSpeaking } from "@/lib/niva-speaking";
+import { canListen, canSpeak, listen, silence, speak } from "@/lib/speech";
 
 class FakeRecognition {
   static last: FakeRecognition;
@@ -74,5 +75,18 @@ describe("speaking", () => {
     expect(synthesis.speak).not.toHaveBeenCalled();
     speak("ನಮಸ್ಕಾರ", "kn");
     expect(synthesis.speak).toHaveBeenCalledWith(expect.objectContaining({ text: "ನಮಸ್ಕಾರ", lang: "kn_IN" }));
+  });
+
+  test("Niva's mouth moves while an answer is read aloud", () => {
+    synthesis.getVoices.mockReturnValue([{ lang: "en-IN", localService: true }]);
+    speak("Your visit is on Monday", "en");
+    const utterance = synthesis.speak.mock.calls[0]?.[0] as { onstart: () => void; onend: () => void };
+    utterance.onstart();
+    expect(isNivaSpeaking()).toBe(true);
+    utterance.onend();
+    expect(isNivaSpeaking()).toBe(false);
+    utterance.onstart();
+    silence();
+    expect(isNivaSpeaking()).toBe(false);
   });
 });

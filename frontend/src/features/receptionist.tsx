@@ -4,21 +4,29 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { readDevice, RECEPTIONIST_MODEL, RECEPTIONIST_STILL, shows3d } from "@/features/receptionist-model";
+import { isNivaSpeaking, onNivaSpeaking } from "@/lib/niva-speaking";
 
 /** How long Niva "says" the greeting once she is there. */
 const GREETING_MS = 3200;
+/** Away from the page at least this long, she greets again when the visitor comes back. */
+const AWAY_MS = 20_000;
+
+type Scene = Awaited<ReturnType<typeof import("@/features/receptionist-scene").startReceptionist>>;
 
 /**
- * Niva in the arch of the reception, head and shoulders, with a greeting in the three languages.
+ * Niva in the arch of the reception, from her head to below the knees, with a greeting in the three languages.
+ * "large" on the entrance, "small" beside the heading of Talk to Niva.
  *
  * The still is there at once. Where the device can afford it, the 3D model is loaded once the page is idle and
- * replaces the still in the same box, so nothing moves. The canvas is decoration for screen readers; the still
- * keeps its alt text.
+ * replaces the still in the same box, so nothing moves. When she appears, and whenever the greeting shows again,
+ * she waves and her mouth moves; it also moves while Niva speaks (an answer read aloud, the assistant on a call).
+ * The canvas is decoration for screen readers; the still keeps its alt text.
  */
-export function Receptionist({ alt, className = "" }: { alt: string; className?: string }) {
+export function Receptionist({ alt, className = "", size = "large" }: { alt: string; className?: string; size?: "large" | "small" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   const [greeting, setGreeting] = useState(true);
+  const [waving, setWaving] = useState(false);
 
   useEffect(() => {
     const model = RECEPTIONIST_MODEL;
@@ -26,9 +34,51 @@ export function Receptionist({ alt, className = "" }: { alt: string; className?:
     if (!target || !shows3d(model, readDevice())) {
       return;
     }
-    let scene: { setTalking(talking: boolean): void; stop(): void } | undefined;
+    let scene: Scene | undefined;
     let left = false;
-    let quiet: number | undefined;
+    let greetingTalk = false;
+    const timers = new Set<number>();
+    const later = (run: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        run();
+      }, ms);
+      timers.add(id);
+    };
+    const talk = () => scene?.setTalking(greetingTalk || isNivaSpeaking());
+
+    let greetings = 0;
+    /** The bubble, a wave and the mouth moving for as long as the bubble shows. A new greeting replaces one under way. */
+    const greet = () => {
+      if (!scene) {
+        return;
+      }
+      const greeting = ++greetings;
+      setGreeting(true);
+      setWaving(true);
+      later(() => greeting === greetings && setWaving(false), scene.wave());
+      greetingTalk = true;
+      talk();
+      later(() => {
+        if (greeting === greetings) {
+          greetingTalk = false;
+          talk();
+          setGreeting(false);
+        }
+      }, GREETING_MS);
+    };
+
+    const stopListening = onNivaSpeaking(talk);
+    let hiddenAt = 0;
+    const visibility = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+      } else if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) {
+        greet();
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+
     // Only after the page is usable: three.js and the model are separate downloads.
     const idle = window.requestIdleCallback?.(start, { timeout: 4000 });
     const fallback = idle === undefined ? window.setTimeout(start, 1500) : undefined;
@@ -43,11 +93,7 @@ export function Receptionist({ alt, className = "" }: { alt: string; className?:
           }
           scene = started;
           setLive(true);
-          started.setTalking(true);
-          quiet = window.setTimeout(() => {
-            started.setTalking(false);
-            setGreeting(false);
-          }, GREETING_MS);
+          greet();
         })
         .catch(() => {
           // The still stays.
@@ -60,20 +106,28 @@ export function Receptionist({ alt, className = "" }: { alt: string; className?:
         window.cancelIdleCallback(idle);
       }
       window.clearTimeout(fallback);
-      window.clearTimeout(quiet);
+      timers.forEach((id) => window.clearTimeout(id));
+      stopListening();
+      document.removeEventListener("visibilitychange", visibility);
       scene?.stop();
     };
   }, []);
 
+  const small = size === "small";
   return (
     <figure className={`relative ${className}`}>
-      <p aria-hidden="true" className={`glass absolute -top-3 -left-2 z-10 rounded-2xl rounded-bl-sm px-4 py-2 text-lg font-medium text-accent-deep shadow-sm transition-opacity duration-700 md:text-xl ${greeting ? "opacity-100" : "opacity-0"}`}>
+      <p
+        aria-hidden="true"
+        className={`glass absolute z-10 rounded-2xl font-medium whitespace-nowrap text-accent-deep shadow-sm transition-opacity duration-700 ${small ? "-top-3 right-0 rounded-br-sm px-2 py-0.5 text-xs" : "-top-3 -left-2 rounded-bl-sm px-4 py-2 text-lg md:text-xl"} ${greeting ? "opacity-100" : "opacity-0"}`}
+      >
         <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
       </p>
       {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full rounded-b-[2rem] border border-white/80 bg-gradient-to-b from-[#d4f4fb] to-[#97d9f0] shadow-card">
-        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes="(min-width: 768px) 24rem, 15rem" unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
-        {RECEPTIONIST_MODEL && <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />}
+      <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-white/80 bg-gradient-to-b from-[#d4f4fb] to-[#97d9f0] shadow-card ${small ? "rounded-b-xl" : "rounded-b-[2rem]"}`}>
+        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 24rem, 15rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
+        {RECEPTIONIST_MODEL && (
+          <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} data-waving={waving || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />
+        )}
       </div>
     </figure>
   );
