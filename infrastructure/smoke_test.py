@@ -34,6 +34,11 @@ PASSWORD = os.environ.get("NIVA_DEMO_PASSWORD", "")
 SERVICES = ("mysql", "redis", "backend", "ai-receptionist", "voice-agent", "livekit", "frontend")
 
 
+def _split(command):
+    # POSIX rules would drop the backslashes of Windows paths.
+    return shlex.split(command, posix=os.name != "nt")
+
+
 def http(method, url, body=None, token=None, **headers):
     headers = {name.replace("_", "-"): value for name, value in headers.items()}
     if token:
@@ -68,7 +73,7 @@ def login(name):
 def sms_code(phone):
     """The development sender writes text messages to the backend's log."""
     for _ in range(10):
-        log = subprocess.run(shlex.split(BACKEND_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
+        log = subprocess.run(_split(BACKEND_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
         found = re.findall(rf"\[dev SMS\] to {re.escape(phone)}: .*?\b(\d{{6}})\b", log)
         if found:
             return found[-1]
@@ -148,7 +153,7 @@ def voice_call(token):
     api("POST", "/patient-chat/calls", token=token, expect=409)
     check("one call at a time", True)
     for _ in range(30):
-        log = subprocess.run(shlex.split(VOICE_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
+        log = subprocess.run(_split(VOICE_LOG), capture_output=True, encoding="utf-8", errors="replace").stdout
         if "joined the room" in log:
             check("the voice agent joins the call's room", True)
             return
@@ -157,7 +162,7 @@ def voice_call(token):
 
 
 def services_healthy():
-    out = subprocess.run(shlex.split(PS_COMMAND), capture_output=True, text=True, check=True).stdout.strip()
+    out = subprocess.run(_split(PS_COMMAND), capture_output=True, text=True, check=True).stdout.strip()
     # One object per line, or one array in older versions of Compose
     rows = json.loads(out) if out.startswith("[") else [json.loads(line) for line in out.splitlines() if line]
     found = {row["Service"]: (row["State"], row.get("Health", "")) for row in rows}

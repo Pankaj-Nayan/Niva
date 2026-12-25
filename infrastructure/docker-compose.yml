@@ -127,8 +127,8 @@ services:
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:
-          tcp_port: 7881
-          udp_port: 7882
+          tcp_port: ${LIVEKIT_TCP_PORT:-7881}
+          udp_port: ${LIVEKIT_UDP_PORT:-7882}
           use_external_ip: false
           # Browsers on this machine reach the media ports through the published 127.0.0.1 ports, as Docker Desktop
           # can't route to the container's address; the voice agent, inside Docker, uses that address. Only for
@@ -140,8 +140,9 @@ services:
           level: info
     ports:
       - "127.0.0.1:${LIVEKIT_HOST_PORT:-7880}:7880"
-      - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
+      # The same number inside and out, as LiveKit tells browsers these ports. Change them to run a second stack.
+      - "127.0.0.1:${LIVEKIT_TCP_PORT:-7881}:${LIVEKIT_TCP_PORT:-7881}"
+      - "127.0.0.1:${LIVEKIT_UDP_PORT:-7882}:${LIVEKIT_UDP_PORT:-7882}/udp"
 
   frontend:
     profiles: [app]
