@@ -1,7 +1,34 @@
 @import "tailwindcss";
 
+/*
+ * While Anek Latin loads: Arial, or Liberation Sans or Arimo where Arial isn't installed (Linux), which have Arial's
+ * measurements. Sized so its lines take the room Anek's will, with the values Next.js computes for Arial from the
+ * Anek file (adjustFontFallback), so nothing moves when Anek arrives. A real bold face for headings: a made-up bold
+ * is wider.
+ */
+@font-face {
+  font-family: "Anek Latin Fallback";
+  font-weight: 100 549;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular"), local("Arimo");
+  ascent-override: 93.55%;
+  descent-override: 20.79%;
+  line-gap-override: 0%;
+  size-adjust: 96.21%;
+}
+
+@font-face {
+  font-family: "Anek Latin Fallback";
+  font-weight: 550 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold");
+  ascent-override: 93.55%;
+  descent-override: 20.79%;
+  line-gap-override: 0%;
+  size-adjust: 96.21%;
+}
+
 @theme {
-  --font-sans: "Anek Latin Variable", "Anek Devanagari Variable", "Anek Kannada Variable", system-ui, sans-serif;
+  /* See fonts.ts. Each variable names an Anek font; the fallback below stands in for Latin while it loads. */
+  --font-sans: var(--font-anek-latin), "Anek Latin Fallback", var(--font-anek-devanagari), var(--font-anek-kannada), system-ui, sans-serif;
 
   /* Deep navy text on light aqua glass. Every pair below meets WCAG AA on sheet, glass and paper. */
   --color-ink: #0b1f3a;
