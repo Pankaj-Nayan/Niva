@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/errors";
 import type { CallStart, Language } from "@/lib/api/types";
 import { readEvent, type AgentState, type CallEvent, type EndReason } from "@/lib/call-events";
 import { connectLiveKit, type CallLine, type Connect } from "@/lib/call-line";
+import { setNivaSpeaking } from "@/lib/niva-speaking";
 
 const ENGLISH = {
   call: "Talk on a call",
@@ -114,6 +115,13 @@ export function useVoiceCall({ api, onCaption, onExpired, connect = connectLiveK
   useEffect(() => {
     caption.current = onCaption;
   });
+
+  // Niva's figure moves her mouth while the assistant speaks on the call
+  const speaking = state.phase === "live" && state.agent === "speaking";
+  useEffect(() => {
+    setNivaSpeaking("call", speaking);
+    return () => setNivaSpeaking("call", false);
+  }, [speaking]);
 
   const handle = useCallback((event: CallEvent) => {
     switch (event.type) {
