@@ -25,9 +25,13 @@ the shading and the eyes are bit-exact. Every lossy texture is above 43 dB PSNR 
 visible difference in a side-by-side render. Model size 10.78 MB to 5.98 MB (textures 6.8 MB to 1.7 MB);
 geometry, bones, expressions and meta are untouched.
 
-**The still** (`niva-still.webp`, 760×952, 39 KB) is one frame of the same model as Niva draws it, with a
-transparent background. It is shown until the model is ready, and instead of it with reduced motion, without
+**The still** (`niva-still.webp`, 760×950, 38 KB) is the first frame of the same model as Niva draws it, from her
+head to below the knees, at rest, with a transparent background. It is shown until the model is ready, and instead of it with reduced motion, without
 WebGL, with Save-Data, on a slow connection or on a low-end phone.
+
+**Her movements** (the wave, breathing, shifting her weight, blinking, the mouth while she speaks) are rotations of
+the model's own humanoid bones and expressions, written in Niva's code (`receptionist-motion.ts`). No animation
+files are used.
 
 The page draws the model with three.js; its textures are decoded with `createImageBitmap`, so the content
 security policy did not need `blob:` URLs.

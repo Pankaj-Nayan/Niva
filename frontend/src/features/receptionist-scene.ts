@@ -2,6 +2,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import {
   AmbientLight,
   DirectionalLight,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -13,21 +14,27 @@ import {
 } from "three";
 import { GLTFLoader, type GLTFLoaderPlugin, type GLTFParser } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** The visible height of the picture, in metres: head and shoulders. */
-const VIEW_HEIGHT = 0.5;
+import { BONES, LOWER_ARM_ORDER, poseAt, WAVE_SECONDS, type Bone } from "@/features/receptionist-motion";
+
 const FIELD_OF_VIEW = 24; // degrees
+/** Above the head bone: the top of the hair. Below the knees: where the picture ends. In metres. */
+const ABOVE_HEAD = 0.2;
+const BELOW_KNEES = 0.2;
 
 export type ReceptionistScene = {
   /** The mouth moves as if speaking while this is on. */
   setTalking(talking: boolean): void;
+  /** One wave of the right hand; returns how long it lasts, in milliseconds. */
+  wave(): number;
   /** Stops drawing and frees every WebGL resource. */
   stop(): void;
 };
 
 /**
- * Draws Niva, the receptionist, head and shoulders: breathing, blinking, eyes on the visitor, and the mouth
- * moving while she greets. No headset: her hair covers the ears, and a simple one looked wrong.
- * Loaded on its own (see receptionist-model.ts), so three.js is not in the page's code.
+ * Draws Niva, the receptionist, from her head to below the knees: breathing, blinking, shifting her weight, eyes
+ * on the visitor, waving when asked (see receptionist-motion.ts) and the mouth moving while she speaks. No headset:
+ * her hair covers the ears, and a simple one looked wrong. Loaded on its own (see receptionist-model.ts), so
+ * three.js is not in the page's code.
  *
  * Resolves once the first frame is drawn, so the still image can be swapped for it without a jump.
  */
@@ -62,25 +69,50 @@ export async function startReceptionist(canvas: HTMLCanvasElement, modelUrl: str
   sun.position.set(0.6, 1.6, 1.6);
   scene.add(sun);
 
-  // Arms down, from the T-pose models are made in
   const humanoid = vrm.humanoid;
-  humanoid.getNormalizedBoneNode("leftUpperArm")?.rotation.set(0, 0, -1.25);
-  humanoid.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0, 0, 1.25);
-  humanoid.getNormalizedBoneNode("leftLowerArm")?.rotation.set(0, 0, -0.15);
-  humanoid.getNormalizedBoneNode("rightLowerArm")?.rotation.set(0, 0, 0.15);
+  const nodes = new Map<Bone, Object3D>();
+  for (const bone of BONES) {
+    const node = humanoid.getNormalizedBoneNode(bone);
+    if (node) {
+      if (bone === "leftLowerArm" || bone === "rightLowerArm") {
+        node.rotation.order = LOWER_ARM_ORDER;
+      }
+      nodes.set(bone, node);
+    }
+  }
+  const hips = nodes.get("hips");
+  const hipsRest = hips?.position.clone() ?? new Vector3();
+
+  const pose = (time: number, waveAge: number | null, talkAge: number | null) => {
+    const next = poseAt(time, waveAge, talkAge);
+    for (const [bone, node] of nodes) {
+      const rotation = next.bones[bone];
+      node.rotation.set(rotation.x, rotation.y, rotation.z, node.rotation.order);
+    }
+    hips?.position.set(hipsRest.x + next.hipsShift, hipsRest.y, hipsRest.z);
+    vrm.expressionManager?.setValue("happy", next.happy);
+    vrm.expressionManager?.setValue("aa", next.aa);
+  };
+  pose(0, null, null);
   vrm.update(0);
 
-  const head = humanoid.getNormalizedBoneNode("head");
-  const chest = humanoid.getNormalizedBoneNode("upperChest") ?? humanoid.getNormalizedBoneNode("chest");
-  const headCentre = (head?.getWorldPosition(new Vector3()) ?? new Vector3(0, 1.4, 0)).add(new Vector3(0, 0.06, 0));
+  // Framed from her own measurements: from the top of the hair to below the knees, centred
+  const top = (humanoid.getNormalizedBoneNode("head")?.getWorldPosition(new Vector3()).y ?? 1.4) + ABOVE_HEAD;
+  const knees = humanoid.getNormalizedBoneNode("leftLowerLeg")?.getWorldPosition(new Vector3()).y ?? 0.45;
+  const bottom = knees - BELOW_KNEES;
+  const viewHeight = top - bottom;
+  const centre = new Vector3(0, (top + bottom) / 2, 0);
 
-  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 10);
-  const distance = VIEW_HEIGHT / 2 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
-  const aim = headCentre.clone().add(new Vector3(0, -0.11, 0)); // head in the upper part, shoulders below
-  camera.position.set(aim.x, aim.y + 0.02, aim.z + distance);
-  camera.lookAt(aim);
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 20);
+  const distance = viewHeight / 2 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
+  camera.position.set(centre.x, centre.y, centre.z + distance);
+  camera.lookAt(centre);
   if (vrm.lookAt) {
     vrm.lookAt.target = camera; // her eyes follow the visitor
+  }
+  // Let the hair and the sleeves fall from the T-pose before the first frame: a second of updates, nothing drawn
+  for (let step = 0; step < 60; step++) {
+    vrm.update(1 / 60);
   }
 
   const resize = () => {
@@ -101,21 +133,19 @@ export async function startReceptionist(canvas: HTMLCanvasElement, modelUrl: str
   visibility.observe(canvas);
 
   const timer = new Timer();
+  // Her own clock: it moves on by each frame's step, at most a tenth of a second. A slow frame (the first ones
+  // compile shaders) or a hidden tab doesn't skip a wave or a word; she carries on where she was.
+  let time = 0;
   let talkingSince: number | null = null;
+  let wavingSince: number | null = null;
   let nextBlink = 2 + Math.random() * 2;
   let frame = 0;
 
   const draw = () => {
     timer.update();
     const delta = Math.min(timer.getDelta(), 0.1);
-    const time = timer.getElapsed();
-    if (chest) {
-      chest.rotation.x = Math.sin(time * 1.3) * 0.015; // breathing
-    }
-    if (head) {
-      head.rotation.y = Math.sin(time * 0.45) * 0.035;
-      head.rotation.z = Math.sin(time * 0.3) * 0.02;
-    }
+    time += delta;
+    pose(time, wavingSince === null ? null : time - wavingSince, talkingSince === null ? null : time - talkingSince);
     const expressions = vrm.expressionManager;
     if (expressions) {
       const sinceBlink = time - nextBlink;
@@ -123,9 +153,6 @@ export async function startReceptionist(canvas: HTMLCanvasElement, modelUrl: str
       if (sinceBlink >= 0.16) {
         nextBlink = time + 3 + Math.random() * 2.5;
       }
-      // Syllables: an open-close rhythm that varies, not a steady flap
-      const speaking = talkingSince === null ? 0 : Math.max(0, Math.sin((time - talkingSince) * 11) * (0.55 + 0.25 * Math.sin((time - talkingSince) * 2.3)));
-      expressions.setValue("aa", speaking);
     }
     vrm.update(delta);
     renderer.render(scene, camera);
@@ -142,7 +169,11 @@ export async function startReceptionist(canvas: HTMLCanvasElement, modelUrl: str
 
   return {
     setTalking(talking) {
-      talkingSince = talking ? timer.getElapsed() : null;
+      talkingSince = talking ? time : null;
+    },
+    wave() {
+      wavingSince = time;
+      return WAVE_SECONDS * 1000;
     },
     stop() {
       cancelAnimationFrame(frame);
