@@ -6,6 +6,13 @@ type Message = MyMessages["appointments"][number]["messages"][number];
 
 export type CareTexts = {
   title: string;
+  /** Above the heading of the start page, and at the top of the sidebar. */
+  eyebrow: string;
+  homeTitle: string;
+  homeLine: (hospital: string) => string;
+  open: string;
+  /** The ways the hospital can write to the patient, under Messages in the sidebar. */
+  channels: { show: string; whatsApp: string; telegram: string; on: string; off: string; notOffered: string; signIn: string; telegramStatus: string; whatsAppNotOffered: string; telegramExplain: string };
   /** The bar at the bottom of every page. */
   nav: { label: string; home: string; chat: string; myCare: string };
   back: string;
@@ -40,6 +47,22 @@ export type CareTexts = {
 export const CARE_TEXTS: Record<Language, CareTexts> = {
   ENGLISH: {
     title: "Services",
+    eyebrow: "Patient services",
+    homeTitle: "How can we help today?",
+    homeLine: (hospital) => `Niva is ${hospital}'s receptionist. Talk or chat any time, in Kannada, Hindi or English.`,
+    open: "Open",
+    channels: {
+      show: "WhatsApp and Telegram",
+      whatsApp: "WhatsApp",
+      telegram: "Telegram",
+      on: "On",
+      off: "Off",
+      notOffered: "Not offered here",
+      signIn: "Confirm your number to see",
+      telegramStatus: "Not in this app yet",
+      whatsAppNotOffered: "This hospital does not send messages on WhatsApp.",
+      telegramExplain: "Telegram can't be switched on in this app yet. Ask at the reception for the hospital's Telegram chat.",
+    },
     nav: { label: "Main", home: "Home", chat: "Chat", myCare: "My care" },
     back: "Back",
     backTo: (place) => `Back to ${place}`,
@@ -102,6 +125,22 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   },
   HINDI: {
     title: "सेवाएँ",
+    eyebrow: "मरीज़ सेवाएँ",
+    homeTitle: "आज हम कैसे मदद करें?",
+    homeLine: (hospital) => `Niva, ${hospital} की रिसेप्शनिस्ट है। कभी भी कन्नड़, हिंदी या अंग्रेज़ी में बात या चैट करें।`,
+    open: "खोलें",
+    channels: {
+      show: "WhatsApp और Telegram",
+      whatsApp: "WhatsApp",
+      telegram: "Telegram",
+      on: "चालू",
+      off: "बंद",
+      notOffered: "यहाँ उपलब्ध नहीं",
+      signIn: "देखने के लिए नंबर की पुष्टि करें",
+      telegramStatus: "अभी इस ऐप में नहीं",
+      whatsAppNotOffered: "यह अस्पताल WhatsApp पर संदेश नहीं भेजता।",
+      telegramExplain: "Telegram अभी इस ऐप में चालू नहीं किया जा सकता। अस्पताल की Telegram चैट के बारे में रिसेप्शन पर पूछें।",
+    },
     nav: { label: "मुख्य", home: "होम", chat: "चैट", myCare: "मेरी देखभाल" },
     back: "वापस",
     backTo: (place) => `वापस: ${place}`,
@@ -164,6 +203,22 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   },
   KANNADA: {
     title: "ಸೇವೆಗಳು",
+    eyebrow: "ರೋಗಿ ಸೇವೆಗಳು",
+    homeTitle: "ಇಂದು ನಾವು ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
+    homeLine: (hospital) => `Niva, ${hospital} ಆಸ್ಪತ್ರೆಯ ಸ್ವಾಗತಕಾರರು. ಕನ್ನಡ, ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಮಾತನಾಡಿ ಅಥವಾ ಚಾಟ್ ಮಾಡಿ.`,
+    open: "ತೆರೆಯಿರಿ",
+    channels: {
+      show: "WhatsApp ಮತ್ತು Telegram",
+      whatsApp: "WhatsApp",
+      telegram: "Telegram",
+      on: "ಆನ್",
+      off: "ಆಫ್",
+      notOffered: "ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ",
+      signIn: "ನೋಡಲು ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ",
+      telegramStatus: "ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ",
+      whatsAppNotOffered: "ಈ ಆಸ್ಪತ್ರೆ WhatsApp ನಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+      telegramExplain: "Telegram ಅನ್ನು ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇನ್ನೂ ಆನ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಆಸ್ಪತ್ರೆಯ Telegram ಚಾಟ್ ಬಗ್ಗೆ ಸ್ವಾಗತ ಕೌಂಟರ್‌ನಲ್ಲಿ ಕೇಳಿ.",
+    },
     nav: { label: "ಮುಖ್ಯ", home: "ಮುಖಪುಟ", chat: "ಚಾಟ್", myCare: "ನನ್ನ ಆರೈಕೆ" },
     back: "ಹಿಂದೆ",
     backTo: (place) => `ಹಿಂದೆ: ${place}`,

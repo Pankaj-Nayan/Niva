@@ -55,6 +55,7 @@ export function MyMessages({ api, language, onExpired }: Props) {
   return (
     <div className="grid gap-6">
       <WhatsApp api={api} language={language} />
+      <Telegram language={language} />
       {appointments.length === 0 && <p>{texts.none}</p>}
       <ul className="grid gap-6">
         {appointments.map((about) => (
@@ -111,13 +112,21 @@ function WhatsApp({ api, language }: Pick<Props, "api" | "language">) {
       ),
     onSuccess: (data) => client.setQueryData(["my-whatsapp"], data),
   });
-  if (!choice.data?.offered) {
+  if (!choice.data) {
     return null;
+  }
+  if (!choice.data.offered) {
+    return (
+      <p id="whatsapp" className="scroll-mt-4 text-ink-soft">
+        {CARE_TEXTS[language].channels.whatsAppNotOffered}
+      </p>
+    );
   }
   return (
     <section
+      id="whatsapp"
       aria-labelledby="my-whatsapp"
-      className="grid gap-2 rounded-md border border-rule p-3"
+      className="grid scroll-mt-4 gap-2 rounded-xl border border-rule bg-sheet/80 p-4"
     >
       <h2 id="my-whatsapp" className="text-lg">
         {texts.title}
@@ -136,6 +145,23 @@ function WhatsApp({ api, language }: Pick<Props, "api" | "language">) {
         {choice.data.optedIn ? texts.stop : texts.start}
       </Button>
       {choose.isError && <p role="alert">{texts.failed}</p>}
+    </section>
+  );
+}
+
+/** Where the sidebar's Telegram item leads: what the patient can do about Telegram today. */
+function Telegram({ language }: { language: Language }) {
+  const texts = CARE_TEXTS[language].channels;
+  return (
+    <section
+      id="telegram"
+      aria-labelledby="my-telegram"
+      className="grid scroll-mt-4 gap-1 rounded-xl border border-rule bg-sheet/80 p-4"
+    >
+      <h2 id="my-telegram" className="text-lg">
+        {texts.telegram}
+      </h2>
+      <p className="text-ink-soft">{texts.telegramExplain}</p>
     </section>
   );
 }

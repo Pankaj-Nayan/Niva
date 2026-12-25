@@ -136,14 +136,65 @@ test("the bar, Back and the profile speak Hindi and Kannada", async ({ page, con
 test.describe("on a desktop", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the bar stays with the page column, at the bottom", async ({ page, context }) => {
+  test("a sidebar on the left takes the place of the bar, marks where you are and keeps Back", async ({ page, context }) => {
     await new FakeBackend("RECEPTIONIST").attach(context, false);
     await page.goto("/care/city-general/talk");
-    const box = await bar(page).boundingBox();
+    const sidebar = bar(page); // the same name as the phone's bar: there is only ever one of them
+    await expect(sidebar).toHaveCount(1);
+    const box = await sidebar.boundingBox();
     const column = await page.getByRole("main").boundingBox();
-    expect(box?.x).toBe(column?.x);
-    expect(box?.width).toBe(column?.width);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(800 - 2);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(column?.x ?? 0); // left of the page
+    await expect(sidebar.getByRole("link")).toHaveText(["Home", "Talk to Niva", "Messages", "My Care", "Blood Finder"]);
+    await expect(sidebar.getByRole("link", { name: "Talk to Niva" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Back to Home" })).toBeVisible();
+    for (const link of await sidebar.getByRole("link").all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+
+    // Messages opens to its channels, with the keyboard too
+    const channels = sidebar.getByRole("button", { name: "WhatsApp and Telegram" });
+    await expect(channels).toHaveAttribute("aria-expanded", "false");
+    await channels.focus();
+    await page.keyboard.press("Enter");
+    await expect(channels).toHaveAttribute("aria-expanded", "true");
+    await expect(sidebar.getByRole("link", { name: /^WhatsApp/ })).toContainText("Confirm your number to see");
+    await expect(sidebar.getByRole("link", { name: /^Telegram/ })).toContainText("Not in this app yet");
+    await sidebar.getByRole("link", { name: "Blood Finder" }).click();
+    await expect(page).toHaveURL("/care/city-general/blood");
+    await expect(page.getByRole("heading", { name: "Blood Finder", level: 1 })).toBeFocused();
+    await expect(sidebar.getByRole("link", { name: "Blood Finder" })).toHaveAttribute("aria-current", "page");
+
+    // The language at the bottom: one letter or two, the whole name for screen readers
+    await sidebar.locator("..").getByRole("button", { name: "ಕನ್ನಡ" }).click();
+    await expect(page.getByRole("navigation", { name: "ಮುಖ್ಯ" }).getByRole("link", { name: "ರಕ್ತ ಹುಡುಕಿ" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "ಕನ್ನಡ" })).toHaveText("ಕ");
+  });
+
+  test("signed in, the sidebar shows whether WhatsApp is on, and leads to it on the Messages page", async ({ page, context }) => {
+    const backend = new FakeBackend("RECEPTIONIST");
+    backend.whatsApp.enabled = true;
+    backend.whatsAppOptIn = true;
+    await backend.attach(context, false);
+    await page.goto("/care/city-general/messages");
+    await signIn(page);
+    const sidebar = bar(page);
+    await expect(sidebar.getByRole("button", { name: "WhatsApp and Telegram" })).toHaveAttribute("aria-expanded", "true"); // open on Messages
+    await expect(sidebar.getByRole("link", { name: /^WhatsApp/ })).toContainText("On");
+    await sidebar.getByRole("link", { name: /^Telegram/ }).click();
+    await expect(page).toHaveURL("/care/city-general/messages#telegram");
+    await expect(page.getByRole("region", { name: "Telegram" })).toBeInViewport();
+  });
+
+  test("the start page lays the services out in two columns, Talk to Niva first and dark", async ({ page, context }) => {
+    await new FakeBackend("RECEPTIONIST").attach(context, false);
+    await page.goto("/care/city-general");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How can we help today?");
+    const cards = page.getByRole("navigation", { name: "Services" }).getByRole("link");
+    await expect(cards).toHaveCount(4);
+    const [talk, messages, myCare] = await Promise.all([0, 1, 2].map(async (index) => cards.nth(index).boundingBox()));
+    expect(messages!.y).toBeCloseTo(talk!.y, 0);
+    expect(myCare!.y).toBeGreaterThan(talk!.y + talk!.height - 1);
+    await expect(cards.nth(0)).toHaveCSS("color", "rgb(255, 255, 255)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
   });
 });

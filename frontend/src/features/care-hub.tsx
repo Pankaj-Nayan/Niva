@@ -1,8 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+
+import { NivaMark, NivaSign } from "@/components/brand";
 
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { BloodHelp } from "@/features/blood-help";
@@ -16,9 +19,9 @@ import { InstallHint, NextVisit, useNewMessages, usePatientAppWorker } from "@/f
 import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { Problem } from "@/features/patient-problem";
-import { deviceApi, patientApi } from "@/lib/api/client";
+import { call, deviceApi, patientApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import type { Language, PatientToken } from "@/lib/api/types";
+import type { Language, PatientToken, WhatsAppChoice } from "@/lib/api/types";
 import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
 
 const SERVICES: Service[] = ["talk", "messages", "my-care", "blood"];
@@ -107,68 +110,77 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   }, [service]);
 
   const name = hospital.data?.name ?? "Niva";
+  const token = access.kind === "in" ? access.token : undefined;
+  const nav = !hospital.error;
   return (
-    <main lang={LANGUAGES[language].tag} className="mx-auto flex h-dvh max-w-2xl flex-col bg-sheet">
-      <header className="flex items-end justify-between gap-4 bg-accent px-4 py-3 text-white">
-        <div>
+    <div lang={LANGUAGES[language].tag} className="aqua-wall md:grid md:grid-cols-[17rem_minmax(0,1fr)]">
+      {nav && <Sidebar slug={slug} language={language} service={service} hospital={hospital.data?.name} token={token} />}
+      <main className="flex h-dvh min-w-0 flex-col">
+        <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
+        <header className={`mx-auto w-full px-4 md:mx-0 pt-4 pb-3 md:px-10 md:pt-10 md:pb-6 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
           {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
-          {service && <p className="text-sm">{name}</p>}
-          <h1 ref={heading} tabIndex={-1} className="text-xl">
-            {service ? labels.services[service].name : name}
+          <p className="text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">{service ? name : labels.eyebrow}</p>
+          <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
+            {service ? labels.services[service].name : labels.homeTitle}
           </h1>
-          <p className="text-sm">{texts.emergency}</p>
-        </div>
-      </header>
-      {hospital.isPending && (
-        <p role="status" className="p-4 text-ink-soft">
-          {texts.loading}
-        </p>
-      )}
-      {hospital.error && (
-        <div className="p-4">
-          <Problem>{hospital.error instanceof ApiError && hospital.error.status === 404 ? texts.unavailable : texts.failed}</Problem>
-        </div>
-      )}
-      {hospital.data && (
-        <>
-          {!service && <Services slug={slug} language={language} token={access.kind === "in" ? access.token : undefined} />}
-          {service === "blood" && (
-            <div className="grow overflow-y-auto p-4">
-              <BloodHelp slug={slug} language={language} token={access.kind === "in" ? access.token : undefined} />
-            </div>
-          )}
-          {access.kind === "in" ? (
-            <Verified key={access.token} slug={slug} token={access.token} language={language} voice={voice} service={service} onRestart={restart} onSignedOut={signedOut} />
-          ) : (
-            service &&
-            service !== "blood" && (
-              <div className="grid gap-5 overflow-y-auto p-4">
-                {access.kind === "checking" && (
-                  <p role="status" className="text-ink-soft">
-                    {texts.resuming}
-                  </p>
-                )}
-                {access.kind === "offline" && (
-                  <>
-                    <Problem>{texts.failed}</Problem>
-                    <Button look="primary" className="min-h-12 justify-self-start" onClick={() => void resume("start")}>
-                      {labels.retry}
-                    </Button>
-                  </>
-                )}
-                {access.kind === "out" && (
-                  <>
-                    {access.expired && <Problem>{texts.expired}</Problem>}
-                    <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
-                  </>
-                )}
+          {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
+          <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
+        </header>
+        <div className={`mx-auto flex min-h-0 w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
+          <div className={service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
+            {hospital.isPending && (
+              <p role="status" className="p-4 text-ink-soft">
+                {texts.loading}
+              </p>
+            )}
+            {hospital.error && (
+              <div className="p-4">
+                <Problem>{hospital.error instanceof ApiError && hospital.error.status === 404 ? texts.unavailable : texts.failed}</Problem>
               </div>
-            )
-          )}
-        </>
-      )}
-      {!hospital.error && <BottomNav slug={slug} language={language} service={service} />}
-    </main>
+            )}
+            {hospital.data && (
+              <>
+                {!service && <Services slug={slug} language={language} token={token} />}
+                {service === "blood" && (
+                  <div className="grow overflow-y-auto p-4 md:p-6">
+                    <BloodHelp slug={slug} language={language} token={token} />
+                  </div>
+                )}
+                {access.kind === "in" ? (
+                  <Verified key={access.token} slug={slug} token={access.token} language={language} voice={voice} service={service} onRestart={restart} onSignedOut={signedOut} />
+                ) : (
+                  service &&
+                  service !== "blood" && (
+                    <div className="grid gap-5 overflow-y-auto p-4 md:p-6">
+                      {access.kind === "checking" && (
+                        <p role="status" className="text-ink-soft">
+                          {texts.resuming}
+                        </p>
+                      )}
+                      {access.kind === "offline" && (
+                        <>
+                          <Problem>{texts.failed}</Problem>
+                          <Button look="primary" className="min-h-12 justify-self-start" onClick={() => void resume("start")}>
+                            {labels.retry}
+                          </Button>
+                        </>
+                      )}
+                      {access.kind === "out" && (
+                        <>
+                          {access.expired && <Problem>{texts.expired}</Problem>}
+                          <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
+                        </>
+                      )}
+                    </div>
+                  )
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        {nav && <BottomNav slug={slug} language={language} service={service} />}
+      </main>
+    </div>
   );
 }
 
@@ -189,7 +201,7 @@ function BackLink({ slug, language, to }: { slug: string; language: Language; to
           router.back();
         }
       }}
-      className="-ms-1 mb-1 inline-flex min-h-12 min-w-12 items-center gap-1 px-1 font-medium underline underline-offset-4 outline-offset-[-3px] focus-visible:outline-white"
+      className="-ms-1 mb-1 inline-flex min-h-12 min-w-12 items-center gap-1 px-1 font-medium text-accent underline underline-offset-4"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2">
         <path d="M15 5l-7 7 7 7" />
@@ -201,16 +213,145 @@ function BackLink({ slug, language, to }: { slug: string; language: Language; to
 
 type Tab = { href: string; label: string; current: boolean; icon: string };
 
-/** Always at the bottom, within reach of a thumb: the start page, the chat and My Care. */
+const ICONS = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  talk: "M4 5h16v11H9l-5 4z",
+  messages: "M4 5h12v8H8l-4 3zM20 9v9l-3-2.5h-6",
+  "my-care": "M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9c0-4 4-6 8-6s8 2 8 6",
+  blood: "M12 3c3 4.2 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.8 6-11z",
+};
+
+function Icon({ path, className = "size-6" }: { path: string; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`shrink-0 fill-none stroke-current stroke-2 ${className}`}>
+      <path d={path} strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * On a phone: the Niva sign with the hospital's name at the top, and on the start page the language switch. The
+ * services choose their language in their own first step. The sidebar has both on a desktop.
+ */
+function PhoneTop({ slug, language, hospital, languages }: { slug: string; language: Language; hospital?: string; languages: boolean }) {
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/70 bg-white/60 px-4 py-2 backdrop-blur md:hidden">
+      <Link href={`/care/${slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5">
+        <NivaMark />
+        <span className="min-w-0 leading-tight">
+          <span className="block text-lg font-semibold text-navy">Niva</span>
+          {hospital && <span className="block truncate text-xs text-ink-soft">{hospital}</span>}
+        </span>
+      </Link>
+      {languages && <LanguageChoice label={TEXTS[language].language} value={language} onChange={rememberLanguage} order={SIDEBAR_LANGUAGES} short />}
+    </div>
+  );
+}
+
+const SIDEBAR_LANGUAGES: readonly Language[] = ["KANNADA", "HINDI", "ENGLISH"];
+
+/**
+ * On a desktop: every service in a column on the left, where you are marked, and the language at the bottom.
+ * Messages opens to show the channels the hospital can write on, with their state.
+ */
+function Sidebar({ slug, language, service, hospital, token }: { slug: string; language: Language; service?: Service; hospital?: string; token?: string }) {
+  const labels = CARE_TEXTS[language];
+  const [open, setOpen] = useState(service === "messages");
+  if (service === "messages" && !open) {
+    setOpen(true);
+  }
+  const item = (current: boolean) =>
+    `flex min-h-12 grow items-center gap-3 rounded-xl px-3 font-medium transition-colors ${current ? "border border-white bg-white/85 text-navy shadow-card" : "text-ink hover:bg-white/50"}`;
+  const link = (place: Place, label: string) => (
+    <Link href={place === "home" ? `/care/${slug}` : `/care/${slug}/${place}`} aria-current={(place === "home" ? !service : service === place) ? "page" : undefined} className={item(place === "home" ? !service : service === place)}>
+      <Icon path={ICONS[place]} className="size-5 text-accent" />
+      {label}
+    </Link>
+  );
+  return (
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-white/70 bg-white/45 px-4 py-6 backdrop-blur-md md:flex">
+      <div className="px-2">
+        <NivaSign href={`/care/${slug}`} />
+        {hospital && <p className="mt-1 text-sm text-ink-soft">{hospital}</p>}
+      </div>
+      <nav aria-label={labels.nav.label} className="grid gap-1">
+        <p className="px-3 pb-1 text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">{labels.eyebrow}</p>
+        <ul className="grid gap-1">
+          <li>{link("home", labels.nav.home)}</li>
+          <li>{link("talk", labels.services.talk.name)}</li>
+          <li>
+            <div className="flex items-center gap-1">
+              {link("messages", labels.services.messages.name)}
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls="sidebar-channels"
+                aria-label={labels.channels.show}
+                onClick={() => setOpen(!open)}
+                className="grid size-12 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-white/50"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-5 fill-none stroke-current stroke-2 transition-transform ${open ? "rotate-180" : ""}`}>
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+            <ul id="sidebar-channels" hidden={!open} className="mt-1 ms-5 grid gap-1 border-s-2 border-white/80 ps-2">
+              <li>
+                <Channel href={`/care/${slug}/messages#whatsapp`} name={labels.channels.whatsApp} icon="M5 19l1.2-3.6A7.5 7.5 0 1112 19.5a7.4 7.4 0 01-3.4-.8z">
+                  {token ? <WhatsAppState key={token} token={token} language={language} /> : labels.channels.signIn}
+                </Channel>
+              </li>
+              <li>
+                <Channel href={`/care/${slug}/messages#telegram`} name={labels.channels.telegram} icon="M21 4L3 11l6 2 2 6 3-4 5 4z">
+                  {labels.channels.telegramStatus}
+                </Channel>
+              </li>
+            </ul>
+          </li>
+          <li>{link("my-care", labels.services["my-care"].name)}</li>
+          <li>{link("blood", labels.services.blood.name)}</li>
+        </ul>
+      </nav>
+      <div className="mt-auto px-1">
+        <LanguageChoice label={TEXTS[language].language} value={language} onChange={rememberLanguage} order={SIDEBAR_LANGUAGES} short />
+      </div>
+    </aside>
+  );
+}
+
+function Channel({ href, name, icon, children }: { href: string; name: string; icon: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-white/50">
+      <Icon path={icon} className="size-5 text-accent" />
+      <span className="leading-tight">
+        <span className="block font-medium text-ink">{name}</span>
+        <span className="block text-xs text-ink-soft">{children}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Whether the patient gets the hospital's messages on WhatsApp: their own choice, read with the same question as the Messages page. */
+function WhatsAppState({ token, language }: { token: string; language: Language }) {
+  const labels = CARE_TEXTS[language].channels;
+  const [api] = useState(() => patientApi(token));
+  const choice = useQuery({ queryKey: ["my-whatsapp"], queryFn: () => call<WhatsAppChoice>(api.GET("/api/v1/my-care/whatsapp")), staleTime: 0, gcTime: 0 });
+  if (!choice.data) {
+    return "…";
+  }
+  return !choice.data.offered ? labels.notOffered : choice.data.optedIn ? labels.on : labels.off;
+}
+
+/** On a phone: always at the bottom, within reach of a thumb: the start page, the chat and My Care. */
 function BottomNav({ slug, language, service }: { slug: string; language: Language; service?: Service }) {
   const labels = CARE_TEXTS[language].nav;
   const tabs: Tab[] = [
-    { href: `/care/${slug}`, label: labels.home, current: !service, icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
-    { href: `/care/${slug}/talk`, label: labels.chat, current: service === "talk", icon: "M4 5h16v11H9l-5 4z" },
-    { href: `/care/${slug}/my-care`, label: labels.myCare, current: service === "my-care", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9c0-4 4-6 8-6s8 2 8 6" },
+    { href: `/care/${slug}`, label: labels.home, current: !service, icon: ICONS.home },
+    { href: `/care/${slug}/talk`, label: labels.chat, current: service === "talk", icon: ICONS.talk },
+    { href: `/care/${slug}/my-care`, label: labels.myCare, current: service === "my-care", icon: ICONS["my-care"] },
   ];
   return (
-    <nav aria-label={labels.label} className="mt-auto shrink-0 border-t border-rule bg-sheet pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label={labels.label} className="mt-auto shrink-0 border-t border-white/80 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="grid grid-cols-3">
         {tabs.map((tab) => (
           <li key={tab.href}>
@@ -234,26 +375,37 @@ function BottomNav({ slug, language, service }: { slug: string; language: Langua
 function Services({ slug, language, token }: { slug: string; language: Language; token?: string }) {
   const labels = CARE_TEXTS[language];
   return (
-    <div className="grid gap-6 overflow-y-auto p-4">
+    <div className="grid content-start gap-6 overflow-y-auto px-4 pt-2 pb-6 md:px-0">
       {token && <NextVisit key={token} token={token} slug={slug} language={language} />}
       {token && <TodaysMedicines key={token} token={token} language={language} />}
-      <LanguageChoice label={TEXTS[language].language} value={language} onChange={rememberLanguage} />
       <nav aria-label={labels.title}>
-        <ul className="grid gap-3">
-          {SERVICES.map((service) => (
-            <li key={service}>
-              <Link
-                href={`/care/${slug}/${service}`}
-                className={`block rounded-md px-5 ${service === "talk" ? "bg-accent pt-10 pb-5 text-white hover:bg-accent-deep" : "border border-ink-soft/50 py-4 hover:border-accent hover:text-accent"}`}
-              >
-                <span className={`block font-semibold ${service === "talk" ? "text-3xl" : "text-xl"}`}>
-                  {labels.services[service].name}
-                  {service === "messages" && token && <NewMessages key={token} token={token} slug={slug} language={language} />}
-                </span>
-                {labels.services[service].hint}
-              </Link>
-            </li>
-          ))}
+        <ul className="grid gap-4 md:grid-cols-2">
+          {SERVICES.map((service) => {
+            const featured = service === "talk";
+            return (
+              <li key={service}>
+                <Link
+                  href={`/care/${slug}/${service}`}
+                  className={`group flex h-full min-h-44 flex-col gap-2 rounded-card p-6 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${featured ? "featured" : "glass hover:border-accent/40"}`}
+                >
+                  <span className={`mb-2 grid size-12 place-items-center rounded-full ${featured ? "bg-white/15 text-white" : "bg-accent-tint text-accent"}`}>
+                    <Icon path={ICONS[service]} />
+                  </span>
+                  <span className={`block text-xl font-semibold ${featured ? "text-white" : "text-navy"}`}>
+                    {labels.services[service].name}
+                    {service === "messages" && token && <NewMessages key={token} token={token} slug={slug} language={language} />}
+                  </span>
+                  <span className={featured ? "text-white/90" : "text-ink-soft"}>{labels.services[service].hint}</span>
+                  <span aria-hidden="true" className={`mt-auto inline-flex items-center gap-1.5 pt-2 font-semibold ${featured ? "text-white" : "text-accent"}`}>
+                    {labels.open}
+                    <svg viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none">
+                      <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
       <InstallHint language={language} />
@@ -298,12 +450,12 @@ function Verified({ slug, token, language, voice, service, onRestart, onSignedOu
           <Assistant api={api} language={spoken} texts={TEXTS[spoken]} voice={voice} visible={service === "talk"} onRestart={onRestart} onDeclined={() => setDeclined(true)} />
         )}
       </div>
-      <div className={service === "my-care" ? "grow overflow-y-auto p-4" : "hidden"}>
+      <div className={service === "my-care" ? "grow overflow-y-auto p-4 md:p-6" : "hidden"}>
         <MyCare api={api} language={language} visible={service === "my-care"} onExpired={expired} profile={{ slug, onSignedOut }} />
         {service === "my-care" && <MyDevices slug={slug} api={api} language={language} onSignedOut={onSignedOut} />}
       </div>
       {service === "messages" && (
-        <div className="grow overflow-y-auto p-4">
+        <div className="grow overflow-y-auto p-4 md:p-6">
           <MyMessages api={api} language={language} onExpired={expired} />
           <MessagesRead token={token} slug={slug} />
         </div>
