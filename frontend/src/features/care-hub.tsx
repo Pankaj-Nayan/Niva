@@ -10,16 +10,16 @@ import { NivaMark, NivaSign } from "@/components/brand";
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { BloodHelp } from "@/features/blood-help";
 import { CARE_TEXTS, type Service } from "@/features/care-texts";
-import { Button } from "@/components/ui";
 import { MyCare } from "@/features/my-care";
 import { MyDevices } from "@/features/my-devices";
 import { TodaysMedicines } from "@/features/my-medicines";
 import { MyMessages } from "@/features/my-messages";
 import { InstallHint, NextVisit, useNewMessages, usePatientAppWorker } from "@/features/patient-app";
-import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
+import { Assistant, type CallChoice, usePublicHospital, Verification } from "@/features/patient-chat";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { Problem } from "@/features/patient-problem";
-import { Receptionist } from "@/features/receptionist";
+import { CallHero, PhoneStatus, ServiceAbout, ThingsToTry } from "@/features/service-stage";
+import { SERVICE_TEXTS, type StageService } from "@/features/service-texts";
 import { call, deviceApi, patientApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { Language, PatientToken, WhatsAppChoice } from "@/lib/api/types";
@@ -113,73 +113,83 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const name = hospital.data?.name ?? "Niva";
   const token = access.kind === "in" ? access.token : undefined;
   const nav = !hospital.error;
+  const stageTexts = SERVICE_TEXTS[language];
+  // Talk to Niva, My Care and Messages show the patient's phone between an explanation and examples to try
+  const stage = isStage(service) && hospital.data ? service : undefined;
+  const hero = (choice: CallChoice) => service === "talk" && hospital.data && <CallHero hospital={hospital.data.name} language={language} choice={choice} />;
+  const unreachable = hospital.error && !(hospital.error instanceof ApiError && hospital.error.status === 404);
   return (
-    <div lang={LANGUAGES[language].tag} className="aqua-wall md:grid md:grid-cols-[17rem_minmax(0,1fr)]">
+    <div lang={LANGUAGES[language].tag} className={`aqua-wall ${nav ? "md:grid md:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
       {nav && <Sidebar slug={slug} language={language} service={service} hospital={hospital.data?.name} token={token} />}
       <main className="flex h-dvh min-w-0 flex-col">
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
-        <header className={`mx-auto flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:mx-0 md:px-10 md:pt-10 md:pb-6 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
-          <div className="min-w-0">
-            {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
-            <p className="eyebrow">{service ? name : labels.eyebrow}</p>
-            <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
-              {service ? labels.services[service].name : labels.homeTitle}
-            </h1>
-            {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
-            <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
-          </div>
-          {service === "talk" && hospital.data && <Receptionist alt={labels.receptionist} size="small" className="mt-3 w-20 shrink-0 md:w-28" />}
-        </header>
-        <div className={`mx-auto flex min-h-0 w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
-          <div className={service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
-            {hospital.isPending && (
-              <p role="status" className="p-4 text-ink-soft">
-                {texts.loading}
-              </p>
-            )}
-            {hospital.error && (
-              <div className="p-4">
-                <Problem>{hospital.error instanceof ApiError && hospital.error.status === 404 ? texts.unavailable : texts.failed}</Problem>
+        <div className="flex min-h-0 grow flex-col overflow-y-auto">
+          {/* One element for every page, so the conversation in it lives on from one service to the next */}
+          <div className={stage ? STAGE : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
+            <header className={`flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:px-0 md:pt-10 md:pb-6 ${stage ? "[grid-area:head] lg:pt-0 lg:pb-0" : ""}`}>
+              <div className="min-w-0">
+                {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
+                <p className="eyebrow">{service ? name : labels.eyebrow}</p>
+                <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
+                  {service ? labels.services[service].name : labels.homeTitle}
+                </h1>
+                {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
+                <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
               </div>
-            )}
-            {hospital.data && (
-              <>
-                {!service && <Services slug={slug} language={language} token={token} />}
-                {service === "blood" && (
-                  <div className="grow overflow-y-auto p-4 md:p-6">
-                    <BloodHelp slug={slug} language={language} token={token} />
-                  </div>
-                )}
-                {access.kind === "in" ? (
-                  <Verified key={access.token} slug={slug} token={access.token} language={language} voice={voice} service={service} onRestart={restart} onSignedOut={signedOut} />
-                ) : (
-                  service &&
-                  service !== "blood" && (
-                    <div className="grid gap-5 overflow-y-auto p-4 md:p-6">
-                      {access.kind === "checking" && (
-                        <p role="status" className="text-ink-soft">
-                          {texts.resuming}
-                        </p>
-                      )}
-                      {access.kind === "offline" && (
-                        <>
-                          <Problem>{texts.failed}</Problem>
-                          <Button look="primary" className="min-h-12 justify-self-start" onClick={() => void resume("start")}>
-                            {labels.retry}
-                          </Button>
-                        </>
-                      )}
-                      {access.kind === "out" && (
-                        <>
-                          {access.expired && <Problem>{texts.expired}</Problem>}
-                          <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
-                        </>
-                      )}
+            </header>
+            <div className={stage ? `${PHONE} ${stage === "talk" ? "h-[calc(100dvh-8.5rem)] min-h-[34rem]" : ""}` : service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
+              {stage && <PhoneStatus />}
+              {hospital.isPending && (
+                <p role="status" className="p-4 text-ink-soft">
+                  {texts.loading}
+                </p>
+              )}
+              {hospital.error && (
+                <div className="p-4">
+                  {unreachable ? (
+                    <Problem action={{ label: labels.retry, onClick: () => void hospital.refetch(), busy: hospital.isFetching }}>{stageTexts.unreachable}</Problem>
+                  ) : (
+                    <Problem>{texts.unavailable}</Problem>
+                  )}
+                </div>
+              )}
+              {hospital.data && (
+                <>
+                  {!service && <Services slug={slug} language={language} token={token} />}
+                  {service === "blood" && (
+                    <div className="grow overflow-y-auto p-4 md:p-6">
+                      <BloodHelp slug={slug} language={language} token={token} />
                     </div>
-                  )
-                )}
-              </>
-            )}
+                  )}
+                  {access.kind === "in" ? (
+                    <Verified key={access.token} slug={slug} token={access.token} language={language} voice={voice} service={service} hero={hero} onRestart={restart} onSignedOut={signedOut} />
+                  ) : (
+                    service &&
+                    service !== "blood" && (
+                      <>
+                        {hero(access.kind === "out" ? { kind: "first", before: "phone", target: "phone" } : { kind: "none" })}
+                        <div className="grid min-h-0 gap-5 overflow-y-auto p-4 md:p-6">
+                          {access.kind === "checking" && (
+                            <p role="status" className="text-ink-soft">
+                              {texts.resuming}
+                            </p>
+                          )}
+                          {access.kind === "offline" && <Problem action={{ label: labels.retry, onClick: () => void resume("start") }}>{stageTexts.chatOffline}</Problem>}
+                          {access.kind === "out" && (
+                            <>
+                              {access.expired && <Problem>{texts.expired}</Problem>}
+                              <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )
+                  )}
+                </>
+              )}
+            </div>
+            {stage && <ServiceAbout service={stage} language={language} className="px-4 [grid-area:about] md:px-0" />}
+            {stage && <ThingsToTry service={stage} language={language} className="mx-4 [grid-area:try] md:mx-0" />}
           </div>
         </div>
         {nav && <BottomNav slug={slug} language={language} service={service} />}
@@ -187,6 +197,22 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
     </div>
   );
 }
+
+const isStage = (service?: Service): service is StageService => service === "talk" || service === "my-care" || service === "messages";
+
+/**
+ * Talk to Niva, My Care and Messages: on a phone the page itself comes first, then what it is for and examples to
+ * try. On a wide screen the page stands in a drawn phone in the middle, with the explanation on its left and the
+ * examples on its right.
+ */
+const STAGE =
+  "grid w-full max-w-3xl content-start gap-6 pb-8 [grid-template-areas:'head'_'ui'_'about'_'try'] md:px-10 md:pt-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem_minmax(0,20rem)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4 lg:pt-10 lg:[grid-template-areas:'head_ui_try'_'about_ui_try'] xl:grid-cols-[minmax(0,1fr)_24rem_minmax(0,22rem)]";
+/**
+ * The page itself: plain on a phone, which is a phone already; in a drawn phone on a wide screen. Where the call card,
+ * the chat and the call don't fit, all of it scrolls, so the chat keeps its room.
+ */
+const PHONE =
+  "flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-white/75 [grid-area:ui] [&_[role=log]]:min-h-40 md:glass md:rounded-card lg:sticky lg:top-6 lg:h-[min(52rem,calc(100dvh-4rem))] lg:rounded-[2.75rem] lg:border-[10px] lg:border-white lg:bg-sheet lg:shadow-featured";
 
 /**
  * Back to the page before in this tab, through the browser's history so that it doesn't go round in circles.
@@ -428,10 +454,10 @@ function MessagesRead({ token, slug }: { token: string; slug: string }) {
   return null;
 }
 
-type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; onRestart: (because?: "expired") => void; onSignedOut: () => void };
+type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; hero: (choice: CallChoice) => ReactNode; onRestart: (because?: "expired") => void; onSignedOut: () => void };
 
 /** The services that need a confirmed phone number. The conversation and a half-finished booking wait while hidden. */
-function Verified({ slug, token, language, voice, service, onRestart, onSignedOut }: VerifiedProps) {
+function Verified({ slug, token, language, voice, service, hero, onRestart, onSignedOut }: VerifiedProps) {
   const [api] = useState(() => patientApi(token));
   const [declined, setDeclined] = useState(false);
   const [spoken] = useState(language); // the assistant goes on in the language it started in
@@ -451,7 +477,7 @@ function Verified({ slug, token, language, voice, service, onRestart, onSignedOu
             </button>
           </div>
         ) : (
-          <Assistant api={api} language={spoken} texts={TEXTS[spoken]} voice={voice} visible={service === "talk"} onRestart={onRestart} onDeclined={() => setDeclined(true)} />
+          <Assistant api={api} language={spoken} texts={TEXTS[spoken]} voice={voice} visible={service === "talk"} hero={hero} onRestart={onRestart} onDeclined={() => setDeclined(true)} />
         )}
       </div>
       <div className={service === "my-care" ? "grow overflow-y-auto p-4 md:p-6" : "hidden"}>

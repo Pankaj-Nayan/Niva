@@ -42,6 +42,7 @@ const ENGLISH = {
   changeNumber: "Change the number",
   resuming: "Signing you in",
   failed: "That did not work. Please try again.",
+  retry: "Try again",
 };
 
 /** Of the `consent` texts. Change it, here and in the backend's `Consent`, whenever their meaning changes. */
@@ -92,6 +93,7 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     changeNumber: "नंबर बदलें",
     resuming: "साइन इन हो रहा है",
     failed: "यह नहीं हो पाया। कृपया फिर कोशिश करें।",
+    retry: "फिर कोशिश करें",
   },
   KANNADA: {
     intro: "ಇಲ್ಲಿ ನೀವು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಬಹುದು, ಬದಲಾಯಿಸಬಹುದು, ರದ್ದು ಮಾಡಬಹುದು ಅಥವಾ ಆಸ್ಪತ್ರೆಯ ಬಗ್ಗೆ ಕೇಳಬಹುದು. ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ.",
@@ -135,5 +137,6 @@ export const TEXTS: Record<Language, typeof ENGLISH> = {
     changeNumber: "ಸಂಖ್ಯೆ ಬದಲಾಯಿಸಿ",
     resuming: "ಸೈನ್ ಇನ್ ಆಗುತ್ತಿದೆ",
     failed: "ಇದು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    retry: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   },
 };
