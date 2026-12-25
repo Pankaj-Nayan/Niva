@@ -7,6 +7,7 @@ test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader", "--use-angle=s
 
 const MODEL = "**/avatar/niva.vrm";
 const STILL = { name: /Niva/ };
+const TALK = "/care/city-general/talk";
 
 /** Counts the requests for the model. */
 function watchModel(page: Page) {
@@ -62,6 +63,16 @@ test.describe("only the still, where 3D would cost too much", () => {
     const model = watchModel(page);
     await page.goto("/");
     await expect(page.getByRole("img", STILL)).toBeVisible();
+    await page.waitForTimeout(AFTER_IDLE);
+    expect(model.requests).toBe(0);
+  });
+
+  test("with reduced motion the small figure on Talk to Niva is only the still", async ({ page, context }) => {
+    await new FakeBackend("RECEPTIONIST").attach(context, false);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const model = watchModel(page);
+    await page.goto(TALK);
+    await expect(page.getByRole("img", { name: "Niva, the receptionist" })).toBeVisible();
     await page.waitForTimeout(AFTER_IDLE);
     expect(model.requests).toBe(0);
   });
@@ -133,6 +144,28 @@ test.describe("the 3D receptionist", () => {
     await page.getByRole("link", { name: "I'm hospital staff" }).click();
     await expect(page).toHaveURL("/login");
     await page.waitForTimeout(500);
+    expect(errors).toEqual([]);
+  });
+
+  test("waves with her right hand when she appears, then stands at rest", async ({ page }) => {
+    test.slow(); // about 6 MB, drawn without a GPU
+    await page.goto("/");
+    const canvas = page.locator("figure canvas");
+    await expect(canvas).toHaveAttribute("data-live", "true", { timeout: 60_000 });
+    await expect(canvas).toHaveAttribute("data-waving", "true");
+    await expect(canvas).not.toHaveAttribute("data-waving", /.*/, { timeout: 10_000 });
+    await expect(canvas).toHaveAttribute("data-live", "true");
+  });
+
+  test("stands small beside the heading of Talk to Niva, and the page works while she loads", async ({ page }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await page.goto(TALK);
+    await expect(page.getByRole("heading", { level: 1, name: "Talk to Niva" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Niva, the receptionist" })).toBeVisible();
+    await page.getByLabel("Mobile number").fill("9876543210");
+    await expect(page.locator("figure canvas")).toHaveAttribute("data-live", "true", { timeout: 60_000 });
+    await expect(page.getByLabel("Mobile number")).toHaveValue("9876543210");
     expect(errors).toEqual([]);
   });
 });

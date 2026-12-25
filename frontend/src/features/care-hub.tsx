@@ -19,6 +19,7 @@ import { InstallHint, NextVisit, useNewMessages, usePatientAppWorker } from "@/f
 import { Assistant, usePublicHospital, Verification } from "@/features/patient-chat";
 import { TEXTS } from "@/features/patient-chat-texts";
 import { Problem } from "@/features/patient-problem";
+import { Receptionist } from "@/features/receptionist";
 import { call, deviceApi, patientApi } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { Language, PatientToken, WhatsAppChoice } from "@/lib/api/types";
@@ -117,14 +118,17 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
       {nav && <Sidebar slug={slug} language={language} service={service} hospital={hospital.data?.name} token={token} />}
       <main className="flex h-dvh min-w-0 flex-col">
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
-        <header className={`mx-auto w-full px-4 md:mx-0 pt-4 pb-3 md:px-10 md:pt-10 md:pb-6 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
-          {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
-          <p className="eyebrow">{service ? name : labels.eyebrow}</p>
-          <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
-            {service ? labels.services[service].name : labels.homeTitle}
-          </h1>
-          {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
-          <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
+        <header className={`mx-auto flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:mx-0 md:px-10 md:pt-10 md:pb-6 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
+          <div className="min-w-0">
+            {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
+            <p className="eyebrow">{service ? name : labels.eyebrow}</p>
+            <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
+              {service ? labels.services[service].name : labels.homeTitle}
+            </h1>
+            {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
+            <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
+          </div>
+          {service === "talk" && hospital.data && <Receptionist alt={labels.receptionist} size="small" className="mt-3 w-20 shrink-0 md:w-28" />}
         </header>
         <div className={`mx-auto flex min-h-0 w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
           <div className={service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>

@@ -8,6 +8,8 @@ export type CareTexts = {
   title: string;
   /** Above the heading of the start page, and at the top of the sidebar. */
   eyebrow: string;
+  /** The still of Niva beside the heading of Talk to Niva. */
+  receptionist: string;
   homeTitle: string;
   homeLine: (hospital: string) => string;
   open: string;
@@ -48,6 +50,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   ENGLISH: {
     title: "Services",
     eyebrow: "Patient services",
+    receptionist: "Niva, the receptionist",
     homeTitle: "How can we help today?",
     homeLine: (hospital) => `Niva is ${hospital}'s receptionist. Talk or chat any time, in Kannada, Hindi or English.`,
     open: "Open",
@@ -126,6 +129,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   HINDI: {
     title: "सेवाएँ",
     eyebrow: "मरीज़ सेवाएँ",
+    receptionist: "रिसेप्शनिस्ट Niva",
     homeTitle: "आज हम कैसे मदद करें?",
     homeLine: (hospital) => `Niva, ${hospital} की रिसेप्शनिस्ट है। कभी भी कन्नड़, हिंदी या अंग्रेज़ी में बात या चैट करें।`,
     open: "खोलें",
@@ -204,6 +208,7 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
   KANNADA: {
     title: "ಸೇವೆಗಳು",
     eyebrow: "ರೋಗಿ ಸೇವೆಗಳು",
+    receptionist: "ಸ್ವಾಗತಕಾರರು Niva",
     homeTitle: "ಇಂದು ನಾವು ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
     homeLine: (hospital) => `Niva, ${hospital} ಆಸ್ಪತ್ರೆಯ ಸ್ವಾಗತಕಾರರು. ಕನ್ನಡ, ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಮಾತನಾಡಿ ಅಥವಾ ಚಾಟ್ ಮಾಡಿ.`,
     open: "ತೆರೆಯಿರಿ",

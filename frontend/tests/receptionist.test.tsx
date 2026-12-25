@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { Receptionist } from "@/features/receptionist";
 import { RECEPTIONIST_MODEL, RECEPTIONIST_STILL, shows3d, type Device } from "@/features/receptionist-model";
 import { START_TEXTS } from "@/features/start-texts";
+import { CARE_TEXTS } from "@/features/care-texts";
 
 const CAPABLE: Device = { webgl: true, reducedMotion: false, slowNetwork: false, lowEnd: false };
 
@@ -31,6 +32,11 @@ describe("the 3D receptionist", () => {
     const canvas = document.querySelector("canvas");
     expect(canvas?.getAttribute("aria-hidden")).toBe("true");
     expect(canvas?.hasAttribute("data-live")).toBe(false); // jsdom has no WebGL: the still stays
+  });
+
+  test("the small figure on Talk to Niva is the same still, with its own alt text", () => {
+    render(<Receptionist alt={CARE_TEXTS.HINDI.receptionist} size="small" />);
+    expect(screen.getByRole("img", { name: CARE_TEXTS.HINDI.receptionist }).getAttribute("src")).toBe(RECEPTIONIST_STILL);
   });
 });
 
