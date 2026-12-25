@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,7 +62,9 @@ class DemoDataInitializerTests {
 		}
 		TestFixtures.Session reception = login("reception");
 		this.fixtures.get("/api/v1/departments", reception).andExpect(jsonPath("$.length()").value(4));
-		this.fixtures.get("/api/v1/information", reception).andExpect(jsonPath("$.length()").value(3));
+		this.fixtures.get("/api/v1/information", reception)
+			.andExpect(jsonPath("$.length()").value(DemoDataInitializer.INFORMATION.size()))
+			.andExpect(jsonPath("$[?(@.title == 'Visiting rules')]").isNotEmpty());
 		this.fixtures.get("/api/v1/doctors", reception).andExpect(jsonPath("$.length()").value(4));
 		this.fixtures.post("/api/v1/patients/search", reception, "{\"query\":\"asha\"}")
 			.andExpect(jsonPath("$.items[0].phone").value("+••••••••0001")); // masked
@@ -122,6 +125,40 @@ class DemoDataInitializerTests {
 				UPDATE departments d JOIN hospitals h ON h.id = d.hospital_id SET d.name = 'Cardiology'
 				WHERE h.code = 'demo' AND d.name = 'Renamed by an admin'""").update();
 		information("Visiting rules", "VISITING", "Visiting hours are from 16:00 to 18:00 every day.");
+	}
+
+	/** As if the demo database was made before hospital information existed. */
+	@Test
+	void addsHospitalInformationOnlyWhereThereIsNone(CapturedOutput output) throws Exception {
+		seed(TestFixtures.PASSWORD);
+		this.jdbc.sql("DELETE k FROM knowledge_documents k JOIN hospitals h ON h.id = k.hospital_id "
+				+ "WHERE h.code = 'demo'").update();
+		Map<String, Long> before = counts();
+
+		seed(TestFixtures.PASSWORD);
+
+		Map<String, Long> after = counts();
+		assertThat(after.get("knowledge_documents")).isEqualTo(DemoDataInitializer.INFORMATION.size());
+		before.keySet()
+			.stream()
+			.filter(table -> !table.equals("knowledge_documents"))
+			.forEach(table -> assertThat(after.get(table)).as(table).isEqualTo(before.get(table)));
+		assertThat(output).contains("added what it lacked: hospital information");
+		assertThat(this.jdbc.sql("""
+				SELECT COUNT(*) FROM knowledge_documents k JOIN hospitals h ON h.id = k.hospital_id
+				JOIN identity_users u ON u.id = k.updated_by
+				WHERE h.code = 'demo' AND u.email = 'admin@demo.test'""").query(Long.class).single())
+			.as("signed by the demo admin")
+			.isEqualTo(DemoDataInitializer.INFORMATION.size());
+		assertThat(this.jdbc.sql("""
+				SELECT k.content FROM knowledge_documents k JOIN hospitals h ON h.id = k.hospital_id
+				WHERE h.code = 'demo' AND k.title = 'Visiting rules'""").query(String.class).single())
+			.contains("Visiting hours are from 16:00 to 18:00");
+		this.fixtures.get("/api/v1/information", login("reception"))
+			.andExpect(jsonPath("$[*].title").value(hasItem("Parking")));
+
+		seed(TestFixtures.PASSWORD);
+		assertThat(counts()).isEqualTo(after);
 	}
 
 	@Test

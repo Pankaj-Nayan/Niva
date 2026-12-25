@@ -111,7 +111,9 @@ def patient_chat(reception):
 
     answer = say("परामर्श शुल्क कितना है?")
     check("a question is answered from an approved document", answer["source"] and answer["source"]["title"] == "Fees", answer)
-    question = f"Is there parking? {phone[-4:]}"
+    answer = say("What are the visiting hours?")
+    check("the visiting hours come from an approved document", answer["source"] and answer["source"]["title"] == "Visiting rules", answer)
+    question = f"Is there a canteen? {phone[-4:]}"
     check("a question without a document gets no answer", say(question)["source"] is None)
     tasks = api("GET", "/receptionist/callbacks?size=100", token=reception)["items"]
     task = next((t for t in tasks if t["question"] == question), None)

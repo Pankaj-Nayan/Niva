@@ -42,8 +42,9 @@ import org.springframework.util.StringUtils;
  * chosen and written to the log.
  * <p>
  * A demo hospital created by an older version gets only what it lacks and what later features need:
- * its assistant settings and the nurse account. Nothing that exists is changed or deleted, and
- * texts an admin may have deleted on purpose are not written again.
+ * its assistant settings, the nurse account and, if it has no hospital information at all, the
+ * approved texts. Nothing that exists is changed or deleted, and a text an admin deleted from a
+ * hospital that still has others is not written again.
  */
 @Component
 @Profile("demo & !prod")
@@ -60,6 +61,35 @@ class DemoDataInitializer implements ApplicationRunner {
 	private static final Set<DayOfWeek> EVERY_DAY = EnumSet.allOf(DayOfWeek.class);
 
 	private static final Set<DayOfWeek> WEEKDAYS = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
+
+	/**
+	 * The approved texts the assistant answers questions about the hospital from. Made up: the phone
+	 * numbers cannot be dialled. The mock model answers with the line that shares the most words with
+	 * the question, so only the visiting rules mention visiting or hours.
+	 */
+	static final List<Information> INFORMATION = List.of(new Information("Opening hours", "TIMINGS", """
+			Outpatient departments are open every day from 09:00 to 13:00 and from 14:00 to 18:00.
+			The emergency department is open day and night."""), new Information("Visiting rules", "VISITING", """
+			Visiting hours are from 16:00 to 18:00 every day.
+			At most two visitors per patient at a time."""), new Information("Fees", "FEES", """
+			A consultation costs 500 rupees. The consultation fee is paid at the front desk.
+			A follow-up within 7 days is free of charge.
+			परामर्श शुल्क 500 रुपये है।
+			ಸಮಾಲೋಚನೆ ಶುಲ್ಕ 500 ರೂಪಾಯಿ."""), new Information("Address and phone numbers", "OTHER", """
+			The address of the hospital is 1 Sample Road, Demo Nagar, Bengaluru.
+			The front desk phone number is +91-00000-00100, every day from 08:00 to 20:00.
+			The emergency phone number is +91-00000-00112, day and night. In a life-threatening emergency, call 112."""),
+			new Information("Departments", "OTHER", """
+					The departments are General Medicine, Cardiology, Paediatrics and Orthopaedics.
+					General Medicine sees fever, cough, colds, stomach problems and check-ups every day.
+					Cardiology, Paediatrics and Orthopaedics see patients from Monday to Friday."""),
+			new Information("Parking", "OTHER", """
+					Free parking for cars and two-wheelers is behind the main building; enter from the back gate.
+					Ambulances and drop-offs use the front entrance, where parking is not allowed."""),
+			new Information("How to book an appointment", "OTHER", """
+					To book an appointment, ask in this chat: say which doctor or department, pick a time and confirm.
+					You can also book at the front desk or by phoning +91-00000-00100.
+					Bring the confirmation message and any earlier reports to the appointment."""));
 
 	private final JdbcClient jdbc;
 
@@ -150,7 +180,42 @@ class DemoDataInitializer implements ApplicationRunner {
 					.update();
 				added.add(NURSE);
 			}
+			if (addInformation()) {
+				added.add("hospital information");
+			}
 			return added;
+		}
+
+		/** Only into a hospital without any, signed by its admin. */
+		private boolean addInformation() {
+			long existing = DemoDataInitializer.this.jdbc
+				.sql("SELECT COUNT(*) FROM knowledge_documents WHERE hospital_id = ?")
+				.param(this.hospital)
+				.query(Long.class)
+				.single();
+			if (existing > 0) {
+				return false;
+			}
+			Optional<byte[]> admin = DemoDataInitializer.this.jdbc.sql("""
+					SELECT id FROM identity_users WHERE hospital_id = ? AND role = ?
+					ORDER BY email = 'admin@demo.test' DESC, created_at LIMIT 1""")
+				.params(this.hospital, Role.HOSPITAL_ADMIN.name())
+				.query(byte[].class)
+				.optional();
+			if (admin.isEmpty()) {
+				log.warn("The demo hospital has no hospital information and no admin to sign it; none was added");
+				return false;
+			}
+			for (Information text : INFORMATION) {
+				DemoDataInitializer.this.jdbc.sql("""
+						INSERT INTO knowledge_documents (id, hospital_id, title, topic, content, updated_by, created_at,
+						    updated_at, version)
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)""")
+					.params(id(), this.hospital, text.title(), text.topic(), text.content(), admin.get(), this.now,
+							this.now)
+					.update();
+			}
+			return true;
 		}
 
 	}
@@ -178,17 +243,7 @@ class DemoDataInitializer implements ApplicationRunner {
 					+ "updated_at, version)", id(), this.hospital, true, true, "ENGLISH", 30, this.now, 0);
 			user("platform@demo.test", "Platform Admin", Role.PLATFORM_ADMIN, null);
 			byte[] admin = user("admin@demo.test", "Kavita Shetty", Role.HOSPITAL_ADMIN, this.hospital);
-			information(admin, "Opening hours", "TIMINGS", """
-					Outpatient departments are open every day from 09:00 to 13:00 and from 14:00 to 18:00.
-					The emergency department is open day and night.""");
-			information(admin, "Visiting rules", "VISITING", """
-					Visiting hours are from 16:00 to 18:00 every day.
-					At most two visitors per patient at a time.""");
-			information(admin, "Fees", "FEES", """
-					A consultation costs 500 rupees. The consultation fee is paid at the front desk.
-					A follow-up within 7 days is free of charge.
-					परामर्श शुल्क 500 रुपये है।
-					ಸಮಾಲೋಚನೆ ಶುಲ್ಕ 500 ರೂಪಾಯಿ.""");
+			INFORMATION.forEach(text -> information(admin, text));
 			user("reception@demo.test", "Rohan Das", Role.RECEPTIONIST, this.hospital);
 			user(NURSE, "Asha Nair", Role.NURSE, this.hospital);
 			byte[] doctorLogin = user("doctor@demo.test", "Dr. Meera Rao", Role.DOCTOR, this.hospital);
@@ -224,9 +279,10 @@ class DemoDataInitializer implements ApplicationRunner {
 			return id;
 		}
 
-		private void information(byte[] author, String title, String topic, String content) {
+		private void information(byte[] author, Information text) {
 			insert("knowledge_documents (id, hospital_id, title, topic, content, updated_by, created_at, updated_at, "
-					+ "version)", id(), this.hospital, title, topic, content, author, this.now, this.now, 0);
+					+ "version)", id(), this.hospital, text.title(), text.topic(), text.content(), author, this.now,
+					this.now, 0);
 		}
 
 		private byte[] department(String name, String description) {
@@ -286,6 +342,9 @@ class DemoDataInitializer implements ApplicationRunner {
 				.update();
 		}
 
+	}
+
+	record Information(String title, String topic, String content) {
 	}
 
 	private record Doctor(byte[] id, byte[] department, int minutes, Set<DayOfWeek> days) {
