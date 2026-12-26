@@ -25,7 +25,7 @@
       "AccessEntryResponse" : {
         "properties" : {
           "action" : {
-            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED", "DEMO_SIGN_IN" ],
             "type" : "string"
           },
           "actorId" : {
@@ -1055,6 +1055,46 @@
           }
         },
         "required" : [ "id", "language", "name", "slug", "timeZone" ],
+        "type" : "object"
+      },
+      "DemoPatientChoice" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "language" : {
+            "description" : "The hospital writes to them in it",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "story" : {
+            "description" : "What there is to see",
+            "enum" : [ "VISIT", "MEDICINES", "FAMILY", "NEW" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "language", "name", "story" ],
+        "type" : "object"
+      },
+      "DemoSignInRequest" : {
+        "properties" : {
+          "language" : {
+            "description" : "Of the conversation",
+            "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
+            "type" : "string"
+          },
+          "patient" : {
+            "description" : "The id of a demo patient",
+            "example" : "nikhil",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "language", "patient" ],
         "type" : "object"
       },
       "DepartmentResponse" : {
@@ -2731,6 +2771,13 @@
             },
             "type" : "array"
           },
+          "demoPatients" : {
+            "description" : "Made-up patients to try the pages as, see /session/demo. Always empty except in a demo installation",
+            "items" : {
+              "$ref" : "#/components/schemas/DemoPatientChoice"
+            },
+            "type" : "array"
+          },
           "language" : {
             "enum" : [ "ENGLISH", "HINDI", "KANNADA" ],
             "type" : "string"
@@ -2739,7 +2786,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "countryCodes", "language", "name" ],
+        "required" : [ "countryCodes", "demoPatients", "language", "name" ],
         "type" : "object"
       },
       "QueueTicket" : {
@@ -3598,7 +3645,7 @@
           "name" : "action",
           "required" : false,
           "schema" : {
-            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED" ],
+            "enum" : [ "VIEWED", "EXPORTED", "CREATED", "CHANGED", "BOOKED", "MOVED", "CANCELLED", "COMPLETED", "NO_SHOW", "CALLED", "ANONYMIZED", "REVEALED", "DEMO_SIGN_IN" ],
             "type" : "string"
           }
         }, {
@@ -7558,6 +7605,45 @@
         "security" : [ ],
         "summary" : "List a hospital's blood banks",
         "tags" : [ "Blood Finder" ]
+      }
+    },
+    "/api/v1/public/hospitals/{slug}/session/demo" : {
+      "post" : {
+        "description" : "Only in a demo installation, for the patients listed with the hospital; 404 everywhere else. No code is needed. Whoever was signed in on this device is signed out, and the access log gets an entry.",
+        "operationId" : "demoSignIn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoSignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Become a demo patient",
+        "tags" : [ "Patient devices" ]
       }
     },
     "/api/v1/public/hospitals/{slug}/session/end" : {

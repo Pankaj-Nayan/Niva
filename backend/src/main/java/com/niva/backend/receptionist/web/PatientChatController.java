@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.receptionist.DemoPatients.DemoPatient;
+import com.niva.backend.receptionist.DemoPatients.Story;
+import com.niva.backend.receptionist.application.DemoSignIn;
 import com.niva.backend.receptionist.application.PatientDevices.SignedIn;
 import com.niva.backend.receptionist.application.PatientVerification;
 import com.niva.backend.receptionist.application.ReceptionistChat;
@@ -57,12 +60,15 @@ class PatientChatController {
 
 	private final VoiceCalls calls;
 
+	private final DemoSignIn demo;
+
 	PatientChatController(PatientVerification verification, ReceptionistChat chat, PatientDeviceCookies cookies,
-			VoiceCalls calls) {
+			VoiceCalls calls, DemoSignIn demo) {
 		this.verification = verification;
 		this.chat = chat;
 		this.cookies = cookies;
 		this.calls = calls;
+		this.demo = demo;
 	}
 
 	@Operation(summary = "Name and language of a hospital that offers the chat", description = "404 if it doesn't.")
@@ -70,7 +76,8 @@ class PatientChatController {
 	@GetMapping(PUBLIC)
 	PublicHospitalResponse hospital(@PathVariable String slug, HttpServletRequest http) {
 		HospitalInfo hospital = this.verification.hospital(slug, http.getRemoteAddr());
-		return new PublicHospitalResponse(hospital.name(), hospital.language(), this.verification.countryCodes());
+		return new PublicHospitalResponse(hospital.name(), hospital.language(), this.verification.countryCodes(),
+				this.demo.offeredAt(hospital).stream().map(DemoPatientChoice::from).toList());
 	}
 
 	@Operation(summary = "Send a code by SMS", description = "Rate limited per number, client and hospital. The answer "
@@ -138,7 +145,19 @@ class PatientChatController {
 	}
 
 	record PublicHospitalResponse(String name, Language language,
-			@Schema(description = "Where codes can be sent, such as +91") List<String> countryCodes) {
+			@Schema(description = "Where codes can be sent, such as +91") List<String> countryCodes,
+			@Schema(description = "Made-up patients to try the pages as, see /session/demo. Always empty except in a "
+					+ "demo installation") List<DemoPatientChoice> demoPatients) {
+	}
+
+	record DemoPatientChoice(String id, String name,
+			@Schema(description = "The hospital writes to them in it") Language language,
+			@Schema(description = "What there is to see") Story story) {
+
+		static DemoPatientChoice from(DemoPatient patient) {
+			return new DemoPatientChoice(patient.id(), patient.name(), patient.language(), patient.story());
+		}
+
 	}
 
 	record SendCodeRequest(@PersonalData @NotBlank @Size(max = 30) String phone,

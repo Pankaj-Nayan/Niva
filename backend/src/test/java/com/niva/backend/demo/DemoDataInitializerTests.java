@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import com.niva.backend.receptionist.DemoPatients;
 import com.niva.backend.shared.crypto.Encryption;
 import com.niva.backend.support.IntegrationTest;
 import com.niva.backend.support.TestFixtures;
@@ -161,9 +162,59 @@ class DemoDataInitializerTests {
 		assertThat(counts()).isEqualTo(after);
 	}
 
+	/** As if the demo database was made before visitors could sign in as a patient, or weeks ago. */
 	@Test
-	void isNotPartOfANormalApplication() {
+	void keepsSomethingToSeeForThePatientsToSignInAs(CapturedOutput output) {
+		seed(TestFixtures.PASSWORD);
+		Map<String, Long> before = counts();
+		assertThat(ahead()).isEqualTo(2);
+		String theirs = """
+				(SELECT p.id FROM patients p LEFT JOIN patients g ON g.id = p.guardian_id
+				WHERE COALESCE(p.phone, g.phone) IN ('+919000000011', '+919000000012', '+919000000013'))""";
+		this.jdbc.sql("UPDATE appointments SET status = 'CANCELLED' WHERE patient_id IN " + theirs).update();
+		this.jdbc.sql("UPDATE medicine_reminders SET start_date = '2026-01-01', end_date = '2026-01-31' WHERE patient_id IN "
+				+ theirs)
+			.update();
+
+		seed(TestFixtures.PASSWORD);
+
+		assertThat(ahead()).isEqualTo(2);
+		assertThat(output).contains("added what it lacked: patients to sign in as");
+		Map<String, Long> after = counts();
+		assertThat(after.get("patients")).isEqualTo(before.get("patients"));
+		assertThat(after.get("medicine_reminders")).isEqualTo(before.get("medicine_reminders") + 1);
+		seed(TestFixtures.PASSWORD);
+		assertThat(counts()).isEqualTo(after);
+	}
+
+	private Long ahead() {
+		return this.jdbc.sql("""
+				SELECT COUNT(*) FROM appointments a JOIN patients p ON p.id = a.patient_id
+				LEFT JOIN patients g ON g.id = p.guardian_id
+				WHERE a.status = 'BOOKED' AND a.start_at > UTC_TIMESTAMP()
+				AND COALESCE(p.phone, g.phone) IN ('+919000000011', '+919000000013')""").query(Long.class).single();
+	}
+
+	/** Nor can anybody sign in as a demo patient there, although the demo hospital and its patients exist. */
+	@Test
+	void isNotPartOfANormalApplication() throws Exception {
 		assertThat(this.context.getBeanNamesForType(DemoDataInitializer.class)).isEmpty();
+		assertThat(this.context.getBeanNamesForType(DemoPatients.class)).isEmpty();
+		seed(TestFixtures.PASSWORD);
+		this.fixtures.get("/api/v1/public/hospitals/demo", null)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.demoPatients").isEmpty());
+		Long devices = devices();
+		this.fixtures.post("/api/v1/public/hospitals/demo/session/demo", null, """
+				{"patient":"nikhil","language":"ENGLISH"}""")
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.token").doesNotExist());
+		assertThat(devices()).as("nobody was signed in").isEqualTo(devices);
+	}
+
+	private Long devices() {
+		return this.jdbc.sql("SELECT COUNT(*) FROM patient_devices d JOIN hospitals h ON h.id = d.hospital_id "
+				+ "WHERE h.code = 'demo'").query(Long.class).single();
 	}
 
 	private void seed(String password) {
@@ -176,7 +227,7 @@ class DemoDataInitializerTests {
 	private Map<String, Long> counts() {
 		Map<String, Long> counts = new TreeMap<>();
 		for (String table : List.of("receptionist_settings", "departments", "doctors", "knowledge_documents",
-				"patients", "appointments")) {
+				"patients", "appointments", "medicine_reminders")) {
 			counts.put(table, this.jdbc.sql("SELECT COUNT(*) FROM " + table
 					+ " t JOIN hospitals h ON h.id = t.hospital_id WHERE h.code = 'demo'").query(Long.class).single());
 		}
