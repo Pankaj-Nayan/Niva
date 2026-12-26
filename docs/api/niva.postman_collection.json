@@ -994,6 +994,28 @@
             },
             "description": "The assistant stops answering. 409 if somebody else took it over or it has ended."
           }
+        },
+        {
+          "name": "Count what waits for the front desk",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/receptionist/workload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "receptionist",
+                "workload"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Numbers only, for the menu. Not in the access log, as it shows nothing about a patient."
+          }
         }
       ]
     },

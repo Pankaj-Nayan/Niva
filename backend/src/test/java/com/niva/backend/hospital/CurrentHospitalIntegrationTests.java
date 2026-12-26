@@ -24,7 +24,8 @@ class CurrentHospitalIntegrationTests {
 		Clinic second = this.fixtures.clinic();
 		this.fixtures.get(PATH, first.doctor())
 			.andExpect(jsonPath("$.id").value(first.hospital().getId().toString()))
-			.andExpect(jsonPath("$.timeZone").value(first.hospital().zoneId().getId()));
+			.andExpect(jsonPath("$.timeZone").value(first.hospital().zoneId().getId()))
+			.andExpect(jsonPath("$.demo").value(false));
 		this.fixtures.get(PATH, second.receptionist())
 			.andExpect(jsonPath("$.id").value(second.hospital().getId().toString()));
 		this.fixtures.get(PATH, this.fixtures.login(this.fixtures.platformAdmin())).andExpect(status().isForbidden());

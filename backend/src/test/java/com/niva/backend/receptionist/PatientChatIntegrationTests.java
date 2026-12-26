@@ -226,6 +226,33 @@ class PatientChatIntegrationTests {
 	}
 
 	@Test
+	void theFrontDeskCountsItsWorkWithoutViewingAnybody() throws Exception {
+		Session patient = verify(this.clinic, this.phone, "HINDI");
+		this.fixtures.post(TOOLS + "/callbacks", toolsOf(patient), "{\"question\":\"Is there parking?\"}")
+			.andExpect(status().isOk());
+		this.ai.answer(200, """
+				{"reply":"One moment","intent":"HANDOFF","awaitingConfirmation":false,"handoff":true,
+				"handoffReason":"Wants a person"}""");
+		send(patient, "a person please").andExpect(status().isOk());
+
+		String workload = "/api/v1/receptionist/workload";
+		this.fixtures.get(workload, this.clinic.receptionist())
+			.andExpect(jsonPath("$.length()").value(3))
+			.andExpect(jsonPath("$.live").value(1))
+			.andExpect(jsonPath("$.callbacks").value(1))
+			.andExpect(jsonPath("$.handovers").value(1));
+		this.fixtures.get("/api/v1/access-log?action=VIEWED", this.clinic.admin())
+			.andExpect(jsonPath("$.items.length()").value(0));
+
+		this.fixtures.get(workload, this.fixtures.clinic().admin())
+			.andExpect(jsonPath("$.live").value(0))
+			.andExpect(jsonPath("$.callbacks").value(0))
+			.andExpect(jsonPath("$.handovers").value(0));
+		this.fixtures.get(workload, this.clinic.doctor()).andExpect(status().isForbidden());
+		this.fixtures.get(workload, null).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void questionWithoutAnApprovedAnswerBecomesATaskForStaff() throws Exception {
 		Session tools = toolsOf(verify(this.clinic, this.phone, "HINDI"));
 		String ask = "{\"question\":\"क्या पार्किंग है?\"}";

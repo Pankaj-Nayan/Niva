@@ -2583,6 +2583,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptionist/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count what waits for the front desk
+         * @description Numbers only, for the menu. Not in the access log, as it shows nothing about a patient.
+         */
+        get: operations["count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff": {
         parameters: {
             query?: never;
@@ -3126,6 +3146,8 @@ export interface components {
             timeZone?: string;
         };
         CurrentHospitalResponse: {
+            /** @description This installation runs with invented demo data */
+            demo: boolean;
             /** Format: uuid */
             id: string;
             /**
@@ -4215,6 +4237,23 @@ export interface components {
             endTime: string;
             /** @example 09:00 */
             startTime: string;
+        };
+        WorkloadResponse: {
+            /**
+             * Format: int64
+             * @description Questions that need a call back
+             */
+            callbacks: number;
+            /**
+             * Format: int64
+             * @description Conversations handed over to staff
+             */
+            handovers: number;
+            /**
+             * Format: int32
+             * @description Conversations going on now, at most 50
+             */
+            live: number;
         };
     };
     responses: never;
@@ -7831,6 +7870,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkloadResponse"];
                 };
             };
         };

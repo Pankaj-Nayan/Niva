@@ -1033,6 +1033,10 @@
       },
       "CurrentHospitalResponse" : {
         "properties" : {
+          "demo" : {
+            "description" : "This installation runs with invented demo data",
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1054,7 +1058,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "language", "name", "slug", "timeZone" ],
+        "required" : [ "demo", "id", "language", "name", "slug", "timeZone" ],
         "type" : "object"
       },
       "DepartmentResponse" : {
@@ -3531,6 +3535,27 @@
           }
         },
         "required" : [ "dayOfWeek", "endTime", "startTime" ],
+        "type" : "object"
+      },
+      "WorkloadResponse" : {
+        "properties" : {
+          "callbacks" : {
+            "description" : "Questions that need a call back",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "handovers" : {
+            "description" : "Conversations handed over to staff",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "live" : {
+            "description" : "Conversations going on now, at most 50",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "callbacks", "handovers", "live" ],
         "type" : "object"
       }
     },
@@ -8389,6 +8414,26 @@
           }
         },
         "summary" : "Take the conversation over from the assistant",
+        "tags" : [ "AI receptionist" ]
+      }
+    },
+    "/api/v1/receptionist/workload" : {
+      "get" : {
+        "description" : "Numbers only, for the menu. Not in the access log, as it shows nothing about a patient.",
+        "operationId" : "count",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkloadResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Count what waits for the front desk",
         "tags" : [ "AI receptionist" ]
       }
     },
