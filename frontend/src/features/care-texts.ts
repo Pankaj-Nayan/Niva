@@ -25,7 +25,7 @@ export type CareTexts = {
   askAgain: string;
   services: Record<Service, { name: string; hint: string }>;
   messages: { none: string; now: string; kind: Record<Message["kind"], string>; outcome: Record<Message["outcome"], string>; channel: Record<Message["channel"], string> };
-  blood: { urgent: string; explain: string; open: string; confirm: string };
+  blood: { explain: string; open: string; confirm: string };
   whatsApp: { title: string; explain: string; start: string; on: string; stop: string; failed: string };
   devices: { title: string; none: string; current: string; lastUsed: string; signOut: string; signOutHere: string; signedOut: string };
   app: {
@@ -120,7 +120,6 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       failed: "That didn't work. Please try again.",
     },
     blood: {
-      urgent: "Heavy bleeding or an accident?",
       explain: "The Government of India's e-RaktKosh also lists blood banks across the country and what they have in stock.",
       open: "Open e-RaktKosh",
       confirm: "Call the blood bank before you go. The treating doctor and the blood bank decide which blood is suitable.",
@@ -199,7 +198,6 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       failed: "यह नहीं हो पाया। कृपया फिर से कोशिश करें।",
     },
     blood: {
-      urgent: "बहुत खून बह रहा है या दुर्घटना हुई है?",
       explain: "भारत सरकार के e-RaktKosh पर देश भर के ब्लड बैंक और उनके पास उपलब्ध रक्त की जानकारी भी मिलती है।",
       open: "e-RaktKosh खोलें",
       confirm: "जाने से पहले ब्लड बैंक को कॉल करें। कौन सा रक्त सही है, यह इलाज करने वाले डॉक्टर और ब्लड बैंक तय करते हैं।",
@@ -278,7 +276,6 @@ export const CARE_TEXTS: Record<Language, CareTexts> = {
       failed: "ಅದು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     },
     blood: {
-      urgent: "ತೀವ್ರ ರಕ್ತಸ್ರಾವ ಅಥವಾ ಅಪಘಾತವೇ?",
       explain: "ಭಾರತ ಸರ್ಕಾರದ e-RaktKosh ನಲ್ಲಿ ದೇಶದಾದ್ಯಂತದ ರಕ್ತನಿಧಿಗಳು ಮತ್ತು ಅವುಗಳಲ್ಲಿ ಲಭ್ಯವಿರುವ ರಕ್ತದ ಮಾಹಿತಿಯೂ ಇದೆ.",
       open: "e-RaktKosh ತೆರೆಯಿರಿ",
       confirm: "ಹೋಗುವ ಮೊದಲು ರಕ್ತನಿಧಿಗೆ ಕರೆ ಮಾಡಿ. ಯಾವ ರಕ್ತ ಸೂಕ್ತ ಎಂಬುದನ್ನು ಚಿಕಿತ್ಸೆ ನೀಡುವ ವೈದ್ಯರು ಮತ್ತು ರಕ್ತನಿಧಿ ನಿರ್ಧರಿಸುತ್ತಾರೆ.",
