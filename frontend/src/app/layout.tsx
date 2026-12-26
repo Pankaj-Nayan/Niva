@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
-import { anekDevanagari, anekKannada, anekLatin } from "@/app/fonts";
+import { bricolage, notoDevanagari, notoKannada, onest } from "@/app/fonts";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection(); // rendered per request: prepared pages could not contain the nonce, see proxy.ts
   return (
-    <html lang="en" className={`${anekLatin.variable} ${anekDevanagari.variable} ${anekKannada.variable}`}>
+    <html lang="en" className={`${onest.variable} ${bricolage.variable} ${notoDevanagari.variable} ${notoKannada.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>

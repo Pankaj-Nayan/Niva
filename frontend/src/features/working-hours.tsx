@@ -17,7 +17,7 @@ export const DAYS = [
   { value: "SUNDAY", label: "Sunday" },
 ] as const;
 
-const INPUT = "min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2";
+const INPUT = "min-h-10 rounded-lg border border-ink-soft/50 bg-sheet px-2";
 
 export function WorkingHoursEditor({ doctorId }: { doctorId: string }) {
   const hours = useQuery({

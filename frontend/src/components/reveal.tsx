@@ -38,11 +38,11 @@ export function RevealButton({ label, onReveal, defaultReason = "CALLING_PATIENT
     reveal.mutate(new FormData(event.currentTarget).get("reason") as RevealReason);
   }
   return (
-    <form onSubmit={submit} aria-label={label} className="mt-1 grid max-w-xs gap-2 rounded-sm border border-rule bg-sheet p-2 text-sm">
+    <form onSubmit={submit} aria-label={label} className="mt-1 grid max-w-xs gap-2 rounded-lg border border-rule bg-sheet p-2 text-sm">
       <label htmlFor={id} className="font-medium">
         Why do you need it?
       </label>
-      <select id={id} name="reason" defaultValue={defaultReason} className="min-h-10 rounded-sm border border-ink-soft/40 bg-sheet px-2">
+      <select id={id} name="reason" defaultValue={defaultReason} className="min-h-10 rounded-lg border border-ink-soft/40 bg-sheet px-2">
         {Object.entries(REVEAL_REASONS).map(([value, text]) => (
           <option key={value} value={value}>
             {text}

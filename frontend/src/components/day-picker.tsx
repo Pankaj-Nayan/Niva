@@ -15,7 +15,7 @@ export function DayPicker({ day, today, onChange }: Props) {
         aria-label="Show day"
         value={day}
         onChange={(event) => event.target.value && onChange(event.target.value)}
-        className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2"
+        className="min-h-10 rounded-lg border border-ink-soft/50 bg-sheet px-2"
       />
       <Button onClick={() => onChange(addDays(day, 1))}>Next</Button>
       <Button look="quiet" disabled={day === today} onClick={() => onChange(today)}>

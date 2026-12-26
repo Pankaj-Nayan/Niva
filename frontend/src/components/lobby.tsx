@@ -9,11 +9,11 @@ import { NivaSign } from "@/components/brand";
 export function Lobby({ lang, languages, children }: { lang?: string; languages?: ReactNode; children: ReactNode }) {
   return (
     <div lang={lang} className="aqua-wall min-h-dvh">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-4 md:px-10 md:pt-6">
+      <header className="mx-auto flex max-w-[78rem] flex-wrap items-center justify-between gap-3 px-5 pt-4 md:px-9 md:pt-6">
         <NivaSign />
         {languages}
       </header>
-      <main className="mx-auto max-w-6xl px-5 pt-6 pb-24 md:px-10 md:pt-10">{children}</main>
+      <main className="mx-auto max-w-[78rem] px-5 pt-6 pb-20 md:px-9 md:pt-6">{children}</main>
     </div>
   );
 }

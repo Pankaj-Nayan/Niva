@@ -233,7 +233,7 @@ export function CallPanel({ call, language }: { call: VoiceCall; language: Langu
   // Yes and no are under the message field when the assistant asks; during a call they go to the call.
   const keys: Key[] = ["repeat", "staff"];
   return (
-    <section aria-label={t.call} className="grid gap-3 rounded-sm border border-accent/40 bg-sheet p-3">
+    <section aria-label={t.call} className="grid gap-3 rounded-lg border border-accent/40 bg-sheet p-3">
       <p role="status" aria-live="polite" className="font-medium">
         {doing}
       </p>

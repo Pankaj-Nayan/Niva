@@ -20,7 +20,7 @@ export function MyProfile({ slug, api, language, overview, onSignedOut }: Props)
   const signOut = useMutation({ mutationFn: () => call(deviceApi.POST("/api/v1/public/hospitals/{slug}/session/end", { params: { path: { slug } } })), onSuccess: onSignedOut });
   const family = overview.family.map((member) => member.fullName).join(", ");
   return (
-    <section aria-labelledby="my-profile" className="grid gap-3 rounded-md border border-rule p-4">
+    <section aria-labelledby="my-profile" className="grid gap-3 rounded-2xl border border-rule p-4">
       <h2 id="my-profile">{texts.profile}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt className="text-ink-soft">{texts.profileName}</dt>

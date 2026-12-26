@@ -50,7 +50,7 @@ export function BloodHelp({ slug, language, token }: { slug: string; language: L
         )}
       </section>
       <p>{texts.explain}</p>
-      <a href={OFFICIAL_DIRECTORY} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-self-start rounded-sm border border-accent px-4 font-medium text-accent hover:bg-accent-tint">
+      <a href={OFFICIAL_DIRECTORY} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-self-start rounded-lg border border-accent px-4 font-medium text-accent hover:bg-accent-tint">
         {texts.open}
       </a>
       <p>{texts.confirm}</p>
@@ -73,7 +73,7 @@ function Banks({ slug, language }: { slug: string; language: Language }) {
       {banks.data?.length === 0 && <p className="text-ink-soft">{texts.noBanks}</p>}
       <ul className="grid gap-3">
         {banks.data?.map((bank) => (
-          <li key={bank.id} aria-label={bank.name} className="grid gap-1 rounded-md border border-rule p-3">
+          <li key={bank.id} aria-label={bank.name} className="grid gap-1 rounded-2xl border border-rule p-3">
             <p className="font-medium">{bank.name}</p>
             <p>
               {bank.address}, {bank.district}
@@ -149,7 +149,7 @@ function DonorItem({ api, donor, texts }: { api: Api; donor: BloodSearch["donors
     mutationFn: () => call<{ phone: string }>(api.POST("/api/v1/my-care/blood/donors/{id}/contact", { params: { path: { id: donor.id } } })),
   });
   return (
-    <li aria-label={donor.firstName} className="flex flex-wrap items-center gap-3 rounded-md border border-rule p-3">
+    <li aria-label={donor.firstName} className="flex flex-wrap items-center gap-3 rounded-2xl border border-rule p-3">
       <span className="font-medium">{donor.firstName}</span>
       <span className="text-ink-soft">{donor.district}</span>
       {contact.data ? (

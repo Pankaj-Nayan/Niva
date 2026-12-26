@@ -88,7 +88,7 @@ function ReminderItem({ reminder, zone, today }: { reminder: MedicineReminder; z
   });
   const ended = reminder.stopped || reminder.endDate < today;
   return (
-    <li className="grid gap-1 rounded-md border border-rule p-3" aria-label={reminder.medicine}>
+    <li className="grid gap-1 rounded-2xl border border-rule p-3" aria-label={reminder.medicine}>
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{reminder.medicine}</span>
         {reminder.stopped && <Tag tone="neutral">Stopped</Tag>}
@@ -158,7 +158,7 @@ function AddReminder({ patient, first }: { patient: MedicinePatient; first: stri
           <legend className="font-medium">Times of the day</legend>
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: times }, (_, index) => (
-              <input key={index} type="time" name="time" required={index === 0} aria-label={`Time ${index + 1}`} className="min-h-10 rounded-md border border-rule px-2" />
+              <input key={index} type="time" name="time" required={index === 0} aria-label={`Time ${index + 1}`} className="min-h-10 rounded-2xl border border-rule px-2" />
             ))}
           </div>
           {times < MAX_TIMES && (

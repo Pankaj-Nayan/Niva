@@ -123,7 +123,7 @@ function Editor({ document, onClose }: { document?: InformationDocument; onClose
         </SelectField>
         <label className="grid gap-1">
           <span className="font-medium">Fill in from a text file (optional)</span>
-          <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(event) => void read(event.target.files?.[0])} className="file:mr-3 file:min-h-10 file:rounded-sm file:border file:border-ink-soft/40 file:bg-sheet file:px-4 file:font-medium" />
+          <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={(event) => void read(event.target.files?.[0])} className="file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-ink-soft/40 file:bg-sheet file:px-4 file:font-medium" />
         </label>
         {problem && (
           <p role="alert" className="border-l-4 border-iodine bg-iodine-tint px-4 py-2">
@@ -134,7 +134,7 @@ function Editor({ document, onClose }: { document?: InformationDocument; onClose
           <label htmlFor={contentId} className="font-medium">
             Text
           </label>
-          <textarea id={contentId} rows={10} value={content} onChange={(event) => setContent(event.target.value)} maxLength={MAX_LENGTH} required aria-describedby={`${contentId}-note`} className="w-full rounded-sm border border-ink-soft/50 bg-sheet px-3 py-2" />
+          <textarea id={contentId} rows={10} value={content} onChange={(event) => setContent(event.target.value)} maxLength={MAX_LENGTH} required aria-describedby={`${contentId}-note`} className="w-full rounded-lg border border-ink-soft/50 bg-sheet px-3 py-2" />
           <p id={`${contentId}-note`} className={`text-sm ${contentError ? "text-iodine" : "text-ink-soft"}`}>
             {contentError ?? `Write whole sentences, one fact per line. Patients can read them. ${content.length} of ${MAX_LENGTH} characters.`}
           </p>

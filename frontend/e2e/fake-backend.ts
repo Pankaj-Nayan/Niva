@@ -28,6 +28,8 @@ export class FakeBackend {
   private readonly called = new Set<string>();
   slotTaken = false;
   private agreed = false;
+  /** Every request of a page, as "GET /patients". */
+  calls: string[] = [];
   accessLog: Record<string, unknown>[] = [];
   /** Phone numbers and birth dates staff asked to see, with why. */
   reveals: { id: string; reason: string }[] = [];
@@ -36,6 +38,10 @@ export class FakeBackend {
   callbacks: Record<string, string | null>[] = [];
   documents: Record<string, string>[] = [];
   language = "ENGLISH";
+  /** The backend runs with the demo profile. */
+  demo = false;
+  /** Conversations handed over to staff. */
+  handovers = 0;
   secondStep: "VERIFY" | "SETUP" | undefined;
   verifying: Record<string, string>[] = [];
   patientTokenExpired = false;
@@ -234,6 +240,7 @@ export class FakeBackend {
       return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": "text/event-stream" }, body: "event:ready\ndata:{}\n\n" });
     }
     const body = (request.postDataJSON() ?? {}) as Record<string, string>;
+    this.calls.push(`${request.method()} ${url.pathname.replace("/api/v1", "")}`);
     const [status, json] = await this.respond(`${request.method()} ${url.pathname.replace("/api/v1", "")}`, body, url, request.headers().authorization);
     return route.fulfill({ status, headers, json });
   }
@@ -323,7 +330,7 @@ export class FakeBackend {
       return [401, {}];
     }
     if (call === "POST /auth/password") return body.currentPassword === "correct-password" ? this.issue() : [400, { detail: "The current password is wrong" }];
-    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
+    if (call === "GET /hospital") return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language, demo: this.demo }];
     if (call === "POST /medicine-reminders/patients/lookup") {
       const holder = this.patients.find((p) => p.phone === body.phone);
       return [200, holder ? [{ id: holder.id, fullName: holder.fullName, relationship: null }, ...this.family] : []];
@@ -410,7 +417,7 @@ export class FakeBackend {
     }
     if (call === "PUT /hospital/language") {
       this.language = body.language ?? "";
-      return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language }];
+      return [200, { id: "h1", name: "City General", slug: "city-general", timeZone: ZONE, language: this.language, demo: this.demo }];
     }
     if (call === "GET /doctors") return [200, [{ id: "d1", departmentId: "dep", userId: null, fullName: "Dr. Meera Rao", specialization: "Cardiology", consultationMinutes: 30, active: true }]];
     if (call === "GET /appointments") return [200, this.appointments.filter((a) => dayInZone(a.startAt) === url.searchParams.get("from")).map(maskAppointment)];
@@ -541,6 +548,10 @@ export class FakeBackend {
       const days = Number(url.searchParams.get("days") ?? 7);
       const measure = (answered: number, median: number | null, waiting: number) => ({ answered, medianSeconds: median, slowestTenthSeconds: median && median * 3, waiting });
       return [200, { days, careTaken: measure(4 * days, 240, 1), careResolved: measure(3 * days, 3900, 2), callbacksClosed: measure(0, null, 0) }];
+    }
+    if (call === "GET /receptionist/workload") {
+      if (this.role !== "RECEPTIONIST" && this.role !== "HOSPITAL_ADMIN") return [403, { detail: "Not allowed" }];
+      return [200, { live: this.live.filter((s) => s.status !== "ENDED").length, callbacks: this.callbacks.length, handovers: this.handovers }];
     }
     if (call === "GET /receptionist/live") return [200, this.live.filter((s) => s.status !== "ENDED").map(maskSession)];
     const watched = this.live.find((s) => call === `GET /receptionist/sessions/${s.id}`);

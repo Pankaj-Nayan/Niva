@@ -23,16 +23,16 @@ export default function Entrance() {
         <div className="entrance-door" />
       </div>
 
-      <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-6 [grid-template-areas:'welcome'_'niva'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,26rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
+      <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-8 lg:gap-x-19 [grid-template-areas:'niva'_'welcome'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,25.25rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
         <div className="[grid-area:welcome]">
           <p className="eyebrow md:text-sm">{texts.welcome}</p>
-          <h1 id="welcome" className="mt-3 text-5xl leading-[1.02] font-bold tracking-tight text-navy [font-stretch:100%] md:text-7xl">
+          <h1 id="welcome" className="mt-4 text-[2.5rem] leading-[1.05] font-bold tracking-tight text-navy md:max-w-[33rem] md:text-[4rem]">
             <Highlighted text={texts.whoIsVisiting} />
           </h1>
-          <p className="mt-5 max-w-[34rem] text-lg text-ink-soft md:text-xl">{texts.intro}</p>
+          <p className="mt-4 max-w-[34rem] text-ink-soft md:text-lg">{texts.intro}</p>
         </div>
 
-        <Receptionist alt={texts.receptionist} className="mx-auto w-60 pt-4 [grid-area:niva] md:w-full md:max-w-sm md:self-center" />
+        <Receptionist alt={texts.receptionist} className="mx-auto w-60 pt-4 [grid-area:niva] md:w-full md:max-w-[25.25rem] md:self-center" />
 
         <div className="[grid-area:doors]">
           <h2 className="sr-only">{texts.chooseDoor}</h2>
@@ -44,7 +44,7 @@ export default function Entrance() {
               <Door href="/login" title={texts.staff} hint={texts.staffHint} go={texts.continueStaff} icon={<StaffIcon />} />
             </li>
           </ul>
-          <section aria-labelledby="promises" className="mt-6">
+          <section aria-labelledby="promises" className="mt-8">
             <h2 id="promises" className="sr-only">
               {texts.promises}
             </h2>
@@ -73,7 +73,7 @@ function Highlighted({ text }: { text: string }) {
   return (
     <>
       {text.slice(0, split)}{" "}
-      <span className="bg-gradient-to-r from-accent to-[#1477d0] bg-clip-text text-transparent">{text.slice(split + 1)}</span>
+      <span className="bg-gradient-to-r from-accent-deep to-[#0c7cc4] bg-clip-text text-transparent">{text.slice(split + 1)}</span>
     </>
   );
 }
@@ -81,10 +81,10 @@ function Highlighted({ text }: { text: string }) {
 /** A glass card: who you are, what you find behind it, and the way in. */
 function Door({ href, title, hint, go, icon }: { href: string; title: string; hint: string; go: string; icon: ReactNode }) {
   return (
-    <Link href={href} className="glass group flex h-full min-h-44 flex-col gap-2 rounded-card p-6 transition hover:-translate-y-0.5 hover:border-accent/40 motion-reduce:hover:translate-y-0">
-      <span className="mb-2 grid size-12 place-items-center rounded-full bg-accent-tint text-accent">{icon}</span>
-      <span className="text-xl font-semibold text-navy">{title}</span>
-      <span className="text-ink-soft">{hint}</span>
+    <Link href={href} className="glass group flex h-full min-h-52 flex-col gap-1.5 rounded-card p-6 transition hover:-translate-y-0.5 hover:border-accent/40 motion-reduce:hover:translate-y-0">
+      <span className="mb-2 grid size-12 place-items-center rounded-full border border-[#b3daf0] bg-[#c7e7f7] text-accent">{icon}</span>
+      <span className="text-lg font-semibold text-navy">{title}</span>
+      <span className="text-[0.9375rem] leading-6 text-ink-soft">{hint}</span>
       <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-semibold text-accent">
         {go}
         <svg {...ARROW}>
@@ -98,9 +98,9 @@ function Door({ href, title, hint, go, icon }: { href: string; title: string; hi
 /** What Niva promises, each on its own small glass card. */
 function Sign({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <li className="glass flex flex-col gap-2 rounded-card p-5">
-      <span className="grid size-10 place-items-center rounded-full bg-accent-tint text-accent">{icon}</span>
-      <h3 className="text-base leading-snug font-semibold text-navy">{title}</h3>
+    <li className="glass flex flex-col gap-1.5 rounded-[1.25rem] p-4">
+      <span className="grid size-9 place-items-center rounded-full bg-[#c7e7f7] text-accent">{icon}</span>
+      <h3 className="text-[0.9375rem] leading-snug font-semibold text-navy">{title}</h3>
       <p className="text-sm text-ink-soft">{text}</p>
     </li>
   );

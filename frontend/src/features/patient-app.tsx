@@ -62,7 +62,7 @@ export function InstallHint({ language }: { language: Language }) {
     return null;
   }
   return (
-    <section aria-label={texts.install} className="grid gap-2 rounded-md border border-rule p-4">
+    <section aria-label={texts.install} className="grid gap-2 rounded-2xl border border-rule p-4">
       <p>{texts.installHint}</p>
       {offer ? (
         <Button
@@ -111,7 +111,7 @@ export function NextVisit({ token, slug, language }: { token: string; slug: stri
   const time = new Intl.DateTimeFormat(LANGUAGES[language].tag, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(next.startAt));
   const called = next.token?.status === "CALLED";
   return (
-    <section aria-labelledby="next-visit" className={`grid gap-2 rounded-md p-4 ${called ? "bg-linen" : "border border-accent"}`}>
+    <section aria-labelledby="next-visit" className={`grid gap-2 rounded-xl p-4 ${called ? "bg-linen" : "border border-accent"}`}>
       <h2 id="next-visit" className="text-lg">
         {isToday ? texts.today : texts.tomorrow}, {time}
       </h2>

@@ -22,12 +22,12 @@ export function NivaMark({ className = "size-9" }: { className?: string }) {
   );
 }
 
-/** The sign with the name, linking to the entrance. At least 44px high, as every target. */
+/** The sign with the name in small letters, as a wordmark, linking to the entrance. At least 44px high, as every target. */
 export function NivaSign({ href = "/", className = "" }: { href?: string; className?: string }) {
   return (
-    <Link href={href} className={`inline-flex min-h-11 items-center gap-2.5 text-2xl font-semibold tracking-tight text-navy ${className}`}>
-      <NivaMark />
-      Niva
+    <Link href={href} className={`inline-flex min-h-11 items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-navy ${className}`}>
+      <NivaMark className="size-8" />
+      niva
     </Link>
   );
 }
