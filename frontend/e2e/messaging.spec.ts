@@ -87,6 +87,7 @@ test("the front desk sees what was sent, with shortened numbers, and SMS sent in
   ];
   await backend.attach(context);
   await page.goto("/appointments");
+  await page.getByRole("button", { name: "Messages" }).click();
   await page.getByRole("link", { name: "Sent messages" }).click();
   const rows = page.getByRole("row");
   await expect(rows.filter({ hasText: "Instead of WhatsApp" })).toContainText("+91 •••••210");

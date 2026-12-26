@@ -165,7 +165,7 @@ function Move({ appointment, zone, onDone }: StepProps & { zone: string }) {
             type="button"
             aria-pressed={slot.startAt === startAt}
             onClick={() => setStartAt(slot.startAt)}
-            className="min-h-10 rounded-sm bg-linen px-3 text-linen-deep hover:bg-linen-deep hover:text-white aria-pressed:bg-linen-deep aria-pressed:text-white"
+            className="min-h-10 rounded-lg bg-linen px-3 text-linen-deep hover:bg-linen-deep hover:text-white aria-pressed:bg-linen-deep aria-pressed:text-white"
           >
             {formatTime(slot.startAt, zone)}
           </button>

@@ -51,11 +51,12 @@ export function UrgencyTag({ urgency }: { urgency: Urgency }) {
 }
 
 /** Open cases: escalated first, then waiting, then taken. */
-export function useOpenCases() {
+export function useOpenCases(enabled = true) {
   return useQuery({
     queryKey: ["care", "open"],
     queryFn: () => call<CareCase[]>(api.GET("/api/v1/care/cases")),
     refetchInterval: 60_000, // in case the stream is cut off by something between here and the backend
+    enabled,
   });
 }
 
@@ -69,6 +70,7 @@ function useUrgentStream() {
     void client.invalidateQueries({ queryKey: ["care"] });
     void client.invalidateQueries({ queryKey: ["urgent"] });
     void client.invalidateQueries({ queryKey: ["chats"] });
+    void client.invalidateQueries({ queryKey: ["workload"] });
   });
 }
 
@@ -81,7 +83,7 @@ export function UrgentAlerts({ onUrgentPage }: { onUrgentPage: boolean }) {
     return <div role="status" className="sr-only" />;
   }
   return (
-    <div role={alarming > 0 ? "alert" : "status"} className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sm px-4 py-3 ${alarming > 0 ? "bg-iodine text-white" : "bg-accent-tint text-accent"}`}>
+    <div role={alarming > 0 ? "alert" : "status"} className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${alarming > 0 ? "bg-iodine text-white" : "bg-accent-tint text-accent"}`}>
       <p className="font-medium">
         {alarming > 0
           ? `${alarming === 1 ? "A case" : `${alarming} cases`} may be an emergency. Nobody has taken ${alarming === 1 ? "it" : "them"} yet.`
@@ -127,7 +129,7 @@ function CaseList({ label, query, items, shown, onSelect }: { label: string; que
       <ErrorNote error={query.error} />
       {query.isPending && <Loading what="cases" />}
       {!query.isPending && items.length === 0 && <Empty>{label === "Open cases" ? "No open cases. New ones appear here at once." : "No resolved cases yet."}</Empty>}
-      <ul className="divide-y divide-rule border-y border-rule bg-sheet empty:hidden">
+      <ul className="panel divide-y divide-rule overflow-hidden empty:hidden">
         {zone &&
           items.map((careCase) => (
             <li key={careCase.id}>
@@ -181,7 +183,7 @@ function CaseDetails({ id }: { id: string }) {
         <UrgencyTag urgency={careCase.urgency} /> <Tag tone={STATES[careCase.state].tone}>{STATES[careCase.state].label}</Tag>
         <span>{careCase.signs.join(", ") || "Raised by the assistant"}</span>
       </h2>
-      {conversation.data?.urgencySummary && <p className="whitespace-pre-wrap rounded-sm border border-rule bg-sheet p-3">{conversation.data.urgencySummary}</p>}
+      {conversation.data?.urgencySummary && <p className="whitespace-pre-wrap rounded-lg border border-rule bg-sheet p-3">{conversation.data.urgencySummary}</p>}
       {session && (
         <p>
           {session.callerPhone ? (
@@ -235,7 +237,7 @@ function CaseDetails({ id }: { id: string }) {
       {conversation.data && conversation.data.messages.length === 0 && <p className="text-ink-soft">No transcript is kept.</p>}
       <ol className="grid gap-2 empty:hidden">
         {conversation.data?.messages.map((message, index) => (
-          <li key={index} className={`max-w-prose rounded-sm p-2 ${message.author === "CALLER" ? "bg-sheet" : "bg-accent-tint"}`}>
+          <li key={index} className={`max-w-prose rounded-lg p-2 ${message.author === "CALLER" ? "bg-sheet" : "bg-accent-tint"}`}>
             <span className="block text-sm text-ink-soft">
               {message.author === "CALLER" ? "Caller" : "Assistant"}, {formatMoment(message.createdAt, zone)}
             </span>

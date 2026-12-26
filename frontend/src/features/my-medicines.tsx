@@ -54,7 +54,7 @@ export function TodaysMedicines({ token, language }: { token: string; language: 
   const texts = TEXTS[language];
   const family = new Set(data.reminders.map((reminder) => reminder.patientId)).size > 1;
   return (
-    <section aria-labelledby="todays-medicines" className="grid gap-3 rounded-md border border-ink-soft/50 p-4">
+    <section aria-labelledby="todays-medicines" className="grid gap-3 rounded-2xl border border-ink-soft/50 p-4">
       <h2 id="todays-medicines" className="text-lg">
         {texts.title}
       </h2>
@@ -103,7 +103,7 @@ function DoseItem({ api, token, reminderId, dose, zone, language, now }: DosePro
   const time = new Intl.DateTimeFormat(LANGUAGES[language].tag, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(dose.dueAt));
   if (dose.takenAt) {
     return (
-      <li className="flex min-h-10 items-center rounded-sm bg-linen px-3 text-linen-deep">
+      <li className="flex min-h-10 items-center rounded-lg bg-linen px-3 text-linen-deep">
         {time} · {texts.taken} ✓
       </li>
     );
@@ -112,11 +112,11 @@ function DoseItem({ api, token, reminderId, dose, zone, language, now }: DosePro
   return (
     <li className="grid gap-1">
       {due ? (
-        <button type="button" disabled={mark.isPending} onClick={() => mark.mutate()} className="min-h-10 rounded-sm border border-accent px-3 font-medium text-accent hover:bg-accent-tint disabled:opacity-55">
+        <button type="button" disabled={mark.isPending} onClick={() => mark.mutate()} className="min-h-10 rounded-lg border border-accent px-3 font-medium text-accent hover:bg-accent-tint disabled:opacity-55">
           {time} · {texts.mark}
         </button>
       ) : (
-        <span className="flex min-h-10 items-center rounded-sm border border-rule px-3">{time}</span>
+        <span className="flex min-h-10 items-center rounded-lg border border-rule px-3">{time}</span>
       )}
       {mark.isError && <span role="alert" className="text-sm text-iodine">{texts.failed}</span>}
     </li>

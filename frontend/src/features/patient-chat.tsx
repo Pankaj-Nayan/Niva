@@ -142,7 +142,7 @@ export function Verification({ slug, language, texts, countryCodes, start, offer
         <label htmlFor="code" className="mb-1 block font-medium">
           {texts.code}
         </label>
-        <input id="code" name="code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus className="min-h-12 w-40 rounded-sm border border-ink-soft/50 bg-sheet px-3 text-2xl tracking-[0.3em]" />
+        <input id="code" name="code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus className="min-h-12 w-40 rounded-lg border border-ink-soft/50 bg-sheet px-3 text-2xl tracking-[0.3em]" />
       </div>
       <div className="flex flex-wrap gap-x-6">
         <Resend at={requested.resendAt} texts={texts} busy={request.isPending} onResend={() => request.mutate(requested.phone)} />
@@ -171,17 +171,17 @@ function PhoneField({ texts, countryCodes }: { texts: Texts; countryCodes: strin
       </label>
       <div className="flex gap-2" dir="ltr">
         {codes.length > 1 ? (
-          <select name="country" aria-label={texts.country} className="min-h-12 rounded-sm border border-ink-soft/50 bg-sheet px-2">
+          <select name="country" aria-label={texts.country} className="min-h-12 rounded-lg border border-ink-soft/50 bg-sheet px-2">
             {codes.map((code) => (
               <option key={code}>{code}</option>
             ))}
           </select>
         ) : (
-          <span className="flex min-h-12 items-center rounded-sm border border-ink-soft/50 bg-paper px-3" aria-label={texts.country}>
+          <span className="flex min-h-12 items-center rounded-lg border border-ink-soft/50 bg-paper px-3" aria-label={texts.country}>
             {codes[0]}
           </span>
         )}
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={30} aria-describedby="phone-hint" className="min-h-12 w-full min-w-0 rounded-sm border border-ink-soft/50 bg-sheet px-3 text-lg" />
+        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required maxLength={30} aria-describedby="phone-hint" className="min-h-12 w-full min-w-0 rounded-lg border border-ink-soft/50 bg-sheet px-3 text-lg" />
       </div>
       <p id="phone-hint" className="mt-1 text-sm text-ink-soft">
         {texts.phoneHint}
@@ -503,19 +503,31 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
   );
 }
 
-/** In every language: whoever is holding the phone has to understand it. */
+/**
+ * In every language: whoever is holding the phone has to understand it. The number to call comes right after the
+ * first sentence. The patient was typing further down, so the page goes to the notice when it appears, after the
+ * chat has scrolled to its last message.
+ */
 function EmergencyNotice({ first }: { first: Language }) {
   const others = (Object.keys(LANGUAGES) as Language[]).filter((language) => language !== first);
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => void notice.current?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return (
-    <div role="alert" className="grid gap-3 border-b-4 border-iodine bg-iodine-tint p-4">
-      {[first, ...others].map((language) => (
-        <p key={language} lang={LANGUAGES[language].tag} className={language === first ? "text-lg font-semibold" : ""}>
+    <div ref={notice} role="alert" className="grid shrink-0 gap-3 border-b-4 border-iodine bg-iodine-tint p-4">
+      <p lang={LANGUAGES[first].tag} className="text-lg font-semibold">
+        {TEXTS[first].emergencyNow}
+      </p>
+      <a href="tel:112" className="justify-self-start rounded-xl bg-iodine px-6 py-3 text-xl font-semibold text-white">
+        {TEXTS[first].call112}
+      </a>
+      {others.map((language) => (
+        <p key={language} lang={LANGUAGES[language].tag} className="text-[0.9375rem]">
           {TEXTS[language].emergencyNow}
         </p>
       ))}
-      <a href="tel:112" className="justify-self-start rounded-sm bg-iodine px-6 py-3 text-xl font-semibold text-white">
-        {TEXTS[first].call112}
-      </a>
     </div>
   );
 }

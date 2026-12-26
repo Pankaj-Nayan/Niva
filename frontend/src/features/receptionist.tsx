@@ -126,7 +126,7 @@ export function Receptionist({ alt, className = "", size = "large", bubble = tru
         </p>
       )}
       {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
-      <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-white/80 bg-gradient-to-b from-[#d4f4fb] to-[#97d9f0] shadow-card ${small ? "rounded-b-xl" : "rounded-b-[2rem]"}`}>
+      <div className={`relative aspect-[4/5] w-full overflow-hidden border border-white/80 bg-gradient-to-br from-[#c4f0fd] to-[#9fe6fd] shadow-card ${small ? "[border-radius:50%_50%_0.75rem_0.75rem/40%_40%_0.75rem_0.75rem]" : "[border-radius:50%_50%_2.25rem_2.25rem/40%_40%_2.25rem_2.25rem]"}`}>
         <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 24rem, 15rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
         {RECEPTIONIST_MODEL && (
           <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} data-waving={waving || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />

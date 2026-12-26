@@ -64,7 +64,7 @@ export default function SettingsPage() {
           )}
         </div>
       )}
-      <div className="mt-10">
+      <div id="channels" className="mt-10 scroll-mt-20">
         <WhatsAppSettingsPanel />
       </div>
       <div className="mt-10">

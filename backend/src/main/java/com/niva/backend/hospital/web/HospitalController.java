@@ -15,6 +15,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -32,9 +34,13 @@ class HospitalController {
 
 	private final HospitalAdministrationService administration;
 
-	HospitalController(HospitalDirectory hospitals, HospitalAdministrationService administration) {
+	private final boolean demo;
+
+	HospitalController(HospitalDirectory hospitals, HospitalAdministrationService administration,
+			Environment environment) {
 		this.hospitals = hospitals;
 		this.administration = administration;
+		this.demo = environment.acceptsProfiles(Profiles.of("demo"));
 	}
 
 	@Operation(summary = "Get the caller's own hospital")
@@ -42,7 +48,7 @@ class HospitalController {
 	CurrentHospitalResponse current() {
 		HospitalInfo hospital = this.hospitals.current();
 		return new CurrentHospitalResponse(hospital.id(), hospital.name(), hospital.slug(), hospital.timeZone().getId(),
-				hospital.language());
+				hospital.language(), this.demo);
 	}
 
 	@Operation(summary = "Change the language of messages", description = "Applies to staff, and to patients "
@@ -60,7 +66,8 @@ class HospitalController {
 	record CurrentHospitalResponse(UUID id, String name,
 			@Schema(description = "Names the hospital in the address of its public chat") String slug,
 			@Schema(description = "Appointment times are shown in this IANA time zone") String timeZone,
-			@Schema(description = "Of messages to staff and patients") Language language) {
+			@Schema(description = "Of messages to staff and patients") Language language,
+			@Schema(description = "This installation runs with invented demo data") boolean demo) {
 	}
 
 }

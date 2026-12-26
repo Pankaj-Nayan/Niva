@@ -51,8 +51,10 @@ export default function AccessLogPage() {
   return (
     <>
       <title>Access log | Niva</title>
-      <PageHeader title="Access log" />
-      <p className="mb-6 max-w-[65ch]">Who viewed or changed patient data in the last 30 days. Viewing the same record several times within an hour is one entry; every time a phone number or birth date is shown, with the reason, is an entry of its own.</p>
+      <PageHeader
+        title="Access log"
+        lead="Who viewed or changed patient data in the last 30 days. Viewing the same record several times within an hour is one entry; every time a phone number or birth date is shown, with the reason, is an entry of its own."
+      />
       {patientId && (
         <p className="mb-5">
           Only entries about one patient.{" "}

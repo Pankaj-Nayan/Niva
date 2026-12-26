@@ -3,7 +3,7 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, call } from "./api/client";
-import type { Appointment, CurrentHospital, Department, Doctor, QueueTicket, Slot } from "./api/types";
+import type { Appointment, CurrentHospital, Department, Doctor, QueueTicket, Slot, Workload } from "./api/types";
 import { dayOf } from "./time";
 
 export function useHospital() {
@@ -42,6 +42,16 @@ export function slotsQuery(doctorId: string, day: string) {
         api.GET("/api/v1/doctors/{id}/slots", { params: { path: { id: doctorId }, query: { from: day, to: day } } }),
       ),
     refetchInterval: 60_000,
+  });
+}
+
+/** How much waits for the front desk: numbers only, so asking for them is no entry in the access log. */
+export function useWorkload(enabled: boolean) {
+  return useQuery({
+    queryKey: ["workload"],
+    queryFn: () => call<Workload>(api.GET("/api/v1/receptionist/workload")),
+    refetchInterval: 30_000,
+    enabled,
   });
 }
 

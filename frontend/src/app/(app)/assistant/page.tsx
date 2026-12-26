@@ -21,8 +21,8 @@ export default function AssistantPage() {
   const settings = useQuery({ queryKey: ["chat-settings"], queryFn: () => call<ReceptionistSettings>(api.GET("/api/v1/receptionist/settings")) });
   return (
     <>
-      <title>AI receptionist | Niva</title>
-      <PageHeader title="AI receptionist">
+      <title>Callbacks & handovers | Niva</title>
+      <PageHeader title="Callbacks & handovers" lead="What Niva could not finish on her own: patients she promised a call back, and conversations she handed to the front desk. Start a conversation with her here for a caller on the phone.">
         {settings.data?.enabled && <Start defaultLanguage={settings.data.language} onStarted={setSelected} />}
         {isAdmin && settings.data && <Button onClick={() => setChanging(true)}>Settings</Button>}
       </PageHeader>
@@ -64,7 +64,7 @@ function Start({ defaultLanguage, onStarted }: { defaultLanguage: Language; onSt
         <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="size-5 accent-accent" />
         The caller knows that an AI helps, and agrees
       </label>
-      <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="min-h-10 rounded-sm border border-ink-soft/50 bg-sheet px-2">
+      <select aria-label="Language of the conversation" value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="min-h-10 rounded-lg border border-ink-soft/50 bg-sheet px-2">
         {LANGUAGE_OPTIONS}
       </select>
       <Button type="submit" look="primary" busy={start.isPending}>
@@ -86,7 +86,7 @@ function Callbacks({ onOpen }: { onOpen: (sessionId: string) => void }) {
   });
   const close = useMutation({
     mutationFn: (id: string) => call(api.POST("/api/v1/receptionist/callbacks/{id}/close", { params: { path: { id } } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["callbacks"] }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["callbacks"] }), client.invalidateQueries({ queryKey: ["workload"] })]),
   });
   if (!open.data?.items.length || !zone) {
     return <ErrorNote error={open.error} retry={() => void open.refetch()} />;
@@ -97,7 +97,7 @@ function Callbacks({ onOpen }: { onOpen: (sessionId: string) => void }) {
         Call back ({open.data.totalItems})
       </h2>
       <ErrorNote error={close.error} />
-      <ul className="divide-y divide-rule border-y border-rule bg-sheet">
+      <ul className="panel divide-y divide-rule overflow-hidden">
         {open.data.items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 py-3">
             <div className="min-w-0 grow basis-64">
@@ -145,7 +145,7 @@ function Conversations({ selected, onSelect }: { selected?: string; onSelect: (i
       <ErrorNote error={waiting.error ?? recent.error} />
       {(waiting.isPending || recent.isPending) && <Loading what="conversations" />}
       {recent.data?.items.length === 0 && <p className="text-ink-soft">None yet.</p>}
-      <ul className="divide-y divide-rule border-y border-rule bg-sheet empty:hidden">
+      <ul className="panel divide-y divide-rule overflow-hidden empty:hidden">
         {zone &&
           items.map((session) => (
             <li key={session.id}>
@@ -210,13 +210,13 @@ function SettingsDialog({ settings, onClose }: { settings: ReceptionistSettings;
         {settings.widgetEnabled && hospital && (
           <label className="grid gap-1">
             <span className="font-medium">Give patients this link</span>
-            <input readOnly onFocus={(event) => event.currentTarget.select()} value={`${window.location.origin}/care/${hospital.slug}`} className="min-h-10 rounded-sm border border-ink-soft/50 bg-paper px-2 text-sm" />
+            <input readOnly onFocus={(event) => event.currentTarget.select()} value={`${window.location.origin}/care/${hospital.slug}`} className="min-h-10 rounded-lg border border-ink-soft/50 bg-paper px-2 text-sm" />
           </label>
         )}
         {settings.widgetEnabled && hospital && (
           <label className="grid gap-1">
             <span className="font-medium">Or add this line to your website</span>
-            <textarea readOnly rows={3} onFocus={(event) => event.currentTarget.select()} value={`<script src="${window.location.origin}/widget.js" data-hospital="${hospital.slug}" async></script>`} className="rounded-sm border border-ink-soft/50 bg-paper p-2 text-sm break-all" />
+            <textarea readOnly rows={3} onFocus={(event) => event.currentTarget.select()} value={`<script src="${window.location.origin}/widget.js" data-hospital="${hospital.slug}" async></script>`} className="rounded-lg border border-ink-soft/50 bg-paper p-2 text-sm break-all" />
           </label>
         )}
         <SelectField label="Usual language" name="language" defaultValue={settings.language}>

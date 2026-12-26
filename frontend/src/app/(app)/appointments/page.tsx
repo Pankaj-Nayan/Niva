@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { DayPicker } from "@/components/day-picker";
@@ -29,6 +30,7 @@ function Day({ zone }: { zone: string }) {
   const [view, setView] = useState<"board" | "list">("board");
   const [booking, setBooking] = useState<{ doctor: Doctor; slot: Slot }>();
   const [open, setOpen] = useState<Appointment>();
+  const toBook = useSearchParams().has("book");
   const doctors = useDoctors();
   const appointments = useAppointments(day, day);
   const error = doctors.error ?? appointments.error;
@@ -42,6 +44,7 @@ function Day({ zone }: { zone: string }) {
         <DayPicker day={day} today={today(zone)} onChange={setDay} />
         <Button onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "Show as list" : "Show as board"}</Button>
       </PageHeader>
+      {toBook && <p className="panel mb-5 px-4 py-3 font-medium">To book a visit, choose the day, then a free time in the column of the doctor.</p>}
       <ErrorNote
         error={error}
         retry={() => {

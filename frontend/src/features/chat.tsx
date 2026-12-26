@@ -132,7 +132,7 @@ export function Bubble({ author, content, source, names = STAFF_NAMES, sourceLab
   const caller = author === "CALLER";
   return (
     <div className={`mb-3 flex ${caller ? "justify-end" : ""}`}>
-      <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-md rounded-br-none bg-accent text-white" : "rounded-md rounded-bl-none bg-accent-tint"}`}>
+      <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 ${caller ? "rounded-2xl rounded-br-none bg-accent text-white" : "rounded-2xl rounded-bl-none bg-accent-tint"}`}>
         <span lang={names === STAFF_NAMES ? "en" : undefined} className="sr-only">
           {names[author]}:{" "}
         </span>
@@ -195,7 +195,7 @@ export function Composer({ language, confirming, busy, draft, onDraft, onSend, i
           maxLength={1000}
           autoComplete="off"
           autoFocus
-          className="min-h-10 min-w-0 grow rounded-sm border border-ink-soft/50 px-3"
+          className="min-h-10 min-w-0 grow rounded-lg border border-ink-soft/50 px-3"
         />
         <Button type="submit" look="primary" busy={busy} disabled={!draft.trim()}>
           {send}

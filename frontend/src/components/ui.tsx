@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   useEffect,
   useId,
@@ -12,6 +13,7 @@ import {
 } from "react";
 
 import { ApiError } from "@/lib/api/errors";
+import { sectionOf } from "@/lib/auth/staff-menu";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   look?: "primary" | "plain" | "danger" | "quiet";
@@ -19,8 +21,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const LOOKS = {
-  primary: "bg-accent text-white shadow-[0_6px_16px_-8px_rgb(11_92_196/0.7)] hover:bg-accent-deep",
-  plain: "border border-ink-soft/60 bg-sheet hover:border-accent hover:text-accent",
+  primary: "bg-gradient-to-b from-accent-light to-accent text-white shadow-button hover:from-accent hover:to-accent-deep",
+  plain: "border border-ink-soft/55 bg-paper hover:border-accent hover:text-accent",
   danger: "border border-iodine/50 bg-sheet text-iodine hover:bg-iodine-tint",
   quiet: "text-accent underline-offset-4 hover:underline",
 };
@@ -32,7 +34,7 @@ export function Button({ look = "plain", busy = false, className = "", children,
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`min-h-11 rounded-xl font-medium disabled:opacity-55 ${look === "quiet" ? "px-1" : "px-4"} ${LOOKS[look]} ${className}`}
+      className={`min-h-11 rounded-xl font-semibold disabled:opacity-55 ${look === "quiet" ? "px-1" : "px-4"} ${LOOKS[look]} ${className}`}
     >
       {children}
     </button>
@@ -109,10 +111,16 @@ export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void
   );
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+/** The part of the workspace the page belongs to, its name, a line on what it is for, and what can be done on it. */
+export function PageHeader({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
+  const section = sectionOf(usePathname());
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <h1>{title}</h1>
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0">
+        {section && <p className="eyebrow mb-1">{section}</p>}
+        <h1>{title}</h1>
+        {lead && <p className="mt-2 max-w-[65ch] text-ink-soft">{lead}</p>}
+      </div>
       {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
     </header>
   );
@@ -127,7 +135,7 @@ export function Loading({ what }: { what: string }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="max-w-[60ch] border-y border-rule py-8 text-ink-soft">{children}</p>;
+  return <p className="panel px-5 py-8 text-ink-soft">{children}</p>;
 }
 
 type Tone = "neutral" | "good" | "attention" | "active";
@@ -140,18 +148,19 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`inline-block rounded-sm px-2 text-sm font-medium ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-block rounded-full px-2.5 text-sm font-medium ${TONES[tone]}`}>{children}</span>;
 }
 
 /** On narrow screens each row becomes a block, with the column names in front of the values. */
 export function Table({ label, columns, children }: { label: string; columns: string[]; children: ReactNode }) {
   return (
-    <table className="w-full border-collapse bg-sheet text-left max-md:block">
+    <div className="panel overflow-x-auto">
+    <table className="w-full border-collapse text-left max-md:block">
       <caption className="sr-only">{label}</caption>
       <thead className="max-md:sr-only">
-        <tr className="border-b-2 border-ink">
+        <tr className="border-b border-rule text-sm text-ink-soft">
           {columns.map((column) => (
-            <th key={column} scope="col" className="px-3 py-2 font-medium">
+            <th key={column} scope="col" className="px-4 py-3 font-medium">
               {column}
             </th>
           ))}
@@ -159,16 +168,17 @@ export function Table({ label, columns, children }: { label: string; columns: st
       </thead>
       <tbody className="max-md:block">{children}</tbody>
     </table>
+    </div>
   );
 }
 
 export function Row({ children }: { children: ReactNode }) {
-  return <tr className="border-b border-rule max-md:block max-md:py-2">{children}</tr>;
+  return <tr className="border-b border-rule last:border-b-0 max-md:block max-md:py-3">{children}</tr>;
 }
 
 export function Cell({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <td className="px-3 py-2 align-middle max-md:block max-md:py-1">
+    <td className="px-4 py-2.5 align-middle max-md:block max-md:py-1">
       {label && <span className="mr-2 text-sm text-ink-soft md:hidden">{label}</span>}
       {children}
     </td>

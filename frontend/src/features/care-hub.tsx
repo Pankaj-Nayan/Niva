@@ -157,18 +157,18 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const hero = (choice: CallChoice) => service === "talk" && hospital.data && <CallHero hospital={hospital.data.name} language={language} choice={choice} />;
   const unreachable = hospital.error && !(hospital.error instanceof ApiError && hospital.error.status === 404);
   return (
-    <div lang={LANGUAGES[language].tag} className={`aqua-wall ${nav ? "md:grid md:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
+    <div lang={LANGUAGES[language].tag} className={`aqua-wall ${nav ? "md:grid md:grid-cols-[16rem_minmax(0,1fr)]" : ""}`}>
       {nav && <Sidebar slug={slug} language={language} service={service} hospital={hospital.data?.name} token={token} />}
       <main className="flex h-dvh min-w-0 flex-col">
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
           {/* One element for every page, so the conversation in it lives on from one service to the next */}
-          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
+          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-[74rem]"}`}>
             <header className={`flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:px-0 md:pt-10 md:pb-6 ${stage ? "[grid-area:head] lg:pt-0 lg:pb-0" : ""}`}>
               <div className="min-w-0">
                 {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
                 <p className="eyebrow">{service ? name : labels.eyebrow}</p>
-                <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy [font-stretch:100%] md:text-5xl">
+                <h1 ref={heading} tabIndex={-1} className="mt-1 text-3xl font-bold tracking-tight text-navy md:text-[2.75rem]">
                   {service ? labels.services[service].name : labels.homeTitle}
                 </h1>
                 {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
@@ -277,7 +277,7 @@ const DEMO_AREAS =
  * the chat and the call don't fit, all of it scrolls, so the chat keeps its room.
  */
 const PHONE =
-  "flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-white/75 [grid-area:ui] [&_[role=log]]:min-h-40 md:glass md:rounded-card lg:sticky lg:top-6 lg:h-[min(52rem,calc(100dvh-4rem))] lg:rounded-[2.75rem] lg:border-[10px] lg:border-white lg:bg-sheet lg:shadow-featured";
+  "flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-white/75 [grid-area:ui] [&_[role=log]]:min-h-40 md:glass md:rounded-card lg:sticky lg:top-6 lg:h-[min(52rem,calc(100dvh-4rem))] lg:rounded-[2.75rem] lg:border-[10px] lg:border-[#dff8ff] lg:[background:var(--color-aqua)] lg:shadow-featured";
 
 /**
  * Back to the page before in this tab, through the browser's history so that it doesn't go round in circles.
@@ -330,11 +330,11 @@ function Icon({ path, className = "size-6" }: { path: string; className?: string
  */
 function PhoneTop({ slug, language, hospital, languages }: { slug: string; language: Language; hospital?: string; languages: boolean }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/70 bg-white/60 px-4 py-2 backdrop-blur md:hidden">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/80 bg-[#e6faff] px-4 py-2 md:hidden">
       <Link href={`/care/${slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5">
         <NivaMark />
         <span className="min-w-0 leading-tight">
-          <span className="block text-lg font-semibold text-navy">Niva</span>
+          <span className="block font-display text-xl font-bold text-navy">niva</span>
           {hospital && <span className="block truncate text-xs text-ink-soft">{hospital}</span>}
         </span>
       </Link>
@@ -356,7 +356,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
     setOpen(true);
   }
   const item = (current: boolean) =>
-    `flex min-h-12 grow items-center gap-3 rounded-xl px-3 font-medium transition-colors ${current ? "border border-white bg-white/85 text-navy shadow-card" : "text-ink hover:bg-white/50"}`;
+    `flex min-h-12 grow items-center gap-3 rounded-xl px-3 font-medium transition-colors ${current ? "here" : "border border-transparent text-ink hover:bg-white/50"}`;
   const link = (place: Place, label: string) => (
     <Link href={place === "home" ? `/care/${slug}` : `/care/${slug}/${place}`} aria-current={(place === "home" ? !service : service === place) ? "page" : undefined} className={item(place === "home" ? !service : service === place)}>
       <Icon path={ICONS[place]} className="size-5 text-accent" />
@@ -364,7 +364,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
     </Link>
   );
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-white/70 bg-white/45 px-4 py-6 backdrop-blur-md md:flex">
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 px-4 py-5 side-wall md:flex">
       <div className="px-2">
         <NivaSign href={`/care/${slug}`} />
         {hospital && <p className="mt-1 text-sm text-ink-soft">{hospital}</p>}
@@ -534,7 +534,7 @@ function Verified({ slug, token, language, voice, service, hero, onRestart, onSi
         {declined ? (
           <div className="grid gap-4 p-4">
             <p>{labels.withoutAssistant}</p>
-            <Link href={`/care/${slug}/my-care`} className="flex min-h-12 items-center justify-self-start rounded-sm bg-accent px-4 font-medium text-white hover:bg-accent-deep">
+            <Link href={`/care/${slug}/my-care`} className="flex min-h-12 items-center justify-self-start rounded-lg bg-accent px-4 font-medium text-white hover:bg-accent-deep">
               {labels.services["my-care"].name}
             </Link>
             <button type="button" onClick={() => setDeclined(false)} className="min-h-12 justify-self-start font-medium text-accent underline underline-offset-4">

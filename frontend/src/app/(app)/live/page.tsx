@@ -29,20 +29,25 @@ export default function LivePage() {
     refetchInterval: 60_000, // in case the stream is cut off by something between here and the backend
   });
   // An event only names a conversation: the list, and the open conversation, are loaded again.
-  useEventStream("/api/v1/receptionist/live/stream", () => void client.invalidateQueries({ queryKey: ["live"] }));
+  useEventStream("/api/v1/receptionist/live/stream", () => {
+    void client.invalidateQueries({ queryKey: ["live"] });
+    void client.invalidateQueries({ queryKey: ["workload"] });
+  });
   const sessions = ongoing.data ?? [];
   return (
     <>
       <title>Live conversations | Niva</title>
-      <PageHeader title="Live conversations" />
-      <p className="mb-6 max-w-[65ch]">Conversations with the AI receptionist going on now, on the website, WhatsApp, Telegram and calls. They update as they happen. Take one over to stop the assistant and answer the patient yourself.</p>
+      <PageHeader
+        title="Live conversations"
+        lead="Conversations with the AI receptionist going on now, on the website, WhatsApp, Telegram and calls. They update as they happen. Take one over to stop the assistant and answer the patient yourself."
+      />
       <ErrorNote error={ongoing.error} retry={() => void ongoing.refetch()} />
       {ongoing.isPending && <Loading what="conversations" />}
       {ongoing.data && sessions.length === 0 && <Empty>Nobody is talking with the assistant right now.</Empty>}
       {zone && sessions.length > 0 && (
         <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_1fr]">
           <nav aria-label="Ongoing conversations">
-            <ul className="divide-y divide-rule border-y border-rule bg-sheet">
+            <ul className="panel divide-y divide-rule overflow-hidden">
               {sessions.map((session) => (
                 <li key={session.id}>
                   <button
@@ -110,7 +115,7 @@ function Transcript({ id }: { id: string }) {
           </Button>
         </div>
       )}
-      <div role="log" aria-label="Transcript" className="rounded-sm border border-rule bg-sheet p-3">
+      <div role="log" aria-label="Transcript" className="rounded-lg border border-rule bg-sheet p-3">
         {messages.length === 0 ? <p className="text-ink-soft">The hospital keeps no transcripts, or nothing was written yet.</p> : messages.map((message, i) => <Bubble key={i} {...message} />)}
       </div>
     </section>

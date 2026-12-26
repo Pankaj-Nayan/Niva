@@ -9,6 +9,7 @@ export type Role = "PLATFORM_ADMIN" | "HOSPITAL_ADMIN" | "RECEPTIONIST" | "DOCTO
 
 export type User = Omit<Nullable<Schemas["UserResponse"], "hospitalId">, "role"> & { role: Role };
 export type Hospital = Schemas["HospitalResponse"];
+export type Workload = Schemas["WorkloadResponse"];
 export type CurrentHospital = Schemas["CurrentHospitalResponse"];
 export type Staff = Schemas["StaffResponse"];
 export type Invite = Nullable<Schemas["InviteResponse"], "departmentId">;

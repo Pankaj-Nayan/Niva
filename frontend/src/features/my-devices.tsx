@@ -55,7 +55,7 @@ export function MyDevices({ slug, api, language, onSignedOut }: Props) {
           <li key={device.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
             <span>
               <span className="font-medium">{device.name}</span>
-              {device.current && <span className="ml-2 rounded-sm bg-accent-tint px-2 text-sm font-medium text-accent">{texts.current}</span>}
+              {device.current && <span className="ml-2 rounded-lg bg-accent-tint px-2 text-sm font-medium text-accent">{texts.current}</span>}
               <br />
               <span className="text-sm text-ink-soft">
                 {texts.lastUsed} {date(device.lastUsedAt)}

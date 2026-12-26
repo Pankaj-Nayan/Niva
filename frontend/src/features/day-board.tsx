@@ -51,9 +51,9 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
   const showNow = isToday && now >= first && now <= last;
 
   return (
-    <div className="overflow-x-auto border border-rule bg-sheet" role="group" aria-label="Day board">
+    <div className="panel overflow-x-auto" role="group" aria-label="Day board">
       <div className="flex min-w-max">
-        <div aria-hidden className={`sticky left-0 z-20 w-16 shrink-0 border-r border-rule bg-sheet ${isToday ? "pt-31" : "pt-14"}`}>
+        <div aria-hidden className={`sticky left-0 z-20 w-16 shrink-0 border-r border-rule bg-[#ccf4fe] ${isToday ? "pt-31" : "pt-14"}`}>
           <div className="relative" style={{ height: at(last) }}>
             {hours.map((minute) => (
               <span key={minute} className="absolute right-2 -translate-y-1/2 text-sm text-ink-soft first:translate-y-0 last:-translate-y-full" style={{ top: at(minute) }}>
@@ -64,7 +64,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
         </div>
         {doctors.map((doctor, index) => (
           <section key={doctor.id} aria-label={doctor.fullName} className="w-52 shrink-0 grow border-r border-rule last:border-r-0">
-            <header className="flex h-14 flex-col justify-center border-b-2 border-ink px-3">
+            <header className="flex h-14 flex-col justify-center border-b border-rule px-3">
               <h2 className="truncate text-base leading-tight">{doctor.fullName}</h2>
               <p className="truncate text-sm leading-tight text-ink-soft">{doctor.specialization}</p>
             </header>
@@ -83,7 +83,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
                   type="button"
                   onClick={() => onBook(doctor, slot)}
                   aria-label={`Book ${formatTime(slot.startAt, zone)} with ${doctor.fullName}`}
-                  className="group absolute inset-x-1 overflow-hidden rounded-sm bg-linen px-2 text-left text-sm text-linen-deep outline-offset-0 hover:bg-linen-deep hover:text-white"
+                  className="group absolute inset-x-1 overflow-hidden rounded-lg bg-linen px-2 text-left text-sm text-linen-deep outline-offset-0 hover:bg-linen-deep hover:text-white"
                   style={position(slot, zone, at)}
                 >
                   {formatTime(slot.startAt, zone)}
@@ -97,7 +97,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
                     key={appointment.id}
                     type="button"
                     onClick={() => onOpen(appointment)}
-                    className={`absolute inset-x-1 overflow-hidden rounded-sm border-l-4 px-2 text-left text-sm outline-offset-0 ${BLOCKS[appointment.status]}`}
+                    className={`absolute inset-x-1 overflow-hidden rounded-lg border-l-4 px-2 text-left text-sm outline-offset-0 ${BLOCKS[appointment.status]}`}
                     style={position(appointment, zone, at)}
                   >
                     {formatTime(appointment.startAt, zone)} <span className="font-medium">{appointment.patientName}</span>
@@ -116,7 +116,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
 
 function TokenMark({ ticket }: { ticket: QueueTicket }) {
   return (
-    <span className={`ml-2 rounded-sm px-1.5 ${ticket.status === "CALLED" ? "bg-linen-deep font-medium text-white" : "border border-current"}`}>
+    <span className={`ml-2 rounded-lg px-1.5 ${ticket.status === "CALLED" ? "bg-linen-deep font-medium text-white" : "border border-current"}`}>
       <span className="sr-only">Token </span>
       {ticket.number}
       {ticket.status === "CALLED" && " called"}

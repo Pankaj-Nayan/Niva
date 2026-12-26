@@ -408,7 +408,7 @@ function Day({ times, zone, language, chosen, onChoose }: DayProps) {
       </h3>
       <div className="flex flex-wrap gap-2">
         {times.map((time) => (
-          <button key={time} type="button" aria-pressed={time === chosen} onClick={() => onChoose(time)} className="min-h-11 rounded-sm bg-linen px-3 text-linen-deep hover:bg-linen-deep hover:text-white aria-pressed:bg-linen-deep aria-pressed:text-white">
+          <button key={time} type="button" aria-pressed={time === chosen} onClick={() => onChoose(time)} className="min-h-11 rounded-lg bg-linen px-3 text-linen-deep hover:bg-linen-deep hover:text-white aria-pressed:bg-linen-deep aria-pressed:text-white">
             {format(time, zone, language, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
           </button>
         ))}
