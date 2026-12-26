@@ -159,3 +159,48 @@ test("in an emergency the number to call and the staff's answer stay in sight on
   await expect(page.getByText("Our staff will contact you")).toBeInViewport();
   await expect(page.getByRole("button", { name: "Start a call with Niva" })).toHaveCount(0);
 });
+
+for (const [size, viewport] of [["a phone", { width: 390, height: 844 }], ["a desktop", { width: 1440, height: 900 }]] as const) {
+  for (const language of ["ENGLISH", "HINDI", "KANNADA"] as const) {
+    test(`on ${size} in ${language}, Niva stands above the call button, the greetings touch neither her nor each other, and the consent is whole`, async ({ page, context }) => {
+      await page.setViewportSize(viewport);
+      await context.addInitScript((chosen) => localStorage.setItem("niva-language", chosen), language);
+      await new FakeBackend("RECEPTIONIST").attach(context, false);
+      await page.goto(TALK);
+      await page.locator("input[type=tel]").fill("9123456789");
+      await page.locator("button[type=submit]").click();
+      await page.locator("input[name=code]").fill("123456");
+      await page.locator("button[type=submit]").click();
+      const consent = page.locator("#chat-consent");
+      await expect(consent).toBeVisible();
+
+      const niva = await box(page, page.locator("main figure"));
+      expect(niva.width).toBeGreaterThanOrEqual(160);
+      const greetings = await page.locator("main span[aria-hidden=true][lang]").all();
+      expect(greetings).toHaveLength(3);
+      const boxes = [niva, ...(await Promise.all(greetings.map((greeting) => box(page, greeting))))];
+      boxes.forEach((one, index) =>
+        boxes.slice(index + 1).forEach((other) => {
+          const apart = one.x + one.width <= other.x || other.x + other.width <= one.x || one.y + one.height <= other.y || other.y + other.height <= one.y;
+          expect(apart).toBe(true);
+        }),
+      );
+
+      // All of the consent without a second scroll box: only the page scrolls, and both ways on can be reached
+      const cut = await consent.evaluate((one) => {
+        const found = [];
+        for (let box: Element | null = one; box && box.parentElement?.tagName !== "MAIN"; box = box.parentElement) {
+          if (box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== "visible") found.push(box.className);
+        }
+        return found;
+      });
+      expect(cut).toEqual([]);
+      for (const button of await consent.getByRole("button").all()) {
+        await button.scrollIntoViewIfNeeded();
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await box(page, button)).height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+  }
+}

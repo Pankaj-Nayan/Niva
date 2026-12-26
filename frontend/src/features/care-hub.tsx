@@ -154,7 +154,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const stage = isStage(service) && hospital.data ? service : undefined;
   const demoPatients = stage ? (hospital.data?.demoPatients ?? []) : [];
   const demo = demoPatients.length > 0;
-  const hero = (choice: CallChoice) => service === "talk" && hospital.data && <CallHero hospital={hospital.data.name} language={language} choice={choice} />;
+  const hero = (choice: CallChoice, compact?: boolean) => service === "talk" && hospital.data && <CallHero hospital={hospital.data.name} language={language} choice={choice} compact={compact} />;
   const unreachable = hospital.error && !(hospital.error instanceof ApiError && hospital.error.status === 404);
   return (
     <div lang={LANGUAGES[language].tag} className={`aqua-wall ${nav ? "md:grid md:grid-cols-[16rem_minmax(0,1fr)]" : ""}`}>
@@ -187,7 +187,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
                 className="mx-4 [grid-area:demo] md:mx-0"
               />
             )}
-            <div className={stage ? `${PHONE} ${stage === "talk" ? "h-[calc(100dvh-8.5rem)] min-h-[34rem]" : ""}` : service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
+            <div className={stage ? `${PHONE} ${stage === "talk" ? "min-h-[34rem]" : ""}` : service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
               {stage && <PhoneStatus />}
               {hospital.isPending && (
                 <p role="status" className="p-4 text-ink-soft">
@@ -273,11 +273,11 @@ const AREAS = "[grid-template-areas:'head'_'ui'_'about'_'try'] lg:grid-rows-[aut
 const DEMO_AREAS =
   "[grid-template-areas:'head'_'demo'_'ui'_'about'_'try'] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'head_ui_try'_'about_ui_try'_'demo_ui_try']";
 /**
- * The page itself: plain on a phone, which is a phone already; in a drawn phone on a wide screen. Where the call card,
- * the chat and the call don't fit, all of it scrolls, so the chat keeps its room.
+ * The page itself: plain on a phone, which is a phone already; in a drawn phone on a wide screen. It grows with what is
+ * in it and the page scrolls, so nothing is cut off in a second scroll box. Only a long chat scrolls on its own.
  */
 const PHONE =
-  "flex min-h-0 flex-col overflow-y-auto overscroll-contain bg-white/75 [grid-area:ui] [&_[role=log]]:min-h-40 md:glass md:rounded-card lg:sticky lg:top-6 lg:h-[min(52rem,calc(100dvh-4rem))] lg:rounded-[2.75rem] lg:border-[10px] lg:border-[#dff8ff] lg:[background:var(--color-aqua)] lg:shadow-featured";
+  "flex min-w-0 flex-col self-start overflow-clip bg-white/75 [grid-area:ui] [&_[role=log]]:max-h-96 [&_[role=log]]:min-h-40 md:glass md:rounded-card lg:min-h-[46rem] lg:rounded-[2.75rem] lg:border-[10px] lg:border-[#dff8ff] lg:[background:var(--color-aqua)] lg:shadow-featured";
 
 /**
  * Back to the page before in this tab, through the browser's history so that it doesn't go round in circles.
@@ -331,7 +331,7 @@ function Icon({ path, className = "size-6" }: { path: string; className?: string
 function PhoneTop({ slug, language, hospital, languages }: { slug: string; language: Language; hospital?: string; languages: boolean }) {
   return (
     <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/80 bg-[#e6faff] px-4 py-2 md:hidden">
-      <Link href={`/care/${slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5">
+      <Link href={`/care/${slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl hover:bg-white/60">
         <NivaMark />
         <span className="min-w-0 leading-tight">
           <span className="block font-display text-xl font-bold text-navy">niva</span>
@@ -356,7 +356,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
     setOpen(true);
   }
   const item = (current: boolean) =>
-    `flex min-h-12 grow items-center gap-3 rounded-xl px-3 font-medium transition-colors ${current ? "here" : "border border-transparent text-ink hover:bg-white/50"}`;
+    `flex min-h-12 grow items-center gap-3 rounded-xl px-3 font-medium ${current ? "here" : "border border-transparent text-ink hover:bg-white/70 hover:text-navy"}`;
   const link = (place: Place, label: string) => (
     <Link href={place === "home" ? `/care/${slug}` : `/care/${slug}/${place}`} aria-current={(place === "home" ? !service : service === place) ? "page" : undefined} className={item(place === "home" ? !service : service === place)}>
       <Icon path={ICONS[place]} className="size-5 text-accent" />
@@ -383,7 +383,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
                 aria-controls="sidebar-channels"
                 aria-label={labels.channels.show}
                 onClick={() => setOpen(!open)}
-                className="grid size-12 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-white/50"
+                className="grid size-12 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-white/70"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-5 fill-none stroke-current stroke-2 transition-transform ${open ? "rotate-180" : ""}`}>
                   <path d="M6 9l6 6 6-6" />
@@ -416,7 +416,7 @@ function Sidebar({ slug, language, service, hospital, token }: { slug: string; l
 
 function Channel({ href, name, icon, children }: { href: string; name: string; icon: string; children: ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-white/50">
+    <Link href={href} className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-white/70">
       <Icon path={icon} className="size-5 text-accent" />
       <span className="leading-tight">
         <span className="block font-medium text-ink">{name}</span>
@@ -481,12 +481,12 @@ function Services({ slug, language, token }: { slug: string; language: Language;
               <li key={service}>
                 <Link
                   href={`/care/${slug}/${service}`}
-                  className={`group flex h-full min-h-44 flex-col gap-2 rounded-card p-6 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${featured ? "featured" : "glass hover:border-accent/40"}`}
+                  className={`lift group flex h-full min-h-44 flex-col gap-2 rounded-card p-6 ${featured ? "featured" : "glass"}`}
                 >
                   <span className={`mb-2 grid size-12 place-items-center rounded-full ${featured ? "bg-white/15 text-white" : "bg-accent-tint text-accent"}`}>
                     <Icon path={ICONS[service]} />
                   </span>
-                  <span className={`block text-xl font-semibold ${featured ? "text-white" : "text-navy"}`}>
+                  <span className={`block font-display text-xl font-bold ${featured ? "text-white" : "text-navy"}`}>
                     {labels.services[service].name}
                     {service === "messages" && token && <NewMessages key={token} token={token} slug={slug} language={language} />}
                   </span>
@@ -519,7 +519,7 @@ function MessagesRead({ token, slug }: { token: string; slug: string }) {
   return null;
 }
 
-type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; hero: (choice: CallChoice) => ReactNode; onRestart: (because?: "expired") => void; onSignedOut: () => void };
+type VerifiedProps = { slug: string; token: string; language: Language; voice: boolean; service?: Service; hero: (choice: CallChoice, compact?: boolean) => ReactNode; onRestart: (because?: "expired") => void; onSignedOut: () => void };
 
 /** The services that need a confirmed phone number. The conversation and a half-finished booking wait while hidden. */
 function Verified({ slug, token, language, voice, service, hero, onRestart, onSignedOut }: VerifiedProps) {

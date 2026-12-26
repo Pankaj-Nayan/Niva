@@ -21,8 +21,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const LOOKS = {
-  primary: "bg-gradient-to-b from-accent-light to-accent text-white shadow-button hover:from-accent hover:to-accent-deep",
-  plain: "border border-ink-soft/55 bg-paper hover:border-accent hover:text-accent",
+  // The light at the top lies over a flat colour, so the colour under it can change smoothly
+  primary: "bg-accent bg-linear-to-b from-white/12 to-transparent text-white shadow-button hover:bg-accent-deep",
+  plain: "border border-ink-soft/55 bg-paper hover:border-accent hover:bg-white hover:text-accent hover:shadow-card",
   danger: "border border-iodine/50 bg-sheet text-iodine hover:bg-iodine-tint",
   quiet: "text-accent underline-offset-4 hover:underline",
 };
@@ -173,7 +174,7 @@ export function Table({ label, columns, children }: { label: string; columns: st
 }
 
 export function Row({ children }: { children: ReactNode }) {
-  return <tr className="border-b border-rule last:border-b-0 max-md:block max-md:py-3">{children}</tr>;
+  return <tr className="border-b border-rule last:border-b-0 hover:bg-white/45 max-md:block max-md:py-3">{children}</tr>;
 }
 
 export function Cell({ label, children }: { label?: string; children: ReactNode }) {
