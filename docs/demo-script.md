@@ -64,7 +64,7 @@ with four made-up patients. A tap signs in as one of them and signs the last one
 | Patient | What there is to see |
 |---|---|
 | Meenakshi Kulkarni | A visit ahead, to move or cancel |
-| Devraj Thakur | Medicines to mark as taken (Vitamin C, twice a day) |
+| Devraj Thakur | Medicines to mark as taken, on **Home** (Vitamin C, twice a day) |
 | Savitri Bhat | Her daughter Ananya under her own number, with a visit |
 | Nikhil Fernandes | Registered, nothing booked: book the first visit |
 
