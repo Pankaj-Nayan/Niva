@@ -77,8 +77,9 @@ with `docker compose -f infrastructure/docker-compose.yml logs backend | grep "d
 
 1. **`reception@demo.test`**: **Appointments** shows the day board, one column per doctor, with free times in green.
    Book a free time, then move or cancel it. Numbers are masked; show one by picking a reason.
-2. **As a patient**, in a private window: open <http://localhost:3000/care/demo>, choose a language and enter an Indian
-   mobile number. The code is in the backend's log:
+2. **As a patient**, in a private window: open <http://localhost:3000/care/demo>, choose a language and
+   go to **Talk to Niva**. Tap one of the four made-up patients in the *Demo* panel, or enter an Indian mobile number.
+   The code is in the backend's log:
    `docker compose -f infrastructure/docker-compose.yml --profile app logs backend | grep "dev SMS"`.
    In **Talk to Niva**, type `I want to book an appointment`, pick a time, give a name and say `yes`.
    Ask `What are the visiting hours?` for an answer with its source, and `Is there parking?` to see the promise of a call.

@@ -27,6 +27,9 @@ public enum AccessAction {
 	ANONYMIZED,
 
 	/** A masked phone number or date of birth was shown in full, with a reason. */
-	REVEALED
+	REVEALED,
+
+	/** Somebody trying the demo became this made-up patient, without a code. Only with the demo profile. */
+	DEMO_SIGN_IN
 
 }

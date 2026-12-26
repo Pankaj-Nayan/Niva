@@ -52,13 +52,26 @@ Prepare three things that the demo data doesn't include:
 
 1. **Blood banks.** Log in as `admin@demo.test`, open **Blood Finder** and import `docs/samples/blood-banks.csv`
    with a source name. The rows are made up; for a real hospital, use the state's verified directory.
-2. **A medicine reminder.** As `doctor@demo.test` (or `nurse@demo.test`), open **Medicines** and enter one for a
+2. **A medicine reminder**, unless you show Devraj Thakur, who has one. As `doctor@demo.test` (or `nurse@demo.test`), open **Medicines** and enter one for a
    patient whose phone you will log in with in step 3.
 3. **Browser tabs**, all at <http://localhost:3000>: reception (`reception@demo.test`), admin
    (`admin@demo.test`) and a private window for the patient at `/care/demo`. Accounts: `platform@`, `admin@`,
    `reception@`, `nurse@` and `doctor@demo.test`, all with the password in `infrastructure/.env`.
 
-**Login codes.** In mock mode the patient's one-time code is in the backend log. Keep a terminal ready with:
+**Patients without a code.** **Talk to Niva**, **My Care** and **Messages** at `/care/demo` have a panel marked *Demo*
+with four made-up patients. A tap signs in as one of them and signs the last one out:
+
+| Patient | What there is to see |
+|---|---|
+| Meenakshi Kulkarni | A visit ahead, to move or cancel |
+| Devraj Thakur | Medicines to mark as taken, on **Home** (Vitamin C, twice a day) |
+| Savitri Bhat | Her daughter Ananya under her own number, with a visit |
+| Nikhil Fernandes | Registered, nothing booked: book the first visit |
+
+Restarting the backend gives them a new visit or reminder when the last one is over. The panel exists only with the
+`demo` profile, and every use of it is in the access log: filter **Access log** by *Demo sign-in, without a code*.
+
+**Login codes.** To show the real way in, enter a phone number instead. In mock mode the patient's one-time code is in the backend log. Keep a terminal ready with:
 
 ```powershell
 docker compose -f infrastructure/docker-compose.yml --profile app logs backend | Select-String "dev SMS"
@@ -76,7 +89,7 @@ The last line is the newest code.
 |---|---|---|---|
 | 0:00 | Reception logs in; the **day board** with today's appointments | Reception tab, **Appointments** | Numbers are masked for every staff role. |
 | 0:30 | **Reveal** a number: pick "Calling the patient" | A patient's row or page | Every reveal is in the access log with its reason. |
-| 1:00 | **Patient login** with phone and one-time code | Private window, `/care/demo` | In mock mode the code is in the backend log (see **Login codes** above). With Twilio it comes by SMS. |
+| 1:00 | **Patient login** with phone and one-time code (or tap a patient in the *Demo* panel) | Private window, `/care/demo` | In mock mode the code is in the backend log (see **Login codes** above). With Twilio it comes by SMS. |
 | 1:45 | **AI chat**: "I want to book an appointment with Dr. Meera Rao", pick a time (1, 2 or 3), "My name is …", say "yes"; then ask "What are the visiting hours?" and "what is the dose of paracetamol?" | Patient: **Talk to Niva** | Nothing is booked before "yes"; times come from the schedule, not the model. Hospital questions are answered only from texts the admin approved, with the source shown (admin: **Hospital information**). Medicine questions get a fixed safe answer. Try Hindi: "मुझे अपॉइंटमेंट चाहिए". |
 | 2:45 | **Emergency**: type "my father has chest pain" | Patient chat | The assistant stops, says to call 112 and alerts staff. The model never sees the message. |
 | 3:00 | **Urgent queue and take-over**: the alert, then take over | Reception: **Care queue** | Only staff clear an escalation; the handover history stays. |
