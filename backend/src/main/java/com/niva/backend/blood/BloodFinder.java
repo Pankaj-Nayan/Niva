@@ -1,5 +1,6 @@
 package com.niva.backend.blood;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -72,6 +73,9 @@ public class BloodFinder {
 		if (entries.size() > MAX_BANKS) {
 			throw new InvalidRequestException("At most " + MAX_BANKS + " blood banks");
 		}
+		if (entries.stream().anyMatch(entry -> (entry.latitude() == null) != (entry.longitude() == null))) {
+			throw new InvalidRequestException("A blood bank has a latitude without a longitude, or the other way round");
+		}
 		LocalDate today = LocalDate.now(this.clock.withZone(this.hospitals.current().timeZone()));
 		if (entries.stream().anyMatch(entry -> entry.verifiedOn().isAfter(today))) {
 			throw new InvalidRequestException("A blood bank was verified on a day in the future");
@@ -81,7 +85,7 @@ public class BloodFinder {
 		Instant now = this.clock.instant();
 		this.banks.saveAll(entries.stream()
 			.map(entry -> BloodBank.imported(entry.name(), entry.address(), entry.district(), entry.phone(),
-					entry.openAllDay(), source, entry.verifiedOn(), adminId, now))
+					entry.openAllDay(), entry.latitude(), entry.longitude(), source, entry.verifiedOn(), adminId, now))
 			.toList());
 		return banks();
 	}
@@ -191,16 +195,18 @@ public class BloodFinder {
 		}
 	}
 
+	/** Latitude and longitude: both, or neither when the source doesn't say. */
 	public record NewBank(String name, String address, String district, String phone, boolean openAllDay,
-			LocalDate verifiedOn) {
+			BigDecimal latitude, BigDecimal longitude, LocalDate verifiedOn) {
 	}
 
+	/** Latitude and longitude are null when the source doesn't say where the bank is. */
 	public record Bank(UUID id, String name, String address, String district, String phone, boolean openAllDay,
-			String source, LocalDate verifiedOn) {
+			BigDecimal latitude, BigDecimal longitude, String source, LocalDate verifiedOn) {
 
 		static Bank of(BloodBank bank) {
 			return new Bank(bank.getId(), bank.getName(), bank.getAddress(), bank.getDistrict(), bank.getPhone(),
-					bank.isOpenAllDay(), bank.getSource(), bank.getVerifiedOn());
+					bank.isOpenAllDay(), bank.getLatitude(), bank.getLongitude(), bank.getSource(), bank.getVerifiedOn());
 		}
 
 	}

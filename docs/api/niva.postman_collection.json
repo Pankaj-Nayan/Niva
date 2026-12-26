@@ -1397,7 +1397,7 @@
             "description": "Replaces the list with that of a verified source file, such as the state's directory. Each entry has the day the source last verified it. At most 500.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"banks\": [\n    {\n      \"address\": \"<address>\",\n      \"district\": \"<district>\",\n      \"name\": \"<name>\",\n      \"openAllDay\": true,\n      \"phone\": \"<phone>\",\n      \"verifiedOn\": \"2027-01-05\"\n    }\n  ],\n  \"source\": \"<source>\"\n}",
+              "raw": "{\n  \"banks\": [\n    {\n      \"address\": \"<address>\",\n      \"district\": \"<district>\",\n      \"latitude\": -90,\n      \"longitude\": -180,\n      \"name\": \"<name>\",\n      \"openAllDay\": true,\n      \"phone\": \"<phone>\",\n      \"verifiedOn\": \"2027-01-05\"\n    }\n  ],\n  \"source\": \"<source>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

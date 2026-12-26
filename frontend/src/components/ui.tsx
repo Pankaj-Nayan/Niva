@@ -42,7 +42,7 @@ export function Button({ look = "plain", busy = false, className = "", children,
 }
 
 const CONTROL =
-  "min-h-11 w-full rounded-xl border border-ink-soft/70 bg-sheet px-3 aria-invalid:border-iodine aria-invalid:bg-iodine-tint/40";
+  "min-h-11 w-full rounded-xl border border-ink-soft/70 bg-sheet px-3 placeholder:text-ink-soft aria-invalid:border-iodine aria-invalid:bg-iodine-tint/40";
 
 type FieldProps = { label: string; name: string; hint?: string; error?: unknown };
 

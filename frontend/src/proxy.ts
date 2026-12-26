@@ -34,7 +34,9 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
   const microphone = voiceEnabled() && /^\/(chat|care)\//.test(request.nextUrl.pathname) ? "(self)" : "()";
-  response.headers.set("Permissions-Policy", `camera=(), microphone=${microphone}, geolocation=()`);
+  // Blood Finder sorts by distance, on the device. Any page of the patient app can lead there without a new document.
+  const position = request.nextUrl.pathname.startsWith("/care/") ? "(self)" : "()";
+  response.headers.set("Permissions-Policy", `camera=(), microphone=${microphone}, geolocation=${position}`);
   return response;
 }
 
