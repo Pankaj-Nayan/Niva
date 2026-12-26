@@ -57,31 +57,15 @@ const ONLY_HER_TOP = ["blue top", "blue top", "blue top"];
 
 const archPicture = async (page: Page) => `data:image/png;base64,${(await page.locator("figure > div").screenshot()).toString("base64")}`;
 
-/** How many pixels differ clearly between two pictures of the same size. Rounding while drawing doesn't count. */
-async function clearlyChanged(page: Page, first: string, second: string) {
-  return page.evaluate(async (sources) => {
-    const [one, two] = await Promise.all(
-      sources.map(async (source) => {
-        const image = new Image();
-        image.src = source;
-        await image.decode();
-        const paper = document.createElement("canvas");
-        paper.width = image.width;
-        paper.height = image.height;
-        const pen = paper.getContext("2d")!;
-        pen.drawImage(image, 0, 0);
-        return pen.getImageData(0, 0, image.width, image.height).data;
-      }),
-    );
-    let changed = 0;
-    for (let i = 0; i < one!.length; i += 4) {
-      if ([0, 1, 2].some((channel) => Math.abs(one![i + channel]! - two![i + channel]!) > 32)) {
-        changed++;
-      }
-    }
-    return changed;
-  }, [first, second]);
-}
+/** What the visitor sees of the still: which picture, where, how visible, and that nothing was drawn over it. */
+const stillAsSeen = (page: Page) =>
+  page.locator("figure img").evaluate((image: HTMLImageElement) => {
+    const { x, y, width, height } = image.getBoundingClientRect();
+    const { opacity, transform, rotate, translate } = getComputedStyle(image);
+    const canvas = image.parentElement!.querySelector("canvas")!;
+    // A canvas nobody has drawn on keeps the size it was made with
+    return { source: image.currentSrc, x, y, width, height, opacity, transform, rotate, translate, canvas: [getComputedStyle(canvas).opacity, canvas.width, canvas.height] };
+  });
 
 /** Past the moment the page would start loading the model. */
 const AFTER_IDLE = 2500;
@@ -116,10 +100,11 @@ test.describe("only the still, where 3D would cost too much", () => {
     await page.waitForTimeout(AFTER_IDLE);
     expect(model.requests).toBe(0);
     // Nothing follows the pointer
-    const before = await archPicture(page);
+    const before = await stillAsSeen(page);
+    expect(before).toMatchObject({ opacity: "1", transform: "none", canvas: ["0", 300, 150] });
     await page.mouse.move(5, 300, { steps: 5 });
     await page.waitForTimeout(500);
-    expect(await clearlyChanged(page, before, await archPicture(page))).toBeLessThan(200); // of 200,000; a turned head changes thousands
+    expect(await stillAsSeen(page)).toEqual(before);
     await expect(page.locator("canvas[data-looking]")).toHaveCount(0);
   });
 
@@ -130,7 +115,8 @@ test.describe("only the still, where 3D would cost too much", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
       await expect(page.getByRole("img", STILL)).toBeVisible();
-      expect(await bottomOf(page, await archPicture(page))).toEqual(ONLY_HER_TOP);
+      // Without a GPU the browser may still be painting the page, so it gets a few tries
+      await expect.poll(async () => bottomOf(page, await archPicture(page)), { timeout: 15_000 }).toEqual(ONLY_HER_TOP);
     });
   }
 
