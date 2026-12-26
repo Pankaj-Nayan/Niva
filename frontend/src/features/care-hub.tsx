@@ -163,8 +163,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
           {/* One element for every page, so the conversation in it lives on from one service to the next */}
-          <div className={stage ? STAGE : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-[74rem]"}`}>
-          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
+          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-[74rem]"}`}>
             <header className={`flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:px-0 md:pt-10 md:pb-6 ${stage ? "[grid-area:head] lg:pt-0 lg:pb-0" : ""}`}>
               <div className="min-w-0">
                 {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
