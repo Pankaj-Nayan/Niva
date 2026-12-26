@@ -15,14 +15,15 @@ type Scene = Awaited<ReturnType<typeof import("@/features/receptionist-scene").s
 
 /**
  * Niva in the arch of the reception, from her head to below the knees, with a greeting in the three languages.
- * "large" on the entrance, "small" beside the heading of Talk to Niva.
+ * "large" on the entrance, "small" in the call card of Talk to Niva, where the greetings are around the call button
+ * instead of in her bubble.
  *
  * The still is there at once. Where the device can afford it, the 3D model is loaded once the page is idle and
  * replaces the still in the same box, so nothing moves. When she appears, and whenever the greeting shows again,
  * she waves and her mouth moves; it also moves while Niva speaks (an answer read aloud, the assistant on a call).
  * The canvas is decoration for screen readers; the still keeps its alt text.
  */
-export function Receptionist({ alt, className = "", size = "large" }: { alt: string; className?: string; size?: "large" | "small" }) {
+export function Receptionist({ alt, className = "", size = "large", bubble = true }: { alt: string; className?: string; size?: "large" | "small"; bubble?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   const [greeting, setGreeting] = useState(true);
@@ -116,12 +117,14 @@ export function Receptionist({ alt, className = "", size = "large" }: { alt: str
   const small = size === "small";
   return (
     <figure className={`relative ${className}`}>
-      <p
-        aria-hidden="true"
-        className={`glass absolute z-10 rounded-2xl font-medium whitespace-nowrap text-accent-deep shadow-sm transition-opacity duration-700 ${small ? "-top-3 right-0 rounded-br-sm px-2 py-0.5 text-xs" : "-top-3 -left-2 rounded-bl-sm px-4 py-2 text-lg md:text-xl"} ${greeting ? "opacity-100" : "opacity-0"}`}
-      >
-        <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
-      </p>
+      {bubble && (
+        <p
+          aria-hidden="true"
+          className={`glass absolute z-10 rounded-2xl font-medium whitespace-nowrap text-accent-deep shadow-sm transition-opacity duration-700 ${small ? "-top-3 right-0 rounded-br-sm px-2 py-0.5 text-xs" : "-top-3 -left-2 rounded-bl-sm px-4 py-2 text-lg md:text-xl"} ${greeting ? "opacity-100" : "opacity-0"}`}
+        >
+          <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
+        </p>
+      )}
       {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
       <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-white/80 bg-gradient-to-b from-[#d4f4fb] to-[#97d9f0] shadow-card ${small ? "rounded-b-xl" : "rounded-b-[2rem]"}`}>
         <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 24rem, 15rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />

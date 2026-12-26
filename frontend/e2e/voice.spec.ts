@@ -140,7 +140,13 @@ test("a call that can't connect is explained, and the chat goes on", async ({ pa
   // Nothing answers at the call server's address.
   backend.callAnswer = [200, { url: "ws://127.0.0.1:9", token: "call", simulatedSpeech: true, maxSeconds: 900 }];
   await page.getByRole("button", { name: "Talk on a call" }).click();
-  await expect(page.getByText("The call could not be connected. Write in the chat instead.")).toBeVisible({ timeout: 20_000 });
+  const failed = page.getByText("The call could not connect to the voice service. Try again, or write in the chat.");
+  await expect(failed).toBeVisible({ timeout: 20_000 });
+  expect(backend.callsStarted).toBe(2);
+  // Trying again really tries again
+  await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => backend.callsStarted).toBe(3);
+  await expect(failed).toBeVisible({ timeout: 20_000 });
   await page.getByLabel("Your message").fill("visiting hours");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("From four to six")).toBeVisible();
@@ -186,4 +192,17 @@ test("voice is off by default, and only patient pages may use the microphone", a
   await expect(page.getByRole("link", { name: "Talk to Niva" })).toBeVisible();
   const allowed = () => (document as Document & { featurePolicy?: { allowsFeature: (name: string) => boolean } }).featurePolicy?.allowsFeature("microphone");
   expect(await page.evaluate(allowed)).toBe(true);
+});
+
+test("the round button at the top of Talk to Niva starts the same call", async ({ page, context }) => {
+  await fakeSpeech(page);
+  const backend = new FakeBackend("RECEPTIONIST");
+  backend.callsOffered = true;
+  await backend.attach(context, false);
+  await open(page, `${WITH_VOICE}/care/city-general`, "English");
+  await expect(page.getByText("Speak in Kannada, Hindi or English.")).toBeVisible();
+  await page.getByRole("button", { name: "Start a call with Niva" }).click();
+  await expect.poll(() => backend.callsStarted).toBe(1);
+  // Nothing answers at the call server's address in this test: the card explains and offers to try again
+  await expect(page.getByText("The call could not connect to the voice service.")).toBeVisible({ timeout: 20_000 });
 });

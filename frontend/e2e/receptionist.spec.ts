@@ -157,7 +157,7 @@ test.describe("the 3D receptionist", () => {
     await expect(canvas).toHaveAttribute("data-live", "true");
   });
 
-  test("stands small beside the heading of Talk to Niva, and the page works while she loads", async ({ page }) => {
+  test("stands small in the call card of Talk to Niva, and the page works while she loads", async ({ page }) => {
     test.slow();
     const errors = watchErrors(page);
     await page.goto(TALK);

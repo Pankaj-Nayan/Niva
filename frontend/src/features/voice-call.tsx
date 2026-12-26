@@ -26,7 +26,8 @@ const ENGLISH = {
   privacy: "Your voice is turned into text by the hospital's speech service. The recording is not kept; the conversation is saved as text, like the chat.",
   simulated: "Speech is not set up on this server (no key). Type or tap your answers; the voice is only a tone.",
   hear: "Tap to hear the assistant",
-  failed: "The call could not be connected. Write in the chat instead.",
+  failed: "The call could not connect to the voice service. Try again, or write in the chat.",
+  again: "Try again",
   microphone: "The microphone is not allowed. Allow it in your browser, or write in the chat.",
   unavailable: "Calls are not available right now. Write in the chat instead.",
   limit: "You have called often. Write in the chat instead.",
@@ -54,7 +55,8 @@ export const CALL_TEXTS: Record<Language, CallTexts> = {
     privacy: "आपकी आवाज़ अस्पताल की स्पीच सेवा लिखित रूप में बदलती है। रिकॉर्डिंग नहीं रखी जाती; बातचीत चैट की तरह लिखित रूप में सहेजी जाती है।",
     simulated: "इस सर्वर पर स्पीच सेट नहीं है (कुंजी नहीं है)। अपने जवाब लिखें या बटन दबाएँ; आवाज़ केवल एक धुन है।",
     hear: "सहायक को सुनने के लिए दबाएँ",
-    failed: "कॉल नहीं जुड़ पाई। इसके बजाय चैट में लिखें।",
+    failed: "कॉल आवाज़ सेवा से नहीं जुड़ पाई। फिर कोशिश करें, या चैट में लिखें।",
+    again: "फिर कोशिश करें",
     microphone: "माइक्रोफ़ोन की अनुमति नहीं है। ब्राउज़र में अनुमति दें, या चैट में लिखें।",
     unavailable: "अभी कॉल उपलब्ध नहीं है। इसके बजाय चैट में लिखें।",
     limit: "आपने कई बार कॉल किया है। इसके बजाय चैट में लिखें।",
@@ -77,7 +79,8 @@ export const CALL_TEXTS: Record<Language, CallTexts> = {
     privacy: "ಆಸ್ಪತ್ರೆಯ ಧ್ವನಿ ಸೇವೆ ನಿಮ್ಮ ಮಾತನ್ನು ಪಠ್ಯವಾಗಿ ಬದಲಾಯಿಸುತ್ತದೆ. ಧ್ವನಿಮುದ್ರಣವನ್ನು ಇಡುವುದಿಲ್ಲ; ಸಂಭಾಷಣೆಯನ್ನು ಚಾಟ್‌ನಂತೆ ಪಠ್ಯವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ.",
     simulated: "ಈ ಸರ್ವರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಸೇವೆ ಹೊಂದಿಸಿಲ್ಲ (ಕೀ ಇಲ್ಲ). ನಿಮ್ಮ ಉತ್ತರಗಳನ್ನು ಬರೆಯಿರಿ ಅಥವಾ ಬಟನ್ ಒತ್ತಿ; ಧ್ವನಿ ಕೇವಲ ಒಂದು ನಾದ.",
     hear: "ಸಹಾಯಕಿಯನ್ನು ಕೇಳಲು ಒತ್ತಿ",
-    failed: "ಕರೆ ಸಂಪರ್ಕವಾಗಲಿಲ್ಲ. ಬದಲಿಗೆ ಚಾಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.",
+    failed: "ಕರೆ ಧ್ವನಿ ಸೇವೆಗೆ ಸಂಪರ್ಕವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಚಾಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.",
+    again: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     microphone: "ಮೈಕ್ರೊಫೋನ್‌ಗೆ ಅನುಮತಿ ಇಲ್ಲ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅನುಮತಿ ನೀಡಿ, ಅಥವಾ ಚಾಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.",
     unavailable: "ಈಗ ಕರೆ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ ಚಾಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.",
     limit: "ನೀವು ಹಲವು ಬಾರಿ ಕರೆ ಮಾಡಿದ್ದೀರಿ. ಬದಲಿಗೆ ಚಾಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.",
@@ -217,7 +220,7 @@ export function CallPanel({ call, language }: { call: VoiceCall; language: Langu
     const ended = call.phase === "ended" ? (call.ended === "time" ? t.time : call.ended === "silence" ? t.silence : t.ended) : undefined;
     return (
       <div className="grid gap-2">
-        {call.problem && <Problem>{t[call.problem]}</Problem>}
+        {call.problem && <Problem action={call.problem === "failed" || call.problem === "microphone" ? { label: t.again, onClick: () => void call.start() } : undefined}>{t[call.problem]}</Problem>}
         {ended && <p role="status">{ended}</p>}
         <Button className="justify-self-start" onClick={() => void call.start()}>
           {t.call}

@@ -306,15 +306,21 @@ export function Assistant({ onDeclined, ...conversation }: AssistantProps) {
   });
   if (earlier.isPending) {
     return (
-      <p role="status" className="p-4 text-ink-soft">
-        {texts.loading}
-      </p>
+      <>
+        {conversation.hero?.({ kind: "none" })}
+        <p role="status" className="p-4 text-ink-soft">
+          {texts.loading}
+        </p>
+      </>
     );
   }
   return agreed || earlier.data?.agreed ? (
     <Conversation {...conversation} earlier={earlier.data} />
   ) : (
-    <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={onDeclined} onExpired={() => onRestart("expired")} />
+    <>
+      {conversation.hero?.({ kind: "first", before: "consent", target: "chat-consent" })}
+      <Consent api={api} texts={texts} onAgreed={() => setAgreed(true)} onDeclined={onDeclined} onExpired={() => onRestart("expired")} />
+    </>
   );
 }
 
@@ -332,7 +338,7 @@ function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) 
     },
   });
   return (
-    <div className="grow overflow-y-auto p-4">
+    <div id="chat-consent" tabIndex={-1} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
       <Step submit={texts.agree} busy={agree.isPending} problem={agree.error && explain(agree.error, texts, texts.failed)} onSubmit={() => agree.mutate()}>
         <p>{texts.consent}</p>
         <p className="font-semibold">{texts.emergency}</p>
@@ -344,9 +350,26 @@ function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) 
   );
 }
 
-type ConversationProps = Omit<AreaProps, "token"> & { api: Api; visible: boolean; earlier?: PatientConversation };
+/**
+ * What the call button above the chat can do now: call, take the patient to what is still needed first (the
+ * element with id `target`), show that a call is under way, or nothing but writing.
+ */
+export type CallChoice =
+  | { kind: "call"; start: () => void }
+  | { kind: "first"; before: "phone" | "consent"; target: string }
+  | { kind: "busy" }
+  | { kind: "write" }
+  | { kind: "none" };
 
-function Conversation({ api, language, texts, voice: voiceEnabled, visible, earlier, onRestart }: ConversationProps) {
+type ConversationProps = Omit<AreaProps, "token"> & {
+  api: Api;
+  visible: boolean;
+  earlier?: PatientConversation;
+  /** Shown above the chat, given what a call button can do. */
+  hero?: (choice: CallChoice) => ReactNode;
+};
+
+function Conversation({ api, language, texts, voice: voiceEnabled, visible, earlier, onRestart, hero }: ConversationProps) {
   const voice = useVoice(language, voiceEnabled);
   const { stop: stopVoice } = voice;
   const [lines, setLines] = useState<Line[]>(() => earlier?.messages ?? []);
@@ -421,8 +444,14 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
     }
   }
 
+  const calls = voiceEnabled && Boolean(earlier?.calls);
+  const choice: CallChoice = status !== "ACTIVE" ? { kind: "none" } : !calls ? { kind: "write" } : voiceCall.active ? { kind: "busy" } : { kind: "call", start: () => void voiceCall.start() };
+  const failedToSend = send.error && !(send.error instanceof ApiError && (send.error.status === 400 || send.error.status === 429));
+
   return (
     <>
+      {/* In an emergency the number to call and the staff's answer need the room */}
+      {!emergency && hero?.(choice)}
       {emergency && <EmergencyNotice first={language} />}
       <div role="log" aria-label={texts.messages} tabIndex={0} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
         <p className="mb-4 text-ink-soft">{texts.assistant}</p>
@@ -442,8 +471,8 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
       <div className="grid gap-3 border-t border-rule p-4">
         {status === "ACTIVE" ? (
           <>
-            {send.error && <Problem>{explain(send.error, texts, texts.failed)}</Problem>}
-            {voiceEnabled && earlier?.calls && <CallPanel call={voiceCall} language={language} />}
+            {send.error && <Problem action={failedToSend && draft.trim() ? { label: texts.retry, onClick: () => submit(draft) } : undefined}>{explain(send.error, texts, texts.failed)}</Problem>}
+            {calls && <CallPanel call={voiceCall} language={language} />}
             <Composer language={language} confirming={confirming} busy={send.isPending} draft={draft} onDraft={write} onSend={submit} input={input} label={texts.message} send={texts.send} />
             {!voiceCall.active && (
               <VoiceControls voice={voice} language={language} busy={send.isPending} onText={(text) => setDraft([draft.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
