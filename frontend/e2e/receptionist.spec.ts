@@ -37,11 +37,10 @@ function watchErrors(page: Page) {
  * The colour at the bottom of the arch, in the middle and halfway to its sides: her blue top, or something else, such
  * as her shorts, a leg or the wall between two legs.
  */
-async function bottomOfTheArch(page: Page) {
-  const png = (await page.locator("figure > div").screenshot()).toString("base64");
-  return page.evaluate(async (data) => {
+async function bottomOf(page: Page, picture: string) {
+  return page.evaluate(async (source) => {
     const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
+    image.src = source;
     await image.decode();
     const paper = document.createElement("canvas");
     paper.width = image.width;
@@ -52,9 +51,37 @@ async function bottomOfTheArch(page: Page) {
       const [red = 0, green = 0, blue = 0] = pen.getImageData(Math.round(image.width * across), image.height - 8, 1, 1).data;
       return blue > 150 && blue - red > 60 && red < 150 ? "blue top" : `rgb(${red}, ${green}, ${blue})`;
     });
-  }, png);
+  }, picture);
 }
 const ONLY_HER_TOP = ["blue top", "blue top", "blue top"];
+
+const archPicture = async (page: Page) => `data:image/png;base64,${(await page.locator("figure > div").screenshot()).toString("base64")}`;
+
+/** How many pixels differ clearly between two pictures of the same size. Rounding while drawing doesn't count. */
+async function clearlyChanged(page: Page, first: string, second: string) {
+  return page.evaluate(async (sources) => {
+    const [one, two] = await Promise.all(
+      sources.map(async (source) => {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        const paper = document.createElement("canvas");
+        paper.width = image.width;
+        paper.height = image.height;
+        const pen = paper.getContext("2d")!;
+        pen.drawImage(image, 0, 0);
+        return pen.getImageData(0, 0, image.width, image.height).data;
+      }),
+    );
+    let changed = 0;
+    for (let i = 0; i < one!.length; i += 4) {
+      if ([0, 1, 2].some((channel) => Math.abs(one![i + channel]! - two![i + channel]!) > 32)) {
+        changed++;
+      }
+    }
+    return changed;
+  }, [first, second]);
+}
 
 /** Past the moment the page would start loading the model. */
 const AFTER_IDLE = 2500;
@@ -89,11 +116,10 @@ test.describe("only the still, where 3D would cost too much", () => {
     await page.waitForTimeout(AFTER_IDLE);
     expect(model.requests).toBe(0);
     // Nothing follows the pointer
-    const still = page.locator("figure > div");
-    const before = await still.screenshot();
+    const before = await archPicture(page);
     await page.mouse.move(5, 300, { steps: 5 });
     await page.waitForTimeout(500);
-    expect((await still.screenshot()).equals(before)).toBe(true);
+    expect(await clearlyChanged(page, before, await archPicture(page))).toBeLessThan(200); // of 200,000; a turned head changes thousands
     await expect(page.locator("canvas[data-looking]")).toHaveCount(0);
   });
 
@@ -104,7 +130,7 @@ test.describe("only the still, where 3D would cost too much", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
       await expect(page.getByRole("img", STILL)).toBeVisible();
-      expect(await bottomOfTheArch(page)).toEqual(ONLY_HER_TOP);
+      expect(await bottomOf(page, await archPicture(page))).toEqual(ONLY_HER_TOP);
     });
   }
 
@@ -200,15 +226,22 @@ test.describe("the 3D receptionist", () => {
   });
 
   test("is seen from the waist up, and looks towards the pointer until less motion is asked for", async ({ page }) => {
-    test.slow();
+    test.setTimeout(150_000); // her clock follows the frames, and without a GPU there are few
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Her picture can be read from the canvas itself; a screenshot waits for the page to hold still
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+        return original.call(this, type as "webgl2", type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
+      } as typeof original;
+    });
     const errors = watchErrors(page);
     await page.goto("/");
     const canvas = page.locator("figure canvas");
     await expect(canvas).toHaveAttribute("data-live", "true", { timeout: 60_000 });
-    await page.waitForTimeout(1000); // the still has faded out
-    expect(await bottomOfTheArch(page)).toEqual(ONLY_HER_TOP);
+    expect(await bottomOf(page, await canvas.evaluate((drawn: HTMLCanvasElement) => drawn.toDataURL()))).toEqual(ONLY_HER_TOP);
 
-    // Software drawing is slow and her clock follows the frames, so the pointer keeps moving until she has turned
+    // The pointer keeps moving until she has turned
     const point = (x: number, looking: string) =>
       expect(async () => {
         await page.mouse.move(x, 300 + Math.random() * 20);
