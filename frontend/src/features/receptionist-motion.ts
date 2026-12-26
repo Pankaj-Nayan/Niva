@@ -14,6 +14,8 @@ export const BONES = [
   "upperChest",
   "neck",
   "head",
+  "leftShoulder",
+  "rightShoulder",
   "leftUpperArm",
   "leftLowerArm",
   "leftHand",
@@ -45,16 +47,25 @@ const LOWER_SECONDS = 0.8;
 export const WAVE_SECONDS = RAISE_SECONDS + SWING_SECONDS + LOWER_SECONDS;
 const SWINGS = 2.5;
 
+/** How much each finger curls, against the others. */
+const CURL = { Index: 0.8, Middle: 1, Ring: 1.15, Little: 1.3 };
+
 const zero = (): Rotation => ({ x: 0, y: 0, z: 0 });
 
-/** Arms relaxed at her sides, a little in front of the body, elbows slightly bent. */
+/**
+ * Standing at ease: the arms hang down along her sides from relaxed shoulders, a little in front of the body, the
+ * elbows slightly bent and the hands beside her thighs. In the T-pose the palms face down, so on hanging arms they
+ * face inward, to the body.
+ */
 const REST: Partial<Record<Bone, Rotation>> = {
-  leftUpperArm: { x: 0, y: -0.12, z: -1.14 },
-  rightUpperArm: { x: 0, y: 0.12, z: 1.14 },
-  leftLowerArm: { x: 0, y: -0.25, z: -0.1 },
-  rightLowerArm: { x: 0, y: 0.25, z: 0.1 },
-  leftHand: { x: 0, y: 0, z: -0.1 },
-  rightHand: { x: 0, y: 0, z: 0.1 },
+  leftShoulder: { x: 0, y: 0, z: -0.04 },
+  rightShoulder: { x: 0, y: 0, z: 0.04 },
+  leftUpperArm: { x: 0, y: -0.05, z: -1.32 },
+  rightUpperArm: { x: 0, y: 0.05, z: 1.32 },
+  leftLowerArm: { x: 0, y: -0.35, z: -0.08 },
+  rightLowerArm: { x: 0, y: 0.35, z: 0.08 },
+  leftHand: { x: 0, y: 0, z: 0 },
+  rightHand: { x: 0, y: 0, z: 0 },
 };
 
 /**
@@ -63,9 +74,9 @@ const REST: Partial<Record<Bone, Rotation>> = {
  * LOWER_ARM_ORDER) so that the palm faces the visitor.
  */
 const WAVE_UPPER: Rotation = { x: 0, y: 0.5, z: 0.93 };
-const WAVE_LOWER: Rotation = { x: 1.4, y: 0, z: -2.53 };
+const WAVE_LOWER: Rotation = { x: 1.4, y: 0, z: -2.5 };
 /** How far the forearm swings to each side; the wrist adds almost as much. */
-const SWING = 0.19;
+const SWING = 0.165;
 
 /**
  * Euler order for the lower arms: the turn of the forearm (x) comes first, then the bend at the elbow (z), so the
@@ -160,17 +171,18 @@ export function poseAt(time: number, waveAge: number | null, talkAge: number | n
   bones.head.x = gaze.x * 0.7;
   bones.head.z = Math.sin(time * 0.3) * 0.02 - weight * 0.01 + raised * 0.05 - gaze.y * 0.06; // a friendly tilt while waving
 
-  // Fingers gently curled, as hands at rest are; the waving hand is almost open
+  // Fingers gently curled, as hands at rest are, the little finger most; the waving hand is almost open
   for (const bone of BONES) {
     const finger = /^(left|right)(Index|Middle|Ring|Little)(Proximal|Intermediate)$/.exec(bone);
     if (finger) {
-      const curl = (finger[3] === "Proximal" ? 0.25 : 0.35) * (finger[1] === "right" ? 1 - raised * 0.65 : 1);
+      const curl = (finger[3] === "Proximal" ? 0.24 : 0.36) * CURL[finger[2] as keyof typeof CURL] * (finger[1] === "right" ? 1 - raised * 0.65 : 1);
       bones[bone].z = finger[1] === "left" ? -curl : curl;
     }
   }
 
   if (raised > 0) {
     const swing = waveSwing(waveAge) * SWING;
+    bones.rightShoulder = mix(bones.rightShoulder, zero(), raised);
     bones.rightUpperArm = mix(bones.rightUpperArm, WAVE_UPPER, raised);
     bones.rightLowerArm = mix(bones.rightLowerArm, { ...WAVE_LOWER, z: WAVE_LOWER.z + swing }, raised);
     bones.rightHand = mix(bones.rightHand, { x: 0, y: 0, z: swing * 0.9 }, raised);

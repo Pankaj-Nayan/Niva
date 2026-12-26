@@ -419,3 +419,15 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | The headset | Basic shapes in code, on the head bone, outside the hair | No other model or licence needed, and it doesn't cut into the hair. |
 | What she looks at | The pointer or the last tap, for a few seconds, then the visitor | Always following would be tiring. With reduced motion there is only the still, also when it is switched on while she is there. |
 | A slow device | Fewer pixels first, from 2 down to 1 per point | Smooth movement matters more than the last bit of sharpness. |
+
+## A calmer look and one way to react (2026-12-26)
+
+| Question | Choice | Why |
+|---|---|---|
+| The doors on the start page | Removed, with their opening animation. The Niva sign keeps its arch | They stood between the visitor and the page. The arch in the sign is the logo. |
+| Fonts | Still Bricolage Grotesque and Onest; section headings are now in Bricolage too | The reference site's own font files carry these two names. Both are under the SIL Open Font License. |
+| The headline's gradient | Navy to a sky blue of 3.3:1 on the wall, not lighter | WCAG AA for large bold text along the whole word. A test measures it. |
+| Niva at rest | Arms along her sides, elbows slightly bent, palms inward, fingers curled | Arms held away from the body looked stiff. |
+| The phone on Talk to Niva | It grows with its content and the page scrolls; only a long chat scrolls on its own | The consent was cut off in a scroll box inside the phone. |
+| Niva in the call card | Large above the call button; beside it, smaller, once there are messages | First she welcomes, then the conversation needs the room. |
+| What reacts to the pointer | One `lift` for cards, colour changes for buttons, menus and table rows, 180 ms | One place to change it. With reduced motion nothing moves, and no information appears only on hover. |

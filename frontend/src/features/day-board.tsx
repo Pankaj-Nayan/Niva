@@ -87,7 +87,7 @@ export function DayBoard({ day, zone, doctors, appointments, onBook, onOpen }: P
                   style={position(slot, zone, at)}
                 >
                   {formatTime(slot.startAt, zone)}
-                  <span className="invisible ml-2 font-medium group-hover:visible group-focus-visible:visible">Book</span>
+                  <span className="invisible ml-2 font-medium group-hover:visible group-focus-visible:visible [@media(hover:none)]:visible">Book</span>
                 </button>
               ))}
               {visible

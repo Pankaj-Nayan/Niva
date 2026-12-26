@@ -23,8 +23,9 @@ describe("Niva's wave", () => {
       expect(waving.bones.leftUpperArm).toEqual(resting.bones.leftUpperArm);
       expect(waving.happy).toBeGreaterThan(resting.happy);
     }
-    const elbow = swings.map((pose) => pose.bones.rightLowerArm.z);
-    expect(Math.max(...elbow) - Math.min(...elbow)).toBeGreaterThan(0.3);
+    // Elbow and wrist together: at least 25 degrees from one side to the other
+    const hand = swings.map((pose) => pose.bones.rightLowerArm.z + pose.bones.rightHand.z);
+    expect(Math.max(...hand) - Math.min(...hand)).toBeGreaterThan(0.44);
   });
 
   test("the hand swings two or three times, from the middle and back to it, without a jump", () => {
@@ -49,8 +50,24 @@ describe("Niva at rest", () => {
     expect(first).toEqual(poseAt(0, null, null));
     expect(first.hipsShift).toBe(0);
     expect(first.aa).toBe(0);
-    expect(first.bones.leftUpperArm.z).toBeLessThan(-1); // arms down, not the T-pose
-    expect(first.bones.rightUpperArm.z).toBeGreaterThan(1);
+  });
+
+  test("stands at ease: arms down along her sides, elbows slightly bent, fingers a little curled, the same on both sides", () => {
+    const { bones } = poseAt(0, null, null);
+    // From the T-pose, a quarter turn hangs the arm straight down; the shoulder helps. Within 15 degrees of that.
+    const hanging = bones.rightShoulder.z + bones.rightUpperArm.z;
+    expect(hanging).toBeGreaterThan(Math.PI / 2 - 0.26);
+    expect(hanging).toBeLessThanOrEqual(Math.PI / 2); // not into her body
+    expect(bones.rightLowerArm.y).toBeGreaterThan(0.2);
+    expect(bones.rightLowerArm.y).toBeLessThan(0.6);
+    // Palms inward: neither the arm nor the hand is turned about its own length
+    expect([bones.rightUpperArm.x, bones.rightLowerArm.x, bones.rightHand.x]).toEqual([0, 0, 0]);
+    for (const bone of ["Shoulder", "UpperArm", "LowerArm", "Hand", "IndexProximal", "LittleProximal"] as const) {
+      expect(bones[`left${bone}`].y + bones[`right${bone}`].y).toBeCloseTo(0);
+      expect(bones[`left${bone}`].z + bones[`right${bone}`].z).toBeCloseTo(0);
+    }
+    expect(bones.rightIndexProximal.z).toBeGreaterThan(0.1);
+    expect(bones.rightLittleIntermediate.z).toBeLessThan(0.6);
   });
 
   test("breathes and shifts her weight a little, never more than a few degrees", () => {

@@ -50,18 +50,16 @@ test.describe("the entrance at 390px", () => {
     });
   }
 
-  test("no doors open when motion is reduced", async ({ page, context }) => {
+  test("opens at once, with nothing over the page", async ({ page, context }) => {
     await new FakeBackend("RECEPTIONIST").attach(context, false);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.locator(".entrance-doors")).toBeHidden();
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.reload();
-    await expect(page.locator(".entrance-doors")).toHaveCSS("pointer-events", "none"); // never in the way of a click
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // No doors, veil or other layer that covers the window
+    expect(await page.locator("body *").evaluateAll((all) => all.filter((one) => getComputedStyle(one).position === "fixed" && one.getBoundingClientRect().height > innerHeight / 2).length)).toBe(0);
   });
 });
 
-test("on a desktop, Niva stands beside the doors, and the staff login has the same look", async ({ page, context }) => {
+test("on a desktop, Niva stands beside the cards, and the staff login has the same look", async ({ page, context }) => {
   await new FakeBackend("RECEPTIONIST").attach(context, false);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -77,4 +75,47 @@ test("on a desktop, Niva stands beside the doors, and the staff login has the sa
   await expect(page.locator("main .glass")).toBeVisible();
   await page.getByRole("link", { name: "Niva" }).click();
   await expect(page).toHaveURL("/");
+});
+
+/** Relative luminance as WCAG defines it, of "rgb(…)" colours. */
+function luminance(colour: string) {
+  const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => {
+    const c = Number(part) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+test("the end of the headline goes from navy to sky blue on its own line, readable along the whole gradient", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/");
+  const { background, wall, fontSize, lines } = await page.locator("h1 .headline-end").evaluate((end) => {
+    const heading = end.parentElement!;
+    return {
+      background: getComputedStyle(end).backgroundImage,
+      wall: getComputedStyle(document.querySelector(".aqua-wall")!).backgroundColor,
+      fontSize: parseFloat(getComputedStyle(heading).fontSize),
+      lines: end.getBoundingClientRect().top > heading.getBoundingClientRect().top,
+    };
+  });
+  expect(lines).toBe(true);
+  expect(fontSize).toBeGreaterThanOrEqual(24); // large text
+  const colours = background.match(/rgb\([^)]*\)/g) ?? [];
+  expect(colours.length).toBeGreaterThanOrEqual(2);
+  for (const colour of colours) {
+    expect((luminance(wall) + 0.05) / (luminance(colour) + 0.05)).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test("cards rise under the pointer, and don't move for visitors who ask for less motion", async ({ page, context }) => {
+  await new FakeBackend("RECEPTIONIST").attach(context, false);
+  await page.goto("/");
+  const card = page.getByRole("link", { name: "I'm a patient" });
+  await expect(card).toHaveCSS("translate", "none");
+  const shadow = await card.evaluate((one) => getComputedStyle(one).boxShadow);
+  await card.hover();
+  await expect(card).toHaveCSS("translate", "0px -3px");
+  await expect(card).not.toHaveCSS("box-shadow", shadow);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card).toHaveCSS("translate", "none");
 });

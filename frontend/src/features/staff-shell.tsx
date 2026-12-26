@@ -108,7 +108,7 @@ function ModelBadge() {
   }
   const { text, look } = MODELS[mode];
   return (
-    <Link href="/dev-tools" className="ml-auto flex min-h-11 shrink-0 items-center rounded-full px-1">
+    <Link href="/dev-tools" className="ml-auto flex min-h-11 shrink-0 items-center rounded-full px-1 underline-offset-4 hover:underline">
       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium ${look}`}>
         <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
         {text}
@@ -128,7 +128,7 @@ function Menu({ user, counts, small, onLeave }: MenuProps) {
     <div className={`flex h-full flex-col ${small ? "items-center px-2" : "px-3"} py-3`}>
       <div className={small ? "" : "flex items-start justify-between gap-2 px-1"}>
         {small ? (
-          <Link href={homeOf(user.role)} aria-label="Niva, start page" className="grid size-11 place-items-center rounded-xl">
+          <Link href={homeOf(user.role)} aria-label="Niva, start page" className="grid size-11 place-items-center rounded-xl hover:bg-white/70">
             <NivaMark className="size-8" />
           </Link>
         ) : (
@@ -157,7 +157,7 @@ function Menu({ user, counts, small, onLeave }: MenuProps) {
                   aria-expanded={open}
                   aria-controls={`${id}-${index}`}
                   onClick={() => setClosed(open ? [...closed, section.name] : closed.filter((name) => name !== section.name))}
-                  className="eyebrow flex min-h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/40"
+                  className="eyebrow flex min-h-11 w-full items-center justify-between rounded-xl px-3 hover:bg-white/60"
                 >
                   {section.name}
                   <Chevron open={open} />
@@ -176,7 +176,7 @@ function Menu({ user, counts, small, onLeave }: MenuProps) {
       </nav>
       <UserCard user={user} small={small} here={path === "/account"} onLeave={onLeave} />
       {!onLeave && (
-        <button type="button" aria-expanded={!small} aria-label={small ? "Expand the menu" : undefined} title={small ? "Expand the menu" : undefined} onClick={() => rememberCollapsed(!small)} className={`mt-2 flex min-h-11 items-center gap-3 rounded-xl text-sm text-ink-soft hover:bg-white/50 ${small ? "w-11 justify-center" : "px-3"}`}>
+        <button type="button" aria-expanded={!small} aria-label={small ? "Expand the menu" : undefined} title={small ? "Expand the menu" : undefined} onClick={() => rememberCollapsed(!small)} className={`mt-2 flex min-h-11 items-center gap-3 rounded-xl text-sm text-ink-soft hover:bg-white/70 ${small ? "w-11 justify-center" : "px-3"}`}>
           <Icon path={small ? "M4 4.5h16v15H4zM9 4.5v15M13 9l3 3-3 3" : "M4 4.5h16v15H4zM9 4.5v15M16 9l-3 3 3 3"} />
           {!small && "Collapse"}
         </button>
@@ -198,7 +198,7 @@ function Item({ entry, here, count, small, child = false, onLeave }: ItemProps) 
       onClick={onLeave}
       aria-current={here ? "page" : undefined}
       title={small ? entry.label : undefined}
-      className={`${ITEM} relative ${small ? "w-11 justify-center" : `w-full gap-2.5 ${child ? "pr-2.5 pl-10" : "px-2.5"}`} ${here ? "here" : "border border-transparent text-ink hover:bg-white/50"}`}
+      className={`${ITEM} relative ${small ? "w-11 justify-center" : `w-full gap-2.5 ${child ? "pr-2.5 pl-10" : "px-2.5"}`} ${here ? "here" : "border border-transparent text-ink hover:bg-white/70 hover:text-navy"}`}
     >
       <Icon name={entry.icon} className={here ? "text-accent" : "text-ink-soft"} />
       <span className={small ? "sr-only" : "min-w-0 grow truncate"}>{entry.label}</span>
@@ -228,7 +228,7 @@ function Group({ entry, small, path, booking, onLeave }: { entry: Entry; small: 
   }
   return (
     <>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChoice(!open)} className={`${ITEM} w-full gap-2.5 border border-transparent px-2.5 text-ink hover:bg-white/50`}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChoice(!open)} className={`${ITEM} w-full gap-2.5 border border-transparent px-2.5 text-ink hover:bg-white/70 hover:text-navy`}>
         <Icon name={entry.icon} className="text-ink-soft" />
         <span className="grow">{entry.label}</span>
         <Chevron open={open} />
@@ -248,7 +248,7 @@ function UserCard({ user, small, here, onLeave }: { user: User; small: boolean; 
     .map((word) => word[0]?.toUpperCase())
     .join("");
   const account = (
-    <Link href="/account" onClick={onLeave} aria-current={here ? "page" : undefined} title={small ? "My account" : undefined} className="flex min-h-11 min-w-0 grow items-center gap-2.5 rounded-xl">
+    <Link href="/account" onClick={onLeave} aria-current={here ? "page" : undefined} title={small ? "My account" : undefined} className="flex min-h-11 min-w-0 grow items-center gap-2.5 rounded-xl hover:bg-accent-tint">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-deep text-sm font-bold text-white">
         {initials}
       </span>

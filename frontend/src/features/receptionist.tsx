@@ -135,8 +135,8 @@ export function Receptionist({ alt, className = "", size = "large", bubble = tru
     <figure className={`relative ${className}`}>
       {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place. Both fill its height,
           and a narrower arch cuts the sides, so one still fits the wide arch on a phone and the tall one on a desktop. */}
-      <div className={`relative w-full overflow-hidden border border-white/80 bg-gradient-to-br from-[#c4f0fd] to-[#9fe6fd] shadow-card ${small ? "aspect-[4/5] [border-radius:50%_50%_0.75rem_0.75rem/40%_40%_0.75rem_0.75rem]" : "aspect-[21/20] md:aspect-[4/5] [border-radius:50%_50%_2.25rem_2.25rem/40%_40%_2.25rem_2.25rem]"}`}>
-        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 26rem, 20rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
+      <div className={`relative w-full overflow-hidden border border-white/80 bg-gradient-to-br from-[#c4f0fd] to-[#9fe6fd] shadow-card ${small ? "aspect-[4/5] [border-radius:50%_50%_1.25rem_1.25rem/40%_40%_1.25rem_1.25rem]" : "aspect-[21/20] md:aspect-[4/5] [border-radius:50%_50%_2.25rem_2.25rem/40%_40%_2.25rem_2.25rem]"}`}>
+        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "11rem" : "(min-width: 768px) 26rem, 20rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
         {RECEPTIONIST_MODEL && (
           <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} data-waving={waving || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />
         )}

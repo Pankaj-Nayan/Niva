@@ -29,7 +29,7 @@ geometry, bones, expressions and meta are untouched.
 through the material's own colours, and she wears a simple headset. The headset is not a downloaded model: it is
 made of basic shapes in Niva's code (`receptionist-scene.ts`).
 
-**The still** (`niva-still.webp`, 1060×1010, 43 KB) is the first frame of the same model as Niva draws it, from the
+**The still** (`niva-still.webp`, 1060×1010, 36 KB) is the first frame of the same model as Niva draws it, from the
 waist up in the blue top, at rest, with a transparent background. It is shown until the model is ready, and instead
 of it with reduced motion, without WebGL, with Save-Data, on a slow connection or on a low-end phone.
 

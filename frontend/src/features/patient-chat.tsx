@@ -339,13 +339,15 @@ function Consent({ api, texts, onAgreed, onDeclined, onExpired }: ConsentProps) 
   });
   return (
     <div id="chat-consent" tabIndex={-1} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
-      <Step submit={texts.agree} busy={agree.isPending} problem={agree.error && explain(agree.error, texts, texts.failed)} onSubmit={() => agree.mutate()}>
-        <p>{texts.consent}</p>
-        <p className="font-semibold">{texts.emergency}</p>
-      </Step>
-      <Button look="quiet" className="mt-4" onClick={onDeclined}>
-        {texts.decline}
-      </Button>
+      <div className="rounded-2xl border border-white bg-sheet p-5 shadow-card">
+        <Step submit={texts.agree} busy={agree.isPending} problem={agree.error && explain(agree.error, texts, texts.failed)} onSubmit={() => agree.mutate()}>
+          <p>{texts.consent}</p>
+          <p className="font-semibold text-iodine">{texts.emergency}</p>
+        </Step>
+        <Button look="quiet" className="mt-3 text-left underline" onClick={onDeclined}>
+          {texts.decline}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -365,8 +367,8 @@ type ConversationProps = Omit<AreaProps, "token"> & {
   api: Api;
   visible: boolean;
   earlier?: PatientConversation;
-  /** Shown above the chat, given what a call button can do. */
-  hero?: (choice: CallChoice) => ReactNode;
+  /** Shown above the chat, given what a call button can do; `compact` once there are messages, which need the room. */
+  hero?: (choice: CallChoice, compact?: boolean) => ReactNode;
 };
 
 function Conversation({ api, language, texts, voice: voiceEnabled, visible, earlier, onRestart, hero }: ConversationProps) {
@@ -419,7 +421,9 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
 
   useEffect(() => {
     // Not returned: newer browsers give back a promise, which React would take for a cleanup function.
-    end.current?.scrollIntoView({ block: "nearest" });
+    if (lines.length > 0 || send.isPending) {
+      end.current?.scrollIntoView({ block: "nearest" });
+    }
   }, [lines, send.isPending]);
 
   // Not when the status changes: the last answer, perhaps about an emergency, must be heard to its end.
@@ -451,7 +455,7 @@ function Conversation({ api, language, texts, voice: voiceEnabled, visible, earl
   return (
     <>
       {/* In an emergency the number to call and the staff's answer need the room */}
-      {!emergency && hero?.(choice)}
+      {!emergency && hero?.(choice, lines.length > 0 || send.isPending)}
       {emergency && <EmergencyNotice first={language} />}
       <div role="log" aria-label={texts.messages} tabIndex={0} className="grow overflow-y-auto p-4 outline-offset-[-3px]">
         <p className="mb-4 text-ink-soft">{texts.assistant}</p>
@@ -520,7 +524,7 @@ function EmergencyNotice({ first }: { first: Language }) {
       <p lang={LANGUAGES[first].tag} className="text-lg font-semibold">
         {TEXTS[first].emergencyNow}
       </p>
-      <a href="tel:112" className="justify-self-start rounded-xl bg-iodine px-6 py-3 text-xl font-semibold text-white">
+      <a href="tel:112" className="justify-self-start rounded-xl bg-iodine px-6 py-3 text-xl font-semibold text-white hover:bg-[#7a340a]">
         {TEXTS[first].call112}
       </a>
       {others.map((language) => (
