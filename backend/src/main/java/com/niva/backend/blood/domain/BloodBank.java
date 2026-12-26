@@ -1,5 +1,6 @@
 package com.niva.backend.blood.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -42,6 +43,13 @@ public class BloodBank {
 	@Column(name = "open_all_day", nullable = false, updatable = false)
 	private boolean openAllDay;
 
+	/** Null, like the longitude, when the source doesn't say where the bank is. */
+	@Column(updatable = false, precision = 9, scale = 6)
+	private BigDecimal latitude;
+
+	@Column(updatable = false, precision = 9, scale = 6)
+	private BigDecimal longitude;
+
 	@Column(nullable = false, updatable = false, length = 200)
 	private String source;
 
@@ -55,7 +63,7 @@ public class BloodBank {
 	private UUID importedBy;
 
 	public static BloodBank imported(String name, String address, String district, String phone, boolean openAllDay,
-			String source, LocalDate verifiedOn, UUID importedBy, Instant now) {
+			BigDecimal latitude, BigDecimal longitude, String source, LocalDate verifiedOn, UUID importedBy, Instant now) {
 		BloodBank bank = new BloodBank();
 		bank.id = UUID.randomUUID();
 		bank.name = name.strip();
@@ -63,6 +71,8 @@ public class BloodBank {
 		bank.district = district.strip();
 		bank.phone = (phone == null || phone.isBlank()) ? null : phone.strip();
 		bank.openAllDay = openAllDay;
+		bank.latitude = latitude;
+		bank.longitude = longitude;
 		bank.source = source.strip();
 		bank.verifiedOn = verifiedOn;
 		bank.importedBy = importedBy;

@@ -2,6 +2,7 @@ package com.niva.backend.blood;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -28,6 +29,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -80,6 +82,26 @@ class BloodFinderIntegrationTests {
 		this.fixtures.get(publicBanks(this.fixtures.clinic()), null).andExpect(jsonPath("$", hasSize(0)));
 		this.fixtures.get("/api/v1/public/hospitals/no-such-hospital/blood-banks", null)
 			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void bankListsMayGiveThePositionOfABank() throws Exception {
+		importBanks(this.clinic.admin(), this.today).andExpect(status().isOk());
+		for (var banks : List.of(this.fixtures.get(publicBanks(this.clinic), null),
+				this.fixtures.get(BLOOD + "/banks", this.clinic.receptionist()))) {
+			banks.andExpect(jsonPath("$[1].name").value("District Hospital Blood Bank"))
+				.andExpect(jsonPath("$[1].latitude").value(12.31))
+				.andExpect(jsonPath("$[1].longitude").value(76.65))
+				.andExpect(jsonPath("$[0].latitude").value(nullValue()));
+		}
+		this.fixtures.get(MY_BLOOD + "?bloodGroup=A_POSITIVE", patient(newPhone()))
+			.andExpect(jsonPath("$.banks[1].latitude").value(12.31));
+
+		importBankAt("12.31", "null").andExpect(status().isBadRequest()); // half a position
+		importBankAt("91", "76.65").andExpect(status().isBadRequest());
+		importBankAt("12.31", "-181").andExpect(status().isBadRequest());
+		this.fixtures.get(publicBanks(this.clinic), null).andExpect(jsonPath("$", hasSize(2))); // the list stays
+		importBankAt("12.31", "76.65").andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
 	}
 
 	@Test
@@ -244,9 +266,16 @@ class BloodFinderIntegrationTests {
 		return this.fixtures.call(HttpMethod.PUT, BLOOD + "/banks", as, """
 				{"source":"State directory, test","banks":[
 				{"name":"District Hospital Blood Bank","address":"MG Road","district":"Mysuru","phone":"0821 000000",\
-				"openAllDay":true,"verifiedOn":"%s"},
+				"openAllDay":true,"latitude":12.31,"longitude":76.65,"verifiedOn":"%s"},
 				{"name":"City Blood Centre","address":"Station Road","district":"Mandya","openAllDay":false,\
 				"verifiedOn":"%s"}]}""".formatted(verifiedOn, verifiedOn));
+	}
+
+	private ResultActions importBankAt(String latitude, String longitude) throws Exception {
+		return this.fixtures.call(HttpMethod.PUT, BLOOD + "/banks", this.clinic.admin(), """
+				{"source":"State directory, test","banks":[{"name":"City Blood Centre","address":"Station Road",\
+				"district":"Mandya","openAllDay":false,"latitude":%s,"longitude":%s,"verifiedOn":"%s"}]}"""
+			.formatted(latitude, longitude, this.today));
 	}
 
 	private ResultActions registerByStaff(String name, String phone, boolean sharePhone, boolean consent)

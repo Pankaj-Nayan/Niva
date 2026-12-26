@@ -73,7 +73,7 @@ test("help with blood needs no phone number and leads to the official directory"
   await page.getByRole("button", { name: "ಕನ್ನಡ" }).click();
   await page.getByRole("link", { name: "ರಕ್ತ ಹುಡುಕಿ" }).click();
   await expect(page.getByRole("link", { name: "e-RaktKosh ತೆರೆಯಿರಿ" })).toHaveAttribute("href", "https://eraktkosh.mohfw.gov.in/");
-  await expect(page.getByRole("link", { name: "112" })).toHaveAttribute("href", "tel:112");
+  await expect(page.getByRole("link", { name: "108ಕ್ಕೆ ಕರೆ ಮಾಡಿ" })).toHaveAttribute("href", "tel:108");
 });
 
 test("former addresses lead to the services, and unknown hospitals have none", async ({ page, context }) => {

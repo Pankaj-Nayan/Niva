@@ -318,6 +318,17 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "latitude" : {
+            "description" : "Degrees, for the distance and the way there. With the longitude, or neither",
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
           "name" : {
             "maxLength" : 200,
             "minLength" : 0,
@@ -352,6 +363,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "latitude" : {
+            "description" : "Degrees; null when the source doesn't say where the bank is",
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
           "name" : {
             "type" : "string"
           },
@@ -370,7 +388,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "required" : [ "address", "district", "id", "latitude", "longitude", "name", "openAllDay", "phone", "source", "verifiedOn" ],
         "type" : "object"
       },
       "BloodBankResponse" : {
@@ -384,6 +402,13 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "latitude" : {
+            "description" : "Degrees; null when the source doesn't say where the bank is",
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
           },
           "name" : {
             "type" : "string"
@@ -402,7 +427,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "required" : [ "address", "district", "id", "latitude", "longitude", "name", "openAllDay", "phone", "source", "verifiedOn" ],
         "type" : "object"
       },
       "BloodSearchResponse" : {
@@ -2746,6 +2771,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "latitude" : {
+            "description" : "Degrees; null when the source doesn't say where the bank is",
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
           "name" : {
             "type" : "string"
           },
@@ -2763,7 +2795,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "district", "id", "name", "openAllDay", "phone", "source", "verifiedOn" ],
+        "required" : [ "address", "district", "id", "latitude", "longitude", "name", "openAllDay", "phone", "source", "verifiedOn" ],
         "type" : "object"
       },
       "PublicHospitalResponse" : {

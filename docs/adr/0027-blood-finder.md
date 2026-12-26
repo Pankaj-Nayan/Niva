@@ -15,7 +15,7 @@ open to anyone would be harvested for spam and could put donors at risk.
 - A new module, `blood`, owns `blood_banks`, `blood_donors` and `blood_contact_reveals`, all with
   `hospital_id` (V29). Each hospital has its own lists.
 - **Blood banks come from a verified source file.** A hospital admin imports a CSV file (name, address,
-  district, phone, open_all_day, verified_on; at most 500 rows; see `docs/samples/blood-banks.csv`) and names its source, such as the state's
+  district, phone, open_all_day, verified_on, and optionally latitude and longitude; at most 500 rows; see `docs/samples/blood-banks.csv`) and names its source, such as the state's
   blood bank directory. An import replaces the whole list. Patients see each entry with its source and
   the day it was last checked, without signing in (`GET /api/v1/public/hospitals/{slug}/blood-banks`,
   limited per IP). Niva shows no stock levels: they change by the hour, and e-RaktKosh stays linked for them.
@@ -51,3 +51,17 @@ open to anyone would be harvested for spam and could put donors at risk.
   request is a follow-up.
 - Since 2026-12-24 staff see donors' numbers masked, like patients' (ADR-0031): showing one asks for a reason,
   and viewing the list and every reveal are in the access log as a blood donor record.
+- Since 2026-12-26 the page is a guided search, for patients and staff alike: group, units, area, treating
+  hospital, urgent. Then the blood banks, and only after them the volunteer donors.
+  - **Nearest first, worked out on the device.** A blood bank may have a latitude and longitude from its source
+    file (V33). The page asks for the visitor's location only when they press the button, sorts in the browser, and
+    sends the location nowhere. Only the patient pages may ask for it (`Permissions-Policy`).
+  - **Stock stays unknown and says so.** Every entry reads "Stock not known: call and ask", and e-RaktKosh, the
+    official source, is linked at the top.
+  - Units, hospital and urgency are not stored or sent. They make the sentence to say on the phone, and "urgent"
+    puts a blood bank that is always open before one that is as near.
+  - Which groups go together is shown as general information, for red cells only, to be confirmed with the
+    hospital. The search still finds only the group the doctor asked for.
+  - **No alerts to donors.** Niva doesn't write to donors and wait for a yes; a donor says yes in advance, by
+    agreeing to share the number. Alerts would need approved message templates, an answer from the donor, and a
+    record of the last donation, and are a decision of their own.

@@ -1,5 +1,6 @@
 package com.niva.backend.blood.web;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -22,6 +23,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -122,21 +125,25 @@ class BloodController {
 
 	record BankRequest(@NotBlank @Size(max = 200) String name, @NotBlank @Size(max = 300) String address,
 			@NotBlank @Size(max = 100) String district, @Size(max = 30) String phone, boolean openAllDay,
+			@Schema(description = "Degrees, for the distance and the way there. With the longitude, or neither") @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
+			@DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
 			@Schema(description = "When the source last verified the entry") @NotNull LocalDate verifiedOn) {
 
 		NewBank bank() {
-			return new NewBank(this.name, this.address, this.district, this.phone, this.openAllDay, this.verifiedOn);
+			return new NewBank(this.name, this.address, this.district, this.phone, this.openAllDay, this.latitude,
+					this.longitude, this.verifiedOn);
 		}
 
 	}
 
 	record BankResponse(UUID id, String name, String address, String district,
-			@Schema(description = "The bank's public number") String phone, boolean openAllDay, String source,
-			LocalDate verifiedOn) {
+			@Schema(description = "The bank's public number") String phone, boolean openAllDay,
+			@Schema(description = "Degrees; null when the source doesn't say where the bank is") BigDecimal latitude,
+			BigDecimal longitude, String source, LocalDate verifiedOn) {
 
 		static BankResponse from(Bank bank) {
 			return new BankResponse(bank.id(), bank.name(), bank.address(), bank.district(), bank.phone(),
-					bank.openAllDay(), bank.source(), bank.verifiedOn());
+					bank.openAllDay(), bank.latitude(), bank.longitude(), bank.source(), bank.verifiedOn());
 		}
 
 	}

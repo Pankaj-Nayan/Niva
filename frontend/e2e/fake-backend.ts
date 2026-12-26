@@ -11,7 +11,7 @@ type Donor = {
   id: string; fullName: string; phone: string; bloodGroup: string; district: string; sharePhone: boolean; active: boolean; self: boolean;
   consentAt: string; timesShared: number;
 };
-type Bank = { id: string; name: string; address: string; district: string; phone: string | null; openAllDay: boolean; source: string; verifiedOn: string };
+type Bank = { id: string; name: string; address: string; district: string; phone: string | null; openAllDay: boolean; latitude: number | null; longitude: number | null; source: string; verifiedOn: string };
 
 const ZONE = "Asia/Kolkata";
 const HOURS = [9, 10, 11, 12];
@@ -430,7 +430,7 @@ export class FakeBackend {
     if (call === "PUT /blood/banks") {
       if (this.role !== "HOSPITAL_ADMIN") return [403, { detail: "Only hospital admins import blood banks" }];
       const input = body as unknown as { source: string; banks: Omit<Bank, "id" | "source">[] };
-      this.banks = input.banks.map((bank, i) => ({ id: `bb${i}`, ...bank, phone: bank.phone ?? null, source: input.source }));
+      this.banks = input.banks.map((bank, i) => ({ id: `bb${i}`, ...bank, phone: bank.phone ?? null, latitude: bank.latitude ?? null, longitude: bank.longitude ?? null, source: input.source }));
       return [200, this.banks];
     }
     if (call === "PUT /hospital/language") {

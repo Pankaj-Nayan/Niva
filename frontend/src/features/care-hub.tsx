@@ -163,7 +163,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
         <PhoneTop slug={slug} language={language} hospital={hospital.data?.name} languages={!service} />
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
           {/* One element for every page, so the conversation in it lives on from one service to the next */}
-          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-[74rem]"}`}>
+          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service === "blood" ? OPEN : service ? "max-w-3xl" : "max-w-[74rem]"}`}>
             <header className={`flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:px-0 md:pt-10 md:pb-6 ${stage ? "[grid-area:head] lg:pt-0 lg:pb-0" : ""}`}>
               <div className="min-w-0">
                 {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
@@ -172,7 +172,8 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
                   {service ? labels.services[service].name : labels.homeTitle}
                 </h1>
                 {!service && hospital.data && <p className="mt-3 max-w-2xl text-ink-soft md:text-lg">{labels.homeLine(name)}</p>}
-                <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
+                {/* Blood Finder has its own notice, with the ambulance: one number to call, not two */}
+                {service !== "blood" && <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>}
               </div>
             </header>
             {demo && (
@@ -207,7 +208,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
                 <>
                   {!service && <Services slug={slug} language={language} token={token} />}
                   {service === "blood" && (
-                    <div className="grow overflow-y-auto p-4 md:p-6">
+                    <div className="grow px-4 pt-1 pb-8 md:px-0">
                       <BloodHelp slug={slug} language={language} token={token} />
                     </div>
                   )}
@@ -268,6 +269,8 @@ const isStage = (service?: Service): service is StageService => service === "tal
  */
 const STAGE =
   "grid w-full max-w-3xl content-start gap-6 pb-8 md:px-10 md:pt-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem_minmax(0,20rem)] lg:gap-x-8 lg:gap-y-4 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_24rem_minmax(0,22rem)]";
+/** Blood Finder: its cards stand on the wall, without the box around the page (the `div` below) that a service has. */
+const OPEN = "max-w-5xl [&>div]:overflow-visible [&>div]:border-0 [&>div]:bg-none [&>div]:bg-transparent [&>div]:shadow-none";
 const AREAS = "[grid-template-areas:'head'_'ui'_'about'_'try'] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'head_ui_try'_'about_ui_try']";
 /** With the demo patients: above the page on a phone, under the explanation on a wide screen. */
 const DEMO_AREAS =
