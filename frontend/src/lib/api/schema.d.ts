@@ -2857,6 +2857,9 @@ export interface components {
         BankRequest: {
             address: string;
             district: string;
+            /** @description Degrees, for the distance and the way there. With the longitude, or neither */
+            latitude?: number;
+            longitude?: number;
             name: string;
             openAllDay?: boolean;
             phone?: string;
@@ -2871,6 +2874,9 @@ export interface components {
             district: string;
             /** Format: uuid */
             id: string;
+            /** @description Degrees; null when the source doesn't say where the bank is */
+            latitude: number;
+            longitude: number;
             name: string;
             openAllDay: boolean;
             /** @description The bank's public number */
@@ -2884,6 +2890,9 @@ export interface components {
             district: string;
             /** Format: uuid */
             id: string;
+            /** @description Degrees; null when the source doesn't say where the bank is */
+            latitude: number;
+            longitude: number;
             name: string;
             openAllDay: boolean;
             phone: string;
@@ -3919,6 +3928,9 @@ export interface components {
             district: string;
             /** Format: uuid */
             id: string;
+            /** @description Degrees; null when the source doesn't say where the bank is */
+            latitude: number;
+            longitude: number;
             name: string;
             openAllDay: boolean;
             phone: string;

@@ -1,5 +1,6 @@
 package com.niva.backend.blood.web;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -15,6 +16,7 @@ import com.niva.backend.shared.tenancy.TenantContext.TenantScope;
 import com.niva.backend.shared.web.ResourceNotFoundException;
 import com.niva.backend.shared.web.TooManyRequestsException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,11 +62,12 @@ class PublicBloodController {
 	}
 
 	record PublicBank(UUID id, String name, String address, String district, String phone, boolean openAllDay,
-			String source, LocalDate verifiedOn) {
+			@Schema(description = "Degrees; null when the source doesn't say where the bank is") BigDecimal latitude,
+			BigDecimal longitude, String source, LocalDate verifiedOn) {
 
 		static PublicBank from(Bank bank) {
 			return new PublicBank(bank.id(), bank.name(), bank.address(), bank.district(), bank.phone(),
-					bank.openAllDay(), bank.source(), bank.verifiedOn());
+					bank.openAllDay(), bank.latitude(), bank.longitude(), bank.source(), bank.verifiedOn());
 		}
 
 	}

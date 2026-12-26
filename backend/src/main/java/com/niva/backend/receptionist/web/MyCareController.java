@@ -1,5 +1,6 @@
 package com.niva.backend.receptionist.web;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -330,7 +331,7 @@ class MyCareController {
 			return new BloodSearchResponse(search.banks()
 				.stream()
 				.map(bank -> new BloodBankResponse(bank.id(), bank.name(), bank.address(), bank.district(), bank.phone(),
-						bank.openAllDay(), bank.source(), bank.verifiedOn()))
+						bank.openAllDay(), bank.latitude(), bank.longitude(), bank.source(), bank.verifiedOn()))
 				.toList(),
 					search.donors()
 						.stream()
@@ -342,7 +343,8 @@ class MyCareController {
 	}
 
 	record BloodBankResponse(UUID id, String name, String address, String district, String phone, boolean openAllDay,
-			String source, LocalDate verifiedOn) {
+			@Schema(description = "Degrees; null when the source doesn't say where the bank is") BigDecimal latitude,
+			BigDecimal longitude, String source, LocalDate verifiedOn) {
 	}
 
 	record DonorChoiceResponse(UUID id, @PersonalData String firstName, String district) {
