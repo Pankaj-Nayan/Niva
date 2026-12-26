@@ -12,21 +12,16 @@ import { rememberLanguage, useDeviceLanguage } from "@/lib/device-language";
 
 const ORDER: readonly Language[] = ["ENGLISH", "KANNADA", "HINDI"];
 
-/** The entrance: who is visiting, patient or staff, and what Niva promises. Leads to both logins. */
+/** The start page: who is visiting, patient or staff, and what Niva promises. Leads to both logins. */
 export default function Entrance() {
   const language = useDeviceLanguage() ?? "ENGLISH";
   const texts = START_TEXTS[language];
   return (
     <Lobby lang={LANGUAGES[language].tag} languages={<LanguageChoice label={texts.language} value={language} onChange={rememberLanguage} order={ORDER} compact />}>
-      <div className="entrance-doors" aria-hidden="true">
-        <div className="entrance-door" />
-        <div className="entrance-door" />
-      </div>
-
-      <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-8 lg:gap-x-19 [grid-template-areas:'niva'_'welcome'_'doors'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,25.25rem)] md:[grid-template-areas:'welcome_niva'_'doors_niva']">
+      <section aria-labelledby="welcome" className="grid gap-x-14 gap-y-8 lg:gap-x-19 [grid-template-areas:'niva'_'welcome'_'cards'] md:grid-cols-[minmax(0,1fr)_minmax(16rem,25.25rem)] md:[grid-template-areas:'welcome_niva'_'cards_niva']">
         <div className="[grid-area:welcome]">
           <p className="eyebrow md:text-sm">{texts.welcome}</p>
-          <h1 id="welcome" className="mt-4 text-[2.5rem] leading-[1.05] font-bold tracking-tight text-navy md:max-w-[33rem] md:text-[4rem]">
+          <h1 id="welcome" className="mt-4 text-[2.5rem] leading-[1.08] font-bold tracking-tight text-navy md:max-w-[33rem] md:text-[4rem]">
             <Highlighted text={texts.whoIsVisiting} />
           </h1>
           <p className="mt-4 max-w-[34rem] text-ink-soft md:text-lg">{texts.intro}</p>
@@ -34,14 +29,14 @@ export default function Entrance() {
 
         <Receptionist alt={texts.receptionist} className="mx-auto w-full max-w-[19.25rem] [grid-area:niva] md:w-full md:max-w-[25.25rem] md:self-center" />
 
-        <div className="[grid-area:doors]">
-          <h2 className="sr-only">{texts.chooseDoor}</h2>
+        <div className="[grid-area:cards]">
+          <h2 className="sr-only">{texts.chooseHow}</h2>
           <ul className="grid gap-4 sm:grid-cols-2">
             <li>
-              <Door href="/care" title={texts.patient} hint={texts.patientHint} go={texts.continuePatient} icon={<PatientIcon />} />
+              <VisitorCard href="/care" title={texts.patient} hint={texts.patientHint} go={texts.continuePatient} icon={<PatientIcon />} />
             </li>
             <li>
-              <Door href="/login" title={texts.staff} hint={texts.staffHint} go={texts.continueStaff} icon={<StaffIcon />} />
+              <VisitorCard href="/login" title={texts.staff} hint={texts.staffHint} go={texts.continueStaff} icon={<StaffIcon />} />
             </li>
           </ul>
           <section aria-labelledby="promises" className="mt-8">
@@ -64,7 +59,7 @@ export default function Entrance() {
   );
 }
 
-/** The last word of the question in blue, as on a sign. The whole sentence stays one heading for screen readers. */
+/** The end of the question on a line of its own, from navy to sky blue. The whole sentence stays one heading for screen readers. */
 function Highlighted({ text }: { text: string }) {
   const split = text.lastIndexOf(" ");
   if (split < 0) {
@@ -73,17 +68,17 @@ function Highlighted({ text }: { text: string }) {
   return (
     <>
       {text.slice(0, split)}{" "}
-      <span className="bg-gradient-to-r from-accent-deep to-[#0c7cc4] bg-clip-text text-transparent">{text.slice(split + 1)}</span>
+      <span className="headline-end">{text.slice(split + 1)}</span>
     </>
   );
 }
 
 /** A glass card: who you are, what you find behind it, and the way in. */
-function Door({ href, title, hint, go, icon }: { href: string; title: string; hint: string; go: string; icon: ReactNode }) {
+function VisitorCard({ href, title, hint, go, icon }: { href: string; title: string; hint: string; go: string; icon: ReactNode }) {
   return (
-    <Link href={href} className="glass group flex h-full min-h-52 flex-col gap-1.5 rounded-card p-6 transition hover:-translate-y-0.5 hover:border-accent/40 motion-reduce:hover:translate-y-0">
+    <Link href={href} className="glass lift group flex h-full min-h-52 flex-col gap-1.5 rounded-card p-6">
       <span className="mb-2 grid size-12 place-items-center rounded-full border border-[#b3daf0] bg-[#c7e7f7] text-accent">{icon}</span>
-      <span className="text-lg font-semibold text-navy">{title}</span>
+      <span className="font-display text-xl font-bold text-navy">{title}</span>
       <span className="text-[0.9375rem] leading-6 text-ink-soft">{hint}</span>
       <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-semibold text-accent">
         {go}
@@ -98,7 +93,7 @@ function Door({ href, title, hint, go, icon }: { href: string; title: string; hi
 /** What Niva promises, each on its own small glass card. */
 function Sign({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <li className="glass flex flex-col gap-1.5 rounded-[1.25rem] p-4">
+    <li className="glass lift flex flex-col gap-1.5 rounded-[1.25rem] p-4">
       <span className="grid size-9 place-items-center rounded-full bg-[#c7e7f7] text-accent">{icon}</span>
       <h3 className="text-[0.9375rem] leading-snug font-semibold text-navy">{title}</h3>
       <p className="text-sm text-ink-soft">{text}</p>
