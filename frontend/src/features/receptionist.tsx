@@ -14,13 +14,15 @@ const AWAY_MS = 20_000;
 type Scene = Awaited<ReturnType<typeof import("@/features/receptionist-scene").startReceptionist>>;
 
 /**
- * Niva in the arch of the reception, from her head to below the knees, with a greeting in the three languages.
+ * Niva in the arch of the reception, from the waist up, with a greeting in the three languages.
  * "large" on the entrance, "small" in the call card of Talk to Niva, where the greetings are around the call button
  * instead of in her bubble.
  *
  * The still is there at once. Where the device can afford it, the 3D model is loaded once the page is idle and
  * replaces the still in the same box, so nothing moves. When she appears, and whenever the greeting shows again,
  * she waves and her mouth moves; it also moves while Niva speaks (an answer read aloud, the assistant on a call).
+ * Her eyes and head turn towards the pointer. A visitor who asks for less motion, also while she is there, gets the
+ * still, which does none of this.
  * The canvas is decoration for screen readers; the still keeps its alt text.
  */
 export function Receptionist({ alt, className = "", size = "large", bubble = true }: { alt: string; className?: string; size?: "large" | "small"; bubble?: boolean }) {
@@ -80,6 +82,19 @@ export function Receptionist({ alt, className = "", size = "large", bubble = tru
     };
     document.addEventListener("visibilitychange", visibility);
 
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const calmDown = () => {
+      if (calm.matches) {
+        left = true;
+        scene?.stop();
+        scene = undefined;
+        setLive(false);
+        setWaving(false);
+        setGreeting(true);
+      }
+    };
+    calm.addEventListener("change", calmDown);
+
     // Only after the page is usable: three.js and the model are separate downloads.
     const idle = window.requestIdleCallback?.(start, { timeout: 4000 });
     const fallback = idle === undefined ? window.setTimeout(start, 1500) : undefined;
@@ -109,6 +124,7 @@ export function Receptionist({ alt, className = "", size = "large", bubble = tru
       window.clearTimeout(fallback);
       timers.forEach((id) => window.clearTimeout(id));
       stopListening();
+      calm.removeEventListener("change", calmDown);
       document.removeEventListener("visibilitychange", visibility);
       scene?.stop();
     };
@@ -117,19 +133,25 @@ export function Receptionist({ alt, className = "", size = "large", bubble = tru
   const small = size === "small";
   return (
     <figure className={`relative ${className}`}>
-      {bubble && (
-        <p
-          aria-hidden="true"
-          className={`glass absolute z-10 rounded-2xl font-medium whitespace-nowrap text-accent-deep shadow-sm transition-opacity duration-700 ${small ? "-top-3 right-0 rounded-br-sm px-2 py-0.5 text-xs" : "-top-3 -left-2 rounded-bl-sm px-4 py-2 text-lg md:text-xl"} ${greeting ? "opacity-100" : "opacity-0"}`}
-        >
-          <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
-        </p>
-      )}
-      {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place */}
-      <div className={`relative aspect-[4/5] w-full overflow-hidden border border-white/80 bg-gradient-to-br from-[#c4f0fd] to-[#9fe6fd] shadow-card ${small ? "[border-radius:50%_50%_0.75rem_0.75rem/40%_40%_0.75rem_0.75rem]" : "[border-radius:50%_50%_2.25rem_2.25rem/40%_40%_2.25rem_2.25rem]"}`}>
-        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 24rem, 15rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
+      {/* The arch of the reception: a fixed shape, so the model takes exactly the still's place. Both fill its height,
+          and a narrower arch cuts the sides, so one still fits the wide arch on a phone and the tall one on a desktop. */}
+      <div className={`relative w-full overflow-hidden border border-white/80 bg-gradient-to-br from-[#c4f0fd] to-[#9fe6fd] shadow-card ${small ? "aspect-[4/5] [border-radius:50%_50%_0.75rem_0.75rem/40%_40%_0.75rem_0.75rem]" : "aspect-[21/20] md:aspect-[4/5] [border-radius:50%_50%_2.25rem_2.25rem/40%_40%_2.25rem_2.25rem]"}`}>
+        <Image src={RECEPTIONIST_STILL} alt={alt} fill sizes={small ? "7rem" : "(min-width: 768px) 26rem, 20rem"} unoptimized priority className={`object-cover transition-opacity duration-500 ${live ? "opacity-0" : ""}`} />
         {RECEPTIONIST_MODEL && (
           <canvas ref={canvas} aria-hidden="true" data-live={live || undefined} data-waving={waving || undefined} className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 data-live:opacity-100" />
+        )}
+        {bubble && (
+          <p
+            aria-hidden="true"
+            className={`absolute inset-x-0 bottom-4 mx-auto flex w-fit items-center gap-2 rounded-full border border-white/90 bg-[#dcf6ff]/95 px-4 py-1.5 text-sm font-medium whitespace-nowrap text-navy shadow-card transition-opacity duration-700 ${greeting ? "opacity-100" : "opacity-0"}`}
+          >
+            <svg viewBox="0 0 24 24" className="size-4 fill-none stroke-accent stroke-2 [stroke-linecap:round] [stroke-linejoin:round]">
+              <path d="M12 20S4.500 15.500 4.500 10A4.200 4.200 0 0 1 12 7.300 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z" />
+            </svg>
+            <span>
+              <span lang="kn">ನಮಸ್ಕಾರ</span> · <span lang="hi">नमस्ते</span> · <span lang="en">Hello</span>
+            </span>
+          </p>
         )}
       </div>
     </figure>
