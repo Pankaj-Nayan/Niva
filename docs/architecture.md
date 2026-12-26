@@ -83,7 +83,7 @@ them on every build.
 | `medicine` | Medicine reminders entered by doctors and nurses; doses patients marked as taken | `medicine_reminders`, `medicine_doses_taken` | shared, audit, hospital, patient | Implemented |
 | `blood` | Blood Finder: blood banks imported from a verified file; volunteer donors with consent; limited, recorded number reveals | `blood_banks`, `blood_donors`, `blood_contact_reveals` | shared, hospital, patient | Implemented |
 | `notification` | Outbound messages reacting to domain events, delivery log, retries; WhatsApp to patients who opted in, with SMS fallback and delivery reports; staff outbox; Twilio signatures, Telegram bots and replies for conversations on messengers | `notifications`, `messaging_channels`, `whatsapp_opt_ins` | shared, identity, hospital, doctor, patient, appointment | Implemented |
-| `demo` | Sample data, only with the `demo` profile. Writes the tables of other modules once, directly | none | shared | Implemented |
+| `demo` | Sample data, only with the `demo` profile, and the patients visitors can sign in as without a code. Writes the tables of other modules at startup, directly | none | shared, receptionist | Implemented |
 
 [Diagrams and descriptions](modules/all-docs.adoc) of each module are generated from the code.
 

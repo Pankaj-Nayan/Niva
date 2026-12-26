@@ -211,4 +211,11 @@ through all services, search for its `correlationId`.
 
 The Spring profile `demo` adds a demo hospital at the first start: departments, doctors with working hours, patients,
 appointments and five accounts (platform admin, hospital admin, receptionist, nurse, doctor). It can't run together
-with `prod`. For showing Niva to an audience, see the [demo script](demo-script.md).
+with `prod`.
+
+With this profile, and only for the demo hospital, a visitor can sign in as one of four made-up patients without a code
+(`POST /api/v1/public/hospitals/demo/session/demo`). Everywhere else the same request gets 404 and the pages offer nobody.
+Each of these sign-ins is an entry in the access log (`DEMO_SIGN_IN`). Don't keep real patients in an installation that
+runs with `demo`.
+
+For showing Niva to an audience, see the [demo script](demo-script.md).
