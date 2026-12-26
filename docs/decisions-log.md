@@ -387,6 +387,18 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | What is logged | Viewing the list (each donor shown, once an hour per person) and every reveal, as record type DONOR | Donors are personal data like patients; donors who aren't patients have no patient record to log against. |
 | What stays full | The response right after registering a donor | The receptionist just typed the number. |
 
+## Signing in as a demo patient (2026-12-26)
+
+| Question | Choice | Why |
+|---|---|---|
+| Where it works | Only with the `demo` profile, only at the demo hospital, only as four listed patients | Without the profile the list of patients isn't part of the application, so there is nobody to sign in as: 404. `prod` can't be combined with `demo`. |
+| What the request names | A short id from the list, never a phone number | No other patient can be reached this way, not even another one of the demo hospital. |
+| What the visitor gets | The same session as after a code, kept in the device cookie | Every rule of the patient pages applies unchanged; a reload keeps the patient. |
+| Who was signed in before | Signed out at once | One phone, one patient; nothing of the last one stays on the page or in its memory. |
+| Access log | An entry per sign-in, `DEMO_SIGN_IN`, in the same transaction | No sign-in without a trace. The actor is the conversation, like for any patient. |
+| How it is marked | A *Demo* badge, and a line that the patients are made up | Nobody should take it for how patients really sign in. |
+| Language of the page | Stays as chosen; the panel shows the one the hospital writes to the patient in | Changing the page under the visitor would be a surprise. |
+
 ## The staff menu and the reference look (2026-12-26)
 
 | Question | Choice | Why |

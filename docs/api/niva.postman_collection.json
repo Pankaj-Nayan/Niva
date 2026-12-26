@@ -3202,6 +3202,53 @@
       "name": "Patient devices",
       "item": [
         {
+          "name": "Become a demo patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospitals/:slug/session/demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospitals",
+                ":slug",
+                "session",
+                "demo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Only in a demo installation, for the patients listed with the hospital; 404 everywhere else. No code is needed. Whoever was signed in on this device is signed out, and the access log gets an entry.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"ENGLISH\",\n  \"patient\": \"nikhil\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Sign out this device",
           "request": {
             "method": "POST",

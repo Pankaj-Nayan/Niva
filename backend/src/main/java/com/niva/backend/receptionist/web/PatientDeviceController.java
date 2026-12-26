@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.niva.backend.hospital.HospitalInfo;
+import com.niva.backend.receptionist.application.DemoSignIn;
 import com.niva.backend.receptionist.application.PatientDevices;
 import com.niva.backend.receptionist.application.PatientDevices.MyDevice;
 import com.niva.backend.receptionist.application.PatientVerification;
@@ -17,8 +18,11 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,10 +48,14 @@ class PatientDeviceController {
 
 	private final PatientDeviceCookies cookies;
 
-	PatientDeviceController(PatientVerification verification, PatientDevices devices, PatientDeviceCookies cookies) {
+	private final DemoSignIn demo;
+
+	PatientDeviceController(PatientVerification verification, PatientDevices devices, PatientDeviceCookies cookies,
+			DemoSignIn demo) {
 		this.verification = verification;
 		this.devices = devices;
 		this.cookies = cookies;
+		this.demo = demo;
 	}
 
 	@Operation(summary = "Continue without a code", description = "Uses and replaces the cookie of a remembered device. "
@@ -67,6 +75,17 @@ class PatientDeviceController {
 					Boolean.TRUE.equals(request.newConversation()))
 			.map(signedIn -> this.cookies.respond(slug, signedIn))
 			.orElseGet(() -> this.cookies.removed(slug));
+	}
+
+	@Operation(summary = "Become a demo patient", description = "Only in a demo installation, for the patients listed with "
+			+ "the hospital; 404 everywhere else. No code is needed. Whoever was signed in on this device is signed "
+			+ "out, and the access log gets an entry.")
+	@SecurityRequirements
+	@PostMapping(SESSION + "/demo")
+	ResponseEntity<PatientTokenResponse> demoSignIn(@PathVariable String slug,
+			@Valid @RequestBody DemoSignInRequest request, HttpServletRequest http) {
+		return this.cookies.respond(slug, this.demo.signIn(slug, request.patient(), request.language(),
+				DeviceName.of(http.getHeader(HttpHeaders.USER_AGENT)), this.cookies.read(http), http.getRemoteAddr()));
 	}
 
 	@Operation(summary = "Sign out this device", description = "Works whether or not it is signed in.")
@@ -96,6 +115,10 @@ class PatientDeviceController {
 
 	private static UUID sessionId(Jwt jwt) {
 		return UUID.fromString(jwt.getClaimAsString(ServiceTokens.SESSION_ID));
+	}
+
+	record DemoSignInRequest(@Schema(description = "The id of a demo patient", example = "nikhil") @NotBlank @Size(max = 40) String patient,
+			@Schema(description = "Of the conversation") @NotNull Language language) {
 	}
 
 	record ResumeRequest(@Schema(description = "For a new conversation") @NotNull Language language,

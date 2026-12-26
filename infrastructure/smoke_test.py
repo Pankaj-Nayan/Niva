@@ -144,6 +144,19 @@ def patient_chat(reception):
     check("today's patients have tokens", len(numbers) > 0 and min(numbers) == 1, numbers)
 
 
+def demo_patients(admin):
+    """Becoming a made-up patient without a code: only the listed ones, and never unnoticed."""
+    offered = api("GET", "/public/hospitals/demo")["demoPatients"]
+    check("the demo hospital offers its made-up patients", len(offered) == 4 and "phone" not in offered[0], offered)
+    sign_in = "/public/hospitals/demo/session/demo"
+    started = api("POST", sign_in, {"patient": "meenakshi", "language": "ENGLISH"})
+    care = api("GET", "/my-care/appointments", token=started["token"])
+    check("a demo patient signs in without a code", care["patientName"] == "Meenakshi Kulkarni" and care["upcoming"], care)
+    api("POST", sign_in, {"patient": "+919000000001", "language": "ENGLISH"}, expect=404)
+    log = api("GET", f"/access-log?action=DEMO_SIGN_IN&actorId={started['conversationId']}", token=admin)["items"]
+    check("the sign-in is in the access log", len(log) == 1, log)
+
+
 def voice_call(token):
     """The backend signs the LiveKit tokens and calls the agent; the agent's joining shows that LiveKit accepts them."""
     conversation = api("GET", "/patient-chat/conversation", token=token)
@@ -263,6 +276,7 @@ def main():
     check("the chat cancellation is in the calendar", appointment["status"] == "CANCELLED", appointment)
     api("POST", f"{path}/end", token=reception)
     patient_chat(reception)
+    demo_patients(admin)
     print("All checks passed")
 
 
