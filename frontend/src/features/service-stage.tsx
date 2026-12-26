@@ -80,7 +80,7 @@ export function ThingsToTry({ service, language, className = "" }: { service: St
         {texts.scripts[service].map((script, index) => (
           <li key={script.title}>
             <details open={index === 0} className="group">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-2 font-medium text-navy outline-offset-[-3px] hover:bg-white/50 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-2 font-medium text-navy outline-offset-[-3px] hover:bg-white/70 [&::-webkit-details-marker]:hidden">
                 {script.title}
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-none stroke-ink-soft stroke-2 transition-transform group-open:rotate-180 motion-reduce:transition-none">
                   <path d="m6 9 6 6 6-6" />
@@ -115,17 +115,18 @@ export function ThingsToTry({ service, language, className = "" }: { service: St
 
 /** Greetings around the call button, in the three languages: decoration, as the button has its own name. */
 const GREETINGS = [
-  { text: "ನಮಸ್ಕಾರ", lang: "kn", place: "-top-2 -left-6 bg-[#ffe08a]" },
-  { text: "नमस्ते", lang: "hi", place: "top-1/2 -right-8 bg-[#ffd3c8]" },
-  { text: "Hello", lang: "en", place: "-bottom-3 left-1 bg-[#e4defc]" },
+  { text: "ನಮಸ್ಕಾರ", lang: "kn", place: "-top-1 right-full -mr-4 bg-[#ffe08a]" },
+  { text: "नमस्ते", lang: "hi", place: "top-1/2 left-full -ml-1 -translate-y-1/2 bg-[#ffd3c8]" },
+  { text: "Hello", lang: "en", place: "-bottom-1 right-full -mr-4 bg-[#e4defc]" },
 ];
 
 /**
  * The top of Talk to Niva: the hospital, Niva, and a round button that does the next step towards a call. It calls
  * when the patient may; before that it takes them to what is still needed (the phone number, or agreeing to the
- * chat). Where calls aren't offered there is no button, only the way to write.
+ * chat). Where calls aren't offered there is no button, only the way to write. Niva stands large above the button;
+ * once there is a conversation (`compact`) she moves beside it, so the messages have the room.
  */
-export function CallHero({ hospital, language, choice }: { hospital: string; language: Language; choice: CallChoice }) {
+export function CallHero({ hospital, language, choice, compact = false }: { hospital: string; language: Language; choice: CallChoice; compact?: boolean }) {
   const texts = SERVICE_TEXTS[language];
   const id = useId();
   const busy = choice.kind === "busy";
@@ -146,8 +147,8 @@ export function CallHero({ hospital, language, choice }: { hospital: string; lan
         {hospital}
       </p>
       <p className="text-sm text-ink-soft">{texts.receptionist}</p>
-      <div className="mt-2 flex items-center justify-center gap-8">
-        <Receptionist alt={CARE_TEXTS[language].receptionist} size="small" bubble={false} className="w-20" />
+      <div className={`mt-3 flex items-center justify-center ${compact ? "gap-16" : "flex-col gap-6"}`}>
+        <Receptionist alt={CARE_TEXTS[language].receptionist} size="small" bubble={false} className={compact ? "w-24" : "w-44"} />
         {choice.kind !== "write" && choice.kind !== "none" && (
           <div className="relative">
             <button
@@ -156,14 +157,14 @@ export function CallHero({ hospital, language, choice }: { hospital: string; lan
               disabled={busy}
               aria-labelledby={`${id}-call`}
               aria-describedby={hint ? `${id}-hint` : undefined}
-              className="grid size-24 place-items-center rounded-full bg-gradient-to-b from-accent to-accent-deep text-white shadow-featured ring-8 ring-white/70 transition-transform hover:scale-105 disabled:opacity-70 disabled:hover:scale-100 motion-reduce:transition-none"
+              className="grid size-24 place-items-center rounded-full bg-accent bg-linear-to-b from-white/12 to-transparent text-white shadow-featured ring-8 ring-white/70 transition duration-200 hover:scale-105 hover:bg-accent-deep disabled:opacity-70 disabled:hover:scale-100 motion-reduce:hover:scale-100"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-10 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round] ${busy ? "motion-safe:animate-pulse" : ""}`}>
                 <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" />
               </svg>
             </button>
             {GREETINGS.map((greeting) => (
-              <span key={greeting.lang} lang={greeting.lang} aria-hidden="true" className={`absolute rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-navy shadow-sm ${greeting.place}`}>
+              <span key={greeting.lang} lang={greeting.lang} aria-hidden="true" className={`absolute rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold whitespace-nowrap text-navy shadow-sm ${greeting.place}`}>
                 {greeting.text}
               </span>
             ))}
@@ -171,7 +172,7 @@ export function CallHero({ hospital, language, choice }: { hospital: string; lan
         )}
       </div>
       {choice.kind !== "none" && choice.kind !== "write" && (
-        <p id={`${id}-call`} className="mt-3 font-semibold text-navy">
+        <p id={`${id}-call`} className="mt-4 text-lg font-semibold text-navy">
           {busy ? texts.callBusy : texts.call}
         </p>
       )}
