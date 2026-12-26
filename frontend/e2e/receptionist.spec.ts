@@ -108,7 +108,8 @@ test.describe("the 3D receptionist", () => {
       await new Promise<void>((resolve) => (release = resolve));
       await route.continue().catch(() => {}); // the page may be gone by then
     });
-    const requested = page.waitForRequest((request) => request.url().endsWith("/avatar/niva.vrm"));
+    // The page waits up to 4 s for an idle moment first, then loads the code that asks for the model.
+    const requested = page.waitForRequest((request) => request.url().endsWith("/avatar/niva.vrm"), { timeout: 15_000 });
     await page.goto("/");
     await requested; // loading, and held back
     await expect(page.getByRole("img", STILL)).toBeVisible();

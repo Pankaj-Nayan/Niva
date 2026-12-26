@@ -13,10 +13,6 @@ include::module-shared.adoc[]
 plantuml::module-audit.puml[,,format=svg]
 include::module-audit.adoc[]
 
-== Demo Data
-plantuml::module-demo.puml[,,format=svg]
-include::module-demo.adoc[]
-
 == Department Management
 plantuml::module-department.puml[,,format=svg]
 include::module-department.adoc[]
@@ -60,4 +56,8 @@ include::module-notification.adoc[]
 == AI Receptionist
 plantuml::module-receptionist.puml[,,format=svg]
 include::module-receptionist.adoc[]
+
+== Demo Data
+plantuml::module-demo.puml[,,format=svg]
+include::module-demo.adoc[]
 

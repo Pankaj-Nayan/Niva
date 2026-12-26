@@ -51,6 +51,10 @@ export class FakeBackend {
   callAnswer: [number, unknown] = [200, { url: "ws://127.0.0.1:9", token: "call", simulatedSpeech: true, maxSeconds: 900 }];
   /** Whether this phone stays signed in, as its cookie would tell the real backend. */
   remembered = false;
+  /** A demo installation: patients to sign in as without a code. Each gets a token of their own. */
+  demoPatients: Record<string, string>[] = [];
+  demoSignIns: Record<string, string>[] = [];
+  demoFails = false;
   confirmations: Record<string, unknown>[] = [];
   resumes: Record<string, unknown>[] = [];
   otherDevices = [{ id: "dev2", name: "Android, Chrome", signedInAt: "2026-11-02T10:00:00Z", lastUsedAt: "2026-12-01T10:00:00Z", current: false }];
@@ -106,11 +110,16 @@ export class FakeBackend {
     await context.route("http://localhost:8080/**", (route) => this.handle(route));
   }
 
+  private demoName(): string | undefined {
+    const id = this.demoSignIns.at(-1)?.patient;
+    return this.demoPatients.find((patient) => patient.id === id)?.name;
+  }
+
   private myCare(call: string, body: Record<string, string>, url: URL): [number, unknown] {
     if (call === "GET /my-care/appointments") {
       const mine = this.appointments.map((a) => ({ id: a.id, doctorId: "d1", doctorName: "Dr. Meera Rao", startAt: a.startAt, status: a.status, token: this.queue().find((t) => t.appointmentId === a.id) ?? null, patientId: a.patientId ?? "p1", patientName: a.patientName ?? "Asha Verma" }));
       const [upcoming, past] = [true, false].map((booked) => mine.filter((a) => (a.status === "BOOKED") === booked));
-      return [200, { patientName: mine.length > 0 || this.family.length > 0 ? "Asha Verma" : null, phone: "+••••••••6789", timeZone: ZONE, upcoming, past, family: this.family }];
+      return [200, { patientName: this.demoName() ?? (mine.length > 0 || this.family.length > 0 ? "Asha Verma" : null), phone: "+••••••••6789", timeZone: ZONE, upcoming, past, family: this.family }];
     }
     if (call === "POST /my-care/family") {
       if (String(body.consent) !== "true") return [400, { detail: "Consent is needed", errors: { consent: "must be true" } }];
@@ -271,7 +280,7 @@ export class FakeBackend {
     }
     if (call === "GET /public/hospitals/city-general/blood-banks") return [200, this.banks];
     if (call.startsWith("GET /public/hospitals/")) {
-      return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH", countryCodes: ["+91"] }] : [404, { detail: "Online chat for this hospital not found" }];
+      return call.endsWith("/city-general") ? [200, { name: "City General", language: "ENGLISH", countryCodes: ["+91"], demoPatients: this.demoPatients }] : [404, { detail: "Online chat for this hospital not found" }];
     }
     if (call === "POST /public/hospitals/city-general/verifications") {
       this.verifying.push(body);
@@ -290,6 +299,15 @@ export class FakeBackend {
       this.patientTokenExpired = false;
       if (body.newConversation) this.transcript = [];
       return [200, { token: "patient", expiresIn: 3600, conversationId: "c1" }];
+    }
+    if (call === "POST /public/hospitals/city-general/session/demo") {
+      if (this.demoFails || !this.demoPatients.some((patient) => patient.id === body.patient)) return [404, { detail: "Demo patient not found" }];
+      this.demoSignIns.push(body);
+      this.remembered = true;
+      this.patientTokenExpired = false;
+      this.agreed = false;
+      this.transcript = [];
+      return [200, { token: "patient", expiresIn: 3600, conversationId: `c${this.demoSignIns.length}` }];
     }
     if (call === "POST /public/hospitals/city-general/session/end") {
       this.remembered = false;

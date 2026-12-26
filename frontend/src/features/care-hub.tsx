@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { NivaMark, NivaSign } from "@/components/brand";
 import { LanguageChoice, LANGUAGES } from "@/components/languages";
 import { BloodHelp } from "@/features/blood-help";
 import { CARE_TEXTS, type Service } from "@/features/care-texts";
+import { DemoPatients, storeDemoPatient, storedDemoPatient } from "@/features/demo-patients";
 import { MyCare } from "@/features/my-care";
 import { MyDevices } from "@/features/my-devices";
 import { TodaysMedicines } from "@/features/my-medicines";
@@ -71,6 +72,10 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const language = useDeviceLanguage() ?? hospital.data?.language ?? "ENGLISH";
   const texts = TEXTS[language];
   const labels = CARE_TEXTS[language];
+  const client = useQueryClient();
+  const [demoPatient, setDemoPatient] = useState<string>();
+  const [switching, setSwitching] = useState<string>();
+  const [demoFailed, setDemoFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownBefore = useRef(service);
   const spoken = useRef(language);
@@ -84,7 +89,9 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
       setAccess({ kind: "checking" });
       try {
         const { data, response } = await deviceApi.POST("/api/v1/public/hospitals/{slug}/session/resume", { params: { path: { slug } }, body: { language: spoken.current, newConversation: because === "new" } });
-        setAccess(response.status === 200 && data ? { kind: "in", token: (data as PatientToken).token } : { kind: "out", expired: because === "expired" });
+        const signedIn = response.status === 200 && data;
+        setDemoPatient(signedIn ? storedDemoPatient(slug) : undefined);
+        setAccess(signedIn ? { kind: "in", token: (data as PatientToken).token } : { kind: "out", expired: because === "expired" });
       } catch {
         setAccess({ kind: "offline" });
       }
@@ -92,7 +99,36 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
     [slug],
   );
   const restart = useCallback((because?: "expired") => void resume(because ?? "new"), [resume]);
-  const signedOut = useCallback(() => setAccess({ kind: "out", expired: false }), []);
+  /** Signed out, or in with a number of their own: no demo patient. */
+  const forgetDemoPatient = useCallback(() => {
+    storeDemoPatient(slug, undefined);
+    setDemoPatient(undefined);
+    setDemoFailed(false);
+  }, [slug]);
+  const signedOut = useCallback(() => {
+    forgetDemoPatient();
+    setAccess({ kind: "out", expired: false });
+  }, [forgetDemoPatient]);
+
+  /** Only in a demo: signs in as a made-up patient, and whoever was signed in out. */
+  async function become(id: string) {
+    const before = access;
+    setSwitching(id);
+    setDemoFailed(false);
+    setAccess({ kind: "checking" }); // nothing of the last patient stays on the page
+    try {
+      const { token } = await call<PatientToken>(deviceApi.POST("/api/v1/public/hospitals/{slug}/session/demo", { params: { path: { slug } }, body: { patient: id, language } }));
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== "public-hospital" }); // nor in memory
+      storeDemoPatient(slug, id);
+      setDemoPatient(id);
+      setAccess({ kind: "in", token });
+    } catch {
+      setDemoFailed(true);
+      setAccess(before);
+    } finally {
+      setSwitching(undefined);
+    }
+  }
 
   const started = useRef(false);
   useEffect(() => {
@@ -116,6 +152,8 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
   const stageTexts = SERVICE_TEXTS[language];
   // Talk to Niva, My Care and Messages show the patient's phone between an explanation and examples to try
   const stage = isStage(service) && hospital.data ? service : undefined;
+  const demoPatients = stage ? (hospital.data?.demoPatients ?? []) : [];
+  const demo = demoPatients.length > 0;
   const hero = (choice: CallChoice) => service === "talk" && hospital.data && <CallHero hospital={hospital.data.name} language={language} choice={choice} />;
   const unreachable = hospital.error && !(hospital.error instanceof ApiError && hospital.error.status === 404);
   return (
@@ -126,6 +164,7 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
           {/* One element for every page, so the conversation in it lives on from one service to the next */}
           <div className={stage ? STAGE : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-[74rem]"}`}>
+          <div className={stage ? `${STAGE} ${demo ? DEMO_AREAS : AREAS}` : `mx-auto flex w-full grow flex-col md:mx-0 md:px-10 md:pb-8 ${service ? "max-w-3xl" : "max-w-5xl"}`}>
             <header className={`flex w-full items-end justify-between gap-4 px-4 pt-4 pb-3 md:px-0 md:pt-10 md:pb-6 ${stage ? "[grid-area:head] lg:pt-0 lg:pb-0" : ""}`}>
               <div className="min-w-0">
                 {service && <BackLink slug={slug} language={language} to={trail.places.at(-2)} />}
@@ -137,6 +176,18 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
                 <p className="mt-2 text-sm font-medium text-iodine">{texts.emergency}</p>
               </div>
             </header>
+            {demo && (
+              <DemoPatients
+                patients={demoPatients}
+                language={language}
+                calling={stage === "talk"}
+                current={access.kind === "in" ? demoPatient : undefined}
+                switching={switching}
+                failed={demoFailed}
+                onChoose={(id) => void become(id)}
+                className="mx-4 [grid-area:demo] md:mx-0"
+              />
+            )}
             <div className={stage ? `${PHONE} ${stage === "talk" ? "h-[calc(100dvh-8.5rem)] min-h-[34rem]" : ""}` : service ? "flex min-h-0 grow flex-col overflow-hidden bg-white/75 md:glass md:rounded-card" : "flex min-h-0 grow flex-col"}>
               {stage && <PhoneStatus />}
               {hospital.isPending && (
@@ -178,7 +229,18 @@ export function CareHub({ slug, voice }: { slug: string; voice: boolean }) {
                           {access.kind === "out" && (
                             <>
                               {access.expired && <Problem>{texts.expired}</Problem>}
-                              <Verification slug={slug} language={language} texts={texts} countryCodes={hospital.data.countryCodes} start={labels.start} offerRemember onVerified={(token) => setAccess({ kind: "in", token })} />
+                              <Verification
+                                slug={slug}
+                                language={language}
+                                texts={texts}
+                                countryCodes={hospital.data.countryCodes}
+                                start={labels.start}
+                                offerRemember
+                                onVerified={(token) => {
+                                  forgetDemoPatient();
+                                  setAccess({ kind: "in", token });
+                                }}
+                              />
                             </>
                           )}
                         </div>
@@ -206,7 +268,11 @@ const isStage = (service?: Service): service is StageService => service === "tal
  * examples on its right.
  */
 const STAGE =
-  "grid w-full max-w-3xl content-start gap-6 pb-8 [grid-template-areas:'head'_'ui'_'about'_'try'] md:px-10 md:pt-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem_minmax(0,20rem)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4 lg:pt-10 lg:[grid-template-areas:'head_ui_try'_'about_ui_try'] xl:grid-cols-[minmax(0,1fr)_24rem_minmax(0,22rem)]";
+  "grid w-full max-w-3xl content-start gap-6 pb-8 md:px-10 md:pt-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem_minmax(0,20rem)] lg:gap-x-8 lg:gap-y-4 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_24rem_minmax(0,22rem)]";
+const AREAS = "[grid-template-areas:'head'_'ui'_'about'_'try'] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'head_ui_try'_'about_ui_try']";
+/** With the demo patients: above the page on a phone, under the explanation on a wide screen. */
+const DEMO_AREAS =
+  "[grid-template-areas:'head'_'demo'_'ui'_'about'_'try'] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'head_ui_try'_'about_ui_try'_'demo_ui_try']";
 /**
  * The page itself: plain on a phone, which is a phone already; in a drawn phone on a wide screen. Where the call card,
  * the chat and the call don't fit, all of it scrolls, so the chat keeps its room.
