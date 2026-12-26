@@ -42,7 +42,9 @@ security policy did not need `blob:` URLs.
 |---|---|---|
 | [three.js](https://github.com/mrdoob/three.js) 0.188.0 | Drawing the 3D receptionist | MIT |
 | [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) 3.7.0 | Loading VRM models into three.js | MIT |
-| [Anek](https://github.com/EkType/Anek) Latin, Devanagari and Kannada, through Fontsource | All text | SIL Open Font License 1.1 |
+| [Onest](https://github.com/googlefonts/onest) 6.0.0 through Fontsource | Text | SIL Open Font License 1.1 |
+| [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) 6.0.0 through Fontsource | Headings and the word mark | SIL Open Font License 1.1 |
+| [Noto Sans Kannada](https://github.com/notofonts/kannada) and [Noto Sans Devanagari](https://github.com/notofonts/devanagari) 6.0.0 through Fontsource | Text in Kannada and Hindi | SIL Open Font License 1.1 |
 
-Both 3D libraries are installed from npm with exact versions, never loaded from a CDN. They are downloaded
+The fonts are pinned npm packages, served from Niva itself. Both 3D libraries are installed from npm with exact versions, never loaded from a CDN. They are downloaded
 only when the page shows the 3D model, after the page is usable.

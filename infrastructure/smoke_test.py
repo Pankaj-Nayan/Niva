@@ -177,6 +177,9 @@ def day_board(reception):
     check("the day board has the demo appointments", len(board) > 0, board)
     phones = [a["patientPhone"] for a in board if a["patientPhone"]]
     check("numbers on the day board are masked", phones and all("•" in p for p in phones), phones)
+    counts = api("GET", "/receptionist/workload", token=reception)
+    check("the menu gets its counts", sorted(counts) == ["callbacks", "handovers", "live"], counts)
+    check("staff are told that this is a demo", api("GET", "/hospital", token=reception)["demo"] is True)
     status, page, _ = http("GET", f"{WEB}/appointments")
     check("the day board page is served", status == 200 and "Niva" in page)
 

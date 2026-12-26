@@ -387,3 +387,13 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | What is logged | Viewing the list (each donor shown, once an hour per person) and every reveal, as record type DONOR | Donors are personal data like patients; donors who aren't patients have no patient record to log against. |
 | What stays full | The response right after registering a donor | The receptionist just typed the number. |
 
+## The staff menu and the reference look (2026-12-26)
+
+| Question | Choice | Why |
+|---|---|---|
+| How the menu gets its counts | A new endpoint, `GET /api/v1/receptionist/workload`, with numbers only | Reading the lists writes "viewed" into the access log. Asked every 30 seconds on every page, they would fill it with conversations nobody opened. |
+| Which pages the menu shows | It only arranges the pages of `roles.ts`; a page a role may not open is left out | One list decides, and the backend checks every request on its own. |
+| How the page knows it is a demo | `demo` in `GET /api/v1/hospital`, true only with the demo profile | Staff must not take invented patients for real ones. |
+| Whether the AI model is real | Hospital admins only, from the developer tools data | It is the same data under the same role check; keys are never in it. |
+| "Book a visit" and "Appointments" | One page, `/appointments`; the first adds `?book` and says how to book | No second booking page to keep in step. |
+| Fonts | Onest, Bricolage Grotesque, Noto Sans Kannada and Devanagari instead of Anek | Closest to the reference; all under the SIL Open Font License, served by Niva. |
