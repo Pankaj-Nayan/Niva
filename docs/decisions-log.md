@@ -397,3 +397,13 @@ How answers are kept to the documents: [ADR-0018](adr/0018-answers-only-from-app
 | Whether the AI model is real | Hospital admins only, from the developer tools data | It is the same data under the same role check; keys are never in it. |
 | "Book a visit" and "Appointments" | One page, `/appointments`; the first adds `?book` and says how to book | No second booking page to keep in step. |
 | Fonts | Onest, Bricolage Grotesque, Noto Sans Kannada and Devanagari instead of Anek | Closest to the reference; all under the SIL Open Font License, served by Niva. |
+
+## Niva from the waist up (2026-12-26)
+
+| Question | Choice | Why |
+|---|---|---|
+| Where the picture ends | Just below the hips, measured from the model's own bones | Her top reaches lower than that, so no legs show in any arch. The still and the model share the frame. |
+| How the top became blue | A tint of the material while drawing | The model file stays as pixiv made it, apart from the compressed textures. |
+| The headset | Basic shapes in code, on the head bone, outside the hair | No other model or licence needed, and it doesn't cut into the hair. |
+| What she looks at | The pointer or the last tap, for a few seconds, then the visitor | Always following would be tiring. With reduced motion there is only the still, also when it is switched on while she is there. |
+| A slow device | Fewer pixels first, from 2 down to 1 per point | Smooth movement matters more than the last bit of sharpness. |

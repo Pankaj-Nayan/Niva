@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { BONES, poseAt, WAVE_SECONDS, waveWeight } from "@/features/receptionist-motion";
+import { AHEAD, BONES, follow, gazeTowards, poseAt, untilBlink, WAVE_SECONDS, waveSwing, waveWeight } from "@/features/receptionist-motion";
 import { isNivaSpeaking, onNivaSpeaking, setNivaSpeaking } from "@/lib/niva-speaking";
 
 describe("Niva's wave", () => {
@@ -17,7 +17,7 @@ describe("Niva's wave", () => {
 
   test("uses the right arm only, and the hand swings from side to side", () => {
     const resting = poseAt(1, null, null);
-    const swings = [0.6, 0.75, 0.9, 1.05, 1.2].map((age) => poseAt(1, age, null));
+    const swings = Array.from({ length: 16 }, (_, step) => 0.7 + step * 0.1).map((age) => poseAt(1, age, null));
     for (const waving of swings) {
       expect(waving.bones.rightUpperArm.z).toBeLessThan(resting.bones.rightUpperArm.z); // up from her side
       expect(waving.bones.leftUpperArm).toEqual(resting.bones.leftUpperArm);
@@ -25,6 +25,17 @@ describe("Niva's wave", () => {
     }
     const elbow = swings.map((pose) => pose.bones.rightLowerArm.z);
     expect(Math.max(...elbow) - Math.min(...elbow)).toBeGreaterThan(0.3);
+  });
+
+  test("the hand swings two or three times, from the middle and back to it, without a jump", () => {
+    const at = (step: number) => waveSwing((step / 300) * WAVE_SECONDS);
+    const steps = Array.from({ length: 300 }, (_, step) => step + 1);
+    const turns = steps.filter((step) => Math.abs(at(step)) > 0.5 && Math.abs(at(step)) > Math.abs(at(step - 1)) && Math.abs(at(step)) >= Math.abs(at(step + 1)));
+    expect(turns.length).toBeGreaterThanOrEqual(4); // to one side and the other: two turns a swing
+    expect(turns.length).toBeLessThanOrEqual(6);
+    expect(at(0)).toBe(0);
+    expect(at(300)).toBe(0);
+    expect(Math.max(...steps.map((step) => Math.abs(at(step) - at(step - 1))))).toBeLessThan(0.15);
   });
 
   test("after the wave she is back at rest", () => {
@@ -57,6 +68,40 @@ describe("Niva at rest", () => {
   test("gives every bone a rotation", () => {
     const pose = poseAt(3, 1, 1);
     expect(Object.keys(pose.bones).sort()).toEqual([...BONES].sort());
+  });
+});
+
+describe("Niva's look", () => {
+  test("goes towards the pointer, and never further than a head turns with ease", () => {
+    expect(gazeTowards(0, 0, 800)).toEqual(AHEAD);
+    expect(gazeTowards(300, 0, 800).y).toBeGreaterThan(0.1); // to the visitor's right
+    expect(gazeTowards(-300, 0, 800).y).toBeLessThan(-0.1);
+    expect(gazeTowards(0, 300, 800).x).toBeGreaterThan(0.05); // down
+    const far = gazeTowards(1e6, -1e6, 800);
+    expect(far.y).toBeLessThanOrEqual(0.62);
+    expect(far.x).toBeGreaterThanOrEqual(-0.32);
+  });
+
+  test("eases there, the same at every frame rate", () => {
+    const right = { x: 0, y: 0.6 };
+    const one = follow(AHEAD, right, 0.1);
+    expect(one.y).toBeGreaterThan(0);
+    expect(one.y).toBeLessThan(0.6);
+    const two = follow(follow(AHEAD, right, 0.05), right, 0.05);
+    expect(two.y).toBeCloseTo(one.y, 6);
+  });
+
+  test("turns the head most and the body a little", () => {
+    const { head, neck, upperChest } = poseAt(0, null, null, { x: 0, y: 0.6 }).bones;
+    expect(head.y).toBeGreaterThan(neck.y);
+    expect(neck.y).toBeGreaterThan(upperChest.y);
+    expect(upperChest.y).toBeGreaterThan(0);
+  });
+
+  test("blinks at uneven moments", () => {
+    const waits = [0, 0.3, 0.6, 0.99].map(untilBlink);
+    expect(new Set(waits).size).toBe(4);
+    expect(Math.max(...waits)).toBeLessThanOrEqual(6);
   });
 });
 

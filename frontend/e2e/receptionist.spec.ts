@@ -33,6 +33,29 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+/**
+ * The colour at the bottom of the arch, in the middle and halfway to its sides: her blue top, or something else, such
+ * as her shorts, a leg or the wall between two legs.
+ */
+async function bottomOfTheArch(page: Page) {
+  const png = (await page.locator("figure > div").screenshot()).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const paper = document.createElement("canvas");
+    paper.width = image.width;
+    paper.height = image.height;
+    const pen = paper.getContext("2d")!;
+    pen.drawImage(image, 0, 0);
+    return [0.42, 0.5, 0.58].map((across) => {
+      const [red = 0, green = 0, blue = 0] = pen.getImageData(Math.round(image.width * across), image.height - 8, 1, 1).data;
+      return blue > 150 && blue - red > 60 && red < 150 ? "blue top" : `rgb(${red}, ${green}, ${blue})`;
+    });
+  }, png);
+}
+const ONLY_HER_TOP = ["blue top", "blue top", "blue top"];
+
 /** Past the moment the page would start loading the model. */
 const AFTER_IDLE = 2500;
 
@@ -65,7 +88,25 @@ test.describe("only the still, where 3D would cost too much", () => {
     await expect(page.getByRole("img", STILL)).toBeVisible();
     await page.waitForTimeout(AFTER_IDLE);
     expect(model.requests).toBe(0);
+    // Nothing follows the pointer
+    const still = page.locator("figure > div");
+    const before = await still.screenshot();
+    await page.mouse.move(5, 300, { steps: 5 });
+    await page.waitForTimeout(500);
+    expect((await still.screenshot()).equals(before)).toBe(true);
+    await expect(page.locator("canvas[data-looking]")).toHaveCount(0);
   });
+
+  for (const [name, width, height] of [["a phone", 390, 844], ["a tablet", 768, 1024], ["a desktop", 1440, 900]] as const) {
+    test(`the still ends at her top on ${name}: no legs`, async ({ page, context }) => {
+      await new FakeBackend("RECEPTIONIST").attach(context, false);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(page.getByRole("img", STILL)).toBeVisible();
+      expect(await bottomOfTheArch(page)).toEqual(ONLY_HER_TOP);
+    });
+  }
 
   test("with reduced motion the small figure on Talk to Niva is only the still", async ({ page, context }) => {
     await new FakeBackend("RECEPTIONIST").attach(context, false);
@@ -108,7 +149,7 @@ test.describe("the 3D receptionist", () => {
       await new Promise<void>((resolve) => (release = resolve));
       await route.continue().catch(() => {}); // the page may be gone by then
     });
-    const requested = page.waitForRequest((request) => request.url().endsWith("/avatar/niva.vrm"));
+    const requested = page.waitForRequest((request) => request.url().endsWith("/avatar/niva.vrm"), { timeout: 15_000 });
     await page.goto("/");
     await requested; // loading, and held back
     await expect(page.getByRole("img", STILL)).toBeVisible();
@@ -155,6 +196,31 @@ test.describe("the 3D receptionist", () => {
     await expect(canvas).toHaveAttribute("data-waving", "true");
     await expect(canvas).not.toHaveAttribute("data-waving", /.*/, { timeout: 10_000 });
     await expect(canvas).toHaveAttribute("data-live", "true");
+  });
+
+  test("is seen from the waist up, and looks towards the pointer until less motion is asked for", async ({ page }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await page.goto("/");
+    const canvas = page.locator("figure canvas");
+    await expect(canvas).toHaveAttribute("data-live", "true", { timeout: 60_000 });
+    await page.waitForTimeout(1000); // the still has faded out
+    expect(await bottomOfTheArch(page)).toEqual(ONLY_HER_TOP);
+
+    // Software drawing is slow and her clock follows the frames, so the pointer keeps moving until she has turned
+    const point = (x: number, looking: string) =>
+      expect(async () => {
+        await page.mouse.move(x, 300 + Math.random() * 20);
+        await expect(canvas).toHaveAttribute("data-looking", looking, { timeout: 500 });
+      }).toPass({ timeout: 30_000 });
+    await point(5, "left");
+    await point(page.viewportSize()!.width - 5, "right");
+    await expect(canvas).toHaveAttribute("data-looking", "ahead", { timeout: 60_000 }); // back to the visitor
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(canvas).not.toHaveAttribute("data-live", /.*/);
+    await expect(page.getByRole("img", STILL)).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
   test("stands small in the call card of Talk to Niva, and the page works while she loads", async ({ page }) => {
