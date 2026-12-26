@@ -2121,6 +2121,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/hospitals/{slug}/session/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Become a demo patient
+         * @description Only in a demo installation, for the patients listed with the hospital; 404 everywhere else. No code is needed. Whoever was signed in on this device is signed out, and the access log gets an entry.
+         */
+        post: operations["demoSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/hospitals/{slug}/session/end": {
         parameters: {
             query?: never;
@@ -2685,7 +2705,7 @@ export interface components {
         };
         AccessEntryResponse: {
             /** @enum {string} */
-            action: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED";
+            action: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED" | "DEMO_SIGN_IN";
             /**
              * Format: uuid
              * @description Account of staff; conversation of a patient or the AI receptionist
@@ -3138,6 +3158,32 @@ export interface components {
             slug: string;
             /** @description Appointment times are shown in this IANA time zone */
             timeZone: string;
+        };
+        DemoPatientChoice: {
+            id: string;
+            /**
+             * @description The hospital writes to them in it
+             * @enum {string}
+             */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            name: string;
+            /**
+             * @description What there is to see
+             * @enum {string}
+             */
+            story: "VISIT" | "MEDICINES" | "FAMILY" | "NEW";
+        };
+        DemoSignInRequest: {
+            /**
+             * @description Of the conversation
+             * @enum {string}
+             */
+            language: "ENGLISH" | "HINDI" | "KANNADA";
+            /**
+             * @description The id of a demo patient
+             * @example nikhil
+             */
+            patient: string;
         };
         DepartmentResponse: {
             active: boolean;
@@ -3861,6 +3907,8 @@ export interface components {
         PublicHospitalResponse: {
             /** @description Where codes can be sent, such as +91 */
             countryCodes: string[];
+            /** @description Made-up patients to try the pages as, see /session/demo. Always empty except in a demo installation */
+            demoPatients: components["schemas"]["DemoPatientChoice"][];
             /** @enum {string} */
             language: "ENGLISH" | "HINDI" | "KANNADA";
             name: string;
@@ -4253,7 +4301,7 @@ export interface operations {
                 patientId?: string;
                 /** @description Account of a staff member, or a conversation */
                 actorId?: string;
-                action?: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED";
+                action?: "VIEWED" | "EXPORTED" | "CREATED" | "CHANGED" | "BOOKED" | "MOVED" | "CANCELLED" | "COMPLETED" | "NO_SHOW" | "CALLED" | "ANONYMIZED" | "REVEALED" | "DEMO_SIGN_IN";
                 /** @description Of a REVEALED entry */
                 reason?: "CALLING_PATIENT" | "CONFIRMING_IDENTITY" | "BOOKING" | "UPDATING_DETAILS" | "OTHER";
                 from?: string;
@@ -7247,6 +7295,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicBank"][];
+                };
+            };
+        };
+    };
+    demoSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientTokenResponse"];
                 };
             };
         };

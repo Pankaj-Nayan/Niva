@@ -108,7 +108,8 @@ class PatientChatIntegrationTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.name").value(this.clinic.hospital().getName()))
 			.andExpect(jsonPath("$.countryCodes").value("+91"))
-			.andExpect(jsonPath("$.length()").value(3));
+			.andExpect(jsonPath("$.demoPatients").isEmpty())
+			.andExpect(jsonPath("$.length()").value(4));
 
 		Session patient = verify(this.clinic, this.phone, "HINDI");
 		assertThat(this.sms.sentTo(this.phone)).contains("आपका कोड", this.clinic.hospital().getName());

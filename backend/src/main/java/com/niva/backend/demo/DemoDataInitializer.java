@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import com.niva.backend.receptionist.DemoPatients.DemoPatient;
 import com.niva.backend.shared.crypto.Encryption;
 import com.niva.backend.shared.security.Role;
 import org.slf4j.Logger;
@@ -42,9 +43,11 @@ import org.springframework.util.StringUtils;
  * chosen and written to the log.
  * <p>
  * A demo hospital created by an older version gets only what it lacks and what later features need:
- * its assistant settings, the nurse account and, if it has no hospital information at all, the
- * approved texts. Nothing that exists is changed or deleted, and a text an admin deleted from a
- * hospital that still has others is not written again.
+ * its assistant settings, the nurse account, the patients visitors can sign in as and, if it has no
+ * hospital information at all, the approved texts. Those patients also get a new visit or medicine
+ * reminder at startup when their last one is over, so there is always something to see. Nothing that
+ * exists is changed or deleted, and a text an admin deleted from a hospital that still has others is
+ * not written again.
  */
 @Component
 @Profile("demo & !prod")
@@ -134,7 +137,11 @@ class DemoDataInitializer implements ApplicationRunner {
 			}
 			return;
 		}
-		this.transaction.executeWithoutResult(status -> new Writer(password).write());
+		this.transaction.executeWithoutResult(status -> {
+			Writer writer = new Writer(password);
+			writer.write();
+			new PatientsToTry(writer.hospital).complete();
+		});
 		log.info("Created the demo hospital. Log in as platform@demo.test, admin@demo.test, reception@demo.test, "
 				+ "nurse@demo.test or doctor@demo.test with {}", configured ? "NIVA_DEMO_PASSWORD" : "password " + password);
 	}
@@ -183,6 +190,9 @@ class DemoDataInitializer implements ApplicationRunner {
 			if (addInformation()) {
 				added.add("hospital information");
 			}
+			if (new PatientsToTry(this.hospital).complete()) {
+				added.add("patients to sign in as");
+			}
 			return added;
 		}
 
@@ -216,6 +226,148 @@ class DemoDataInitializer implements ApplicationRunner {
 					.update();
 			}
 			return true;
+		}
+
+	}
+
+	/** The patients of {@link DemoPatientList}, each with what their story needs. */
+	private final class PatientsToTry {
+
+		private static final int DAYS_TO_LOOK = 14;
+
+		private static final LocalTime FIRST_SLOT = LocalTime.of(9, 0);
+
+		private static final LocalTime LUNCH = LocalTime.of(13, 0);
+
+		private final JdbcClient jdbc = DemoDataInitializer.this.jdbc;
+
+		private final byte[] hospital;
+
+		private final LocalDateTime now = utc(DemoDataInitializer.this.clock.instant());
+
+		private final LocalDate today = LocalDate.ofInstant(DemoDataInitializer.this.clock.instant(), ZONE);
+
+		private boolean added;
+
+		PatientsToTry(byte[] hospital) {
+			this.hospital = hospital;
+		}
+
+		/** @return whether anything was added */
+		boolean complete() {
+			for (DemoPatient person : DemoPatientList.ALL) {
+				byte[] id = patient(person);
+				switch (person.story()) {
+					case VISIT -> visit(id, "Check-up");
+					case MEDICINES -> medicine(id);
+					case FAMILY -> visit(child(id, person), "Vaccination");
+					case NEW -> {
+					}
+				}
+			}
+			return this.added;
+		}
+
+		private byte[] patient(DemoPatient person) {
+			return this.jdbc.sql("SELECT id FROM patients WHERE hospital_id = ? AND phone = ?")
+				.params(this.hospital, person.phone())
+				.query(byte[].class)
+				.optional()
+				.orElseGet(() -> {
+					byte[] id = id();
+					this.added = this.jdbc.sql("""
+							INSERT INTO patients (id, hospital_id, full_name, phone, language, created_at, updated_at, version)
+							VALUES (?, ?, ?, ?, ?, ?, ?, 0)""")
+						.params(id, this.hospital, person.name(), person.phone(), person.language().name(), this.now, this.now)
+						.update() > 0;
+					return id;
+				});
+		}
+
+		private byte[] child(byte[] parent, DemoPatient person) {
+			return this.jdbc
+				.sql("SELECT id FROM patients WHERE hospital_id = ? AND guardian_id = ? ORDER BY created_at LIMIT 1")
+				.params(this.hospital, parent)
+				.query(byte[].class)
+				.optional()
+				.orElseGet(() -> {
+					byte[] id = id();
+					this.added = this.jdbc.sql("""
+							INSERT INTO patients (id, hospital_id, full_name, language, guardian_id, relationship,
+							    family_consent_at, created_at, updated_at, version)
+							VALUES (?, ?, 'Ananya Bhat', ?, ?, 'CHILD', ?, ?, ?, 0)""")
+						.params(id, this.hospital, person.language().name(), parent, this.now, this.now, this.now)
+						.update() > 0;
+					return id;
+				});
+		}
+
+		/** In the next free morning slot of the doctor with an account, from tomorrow, unless a visit is ahead. */
+		private void visit(byte[] patient, String reason) {
+			boolean ahead = count("""
+					SELECT COUNT(*) FROM appointments
+					WHERE hospital_id = ? AND patient_id = ? AND status = 'BOOKED' AND start_at > ?""", this.hospital,
+					patient, this.now) > 0;
+			Optional<Doctor> doctor = ahead ? Optional.empty() : this.jdbc.sql("""
+					SELECT d.id, d.department_id, d.consultation_minutes FROM doctors d
+					JOIN identity_users u ON u.id = d.user_id
+					WHERE d.hospital_id = ? AND d.active AND u.email = 'doctor@demo.test'""")
+				.param(this.hospital)
+				.query((row, number) -> new Doctor(row.getBytes(1), row.getBytes(2), row.getInt(3), EVERY_DAY))
+				.optional();
+			doctor.ifPresent(found -> {
+				for (int day = 1; day <= DAYS_TO_LOOK; day++) {
+					for (LocalTime time = FIRST_SLOT; !time.plusMinutes(found.minutes()).isAfter(LUNCH); time = time
+						.plusMinutes(found.minutes())) {
+						LocalDateTime start = utc(this.today.plusDays(day).atTime(time).atZone(ZONE).toInstant());
+						if (book(found, patient, start, start.plusMinutes(found.minutes()), reason)) {
+							this.added = true;
+							return;
+						}
+					}
+				}
+			});
+		}
+
+		/** @return false if the doctor is taken then */
+		private boolean book(Doctor doctor, byte[] patient, LocalDateTime start, LocalDateTime end, String reason) {
+			if (count("""
+					SELECT COUNT(*) FROM appointments
+					WHERE doctor_id = ? AND status <> 'CANCELLED' AND start_at < ? AND end_at > ?""", doctor.id(), end,
+					start) > 0) {
+				return false;
+			}
+			return this.jdbc.sql("""
+					INSERT INTO appointments (id, hospital_id, patient_id, doctor_id, department_id, start_at, end_at, status,
+					    source, reason, created_at, updated_at, version)
+					VALUES (?, ?, ?, ?, ?, ?, ?, 'BOOKED', 'STAFF', ?, ?, ?, 0)""")
+				.params(id(), this.hospital, patient, doctor.id(), doctor.department(), start, end,
+						DemoDataInitializer.this.encryption.encrypt(reason, "appointments.reason"), this.now, this.now)
+				.update() > 0;
+		}
+
+		/** A vitamin, twice a day for a month, entered by the demo doctor, unless a reminder is running. */
+		private void medicine(byte[] patient) {
+			boolean running = count("""
+					SELECT COUNT(*) FROM medicine_reminders
+					WHERE hospital_id = ? AND patient_id = ? AND stopped_at IS NULL AND end_date >= ?""", this.hospital,
+					patient, this.today) > 0;
+			if (!running) {
+				Encryption encryption = DemoDataInitializer.this.encryption;
+				this.added |= this.jdbc.sql("""
+						INSERT INTO medicine_reminders (id, hospital_id, patient_id, medicine, instructions, times_of_day,
+						    start_date, end_date, created_by, created_at, version)
+						SELECT ?, ?, ?, ?, ?, '09:00,21:00', ?, ?, id, ?, 0 FROM identity_users
+						WHERE email = 'doctor@demo.test' AND hospital_id = ?""")
+					.params(id(), this.hospital, patient, encryption.encrypt("Vitamin C", "medicine_reminders.medicine"),
+							encryption.encrypt("खाने के बाद", "medicine_reminders.instructions"), this.today,
+							this.today.plusDays(30), this.now, this.hospital)
+					.update() > 0;
+			}
+		}
+
+		private long count(String sql, Object... values) {
+			return this.jdbc.sql(sql).params(Arrays.asList(values)).query(Long.class).single();
 		}
 
 	}

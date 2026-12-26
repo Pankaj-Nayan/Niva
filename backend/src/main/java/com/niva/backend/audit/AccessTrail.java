@@ -46,6 +46,16 @@ public class AccessTrail {
 		write(action, List.of(new Entry(UUID.randomUUID(), record)), Actor.current(), this.clock.instant(), null);
 	}
 
+	/**
+	 * Every time. Nobody is authenticated yet, so the caller names the conversation that starts.
+	 * @param conversation the demo patient's, the actor of what follows
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void demoSignIn(AccessedRecord patient, UUID conversation) {
+		write(AccessAction.DEMO_SIGN_IN, List.of(new Entry(UUID.randomUUID(), patient)),
+				new Actor(Actor.Type.PATIENT, conversation), this.clock.instant(), null);
+	}
+
 	/** Every time, with the reason: unlike viewing, a reveal is a decision of the person. */
 	@Transactional
 	public void revealed(AccessedRecord record, RevealReason reason) {
