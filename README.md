@@ -39,9 +39,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/niva-avatar-waist-up/wave-and-look.gif" alt="Niva the 3D receptionist waves hello and follows the visitor's cursor with her eyes and head" width="420">
+  <img src="docs/screenshots/calmer-look/wave-and-hover.gif" alt="Niva the 3D receptionist waves hello and follows the visitor's cursor with her eyes and head" width="420">
   &nbsp;
-  <img src="docs/screenshots/reference-match/after-landing-desktop.webp" alt="Niva's entrance page with two ways in, for patients and for hospital staff" width="420">
+  <img src="docs/screenshots/calmer-look/after-landing-desktop.webp" alt="Niva's entrance page with two ways in, for patients and for hospital staff" width="420">
 </p>
 
 ---
@@ -153,33 +153,18 @@ part that changes data. If the model or its provider fails, the conversation goe
 
 ## Screenshots
 
-### Patient app (phone)
-
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/reference-match/after-landing-390.webp" alt="Entrance page on a phone: Niva greets the visitor" width="200"><br><sub><b>Entrance</b></sub></td>
-    <td align="center"><img src="docs/screenshots/reference-match/after-care-390.webp" alt="Patient home on a phone with service cards" width="200"><br><sub><b>Patient home</b></sub></td>
-    <td align="center"><img src="docs/screenshots/calmer-look/after-talk-390.webp" alt="Talk to Niva with the call button" width="200"><br><sub><b>Talk to Niva</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-landing-390.webp" alt="Entrance page on a phone: Niva greets the visitor" width="200"><br><sub><b>Entrance</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-care-390.webp" alt="Patient home on a phone with service cards" width="200"><br><sub><b>Patient home</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-talk-390.webp" alt="Talk to Niva, with Niva above the call button" width="200"><br><sub><b>Talk to Niva</b></sub></td>
     <td align="center"><img src="docs/screenshots/calmer-look/after-chat-390.webp" alt="A chat with the AI receptionist" width="200"><br><sub><b>Chat</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/reference-match/after-care-kannada-390.webp" alt="Patient home in Kannada" width="200"><br><sub><b>ಕನ್ನಡ</b></sub></td>
-    <td align="center"><img src="docs/screenshots/reference-match/after-care-hindi-390.webp" alt="Patient home in Hindi" width="200"><br><sub><b>हिन्दी</b></sub></td>
     <td align="center"><img src="docs/screenshots/calmer-look/after-consent-390.webp" alt="Consent before the assistant starts" width="200"><br><sub><b>Consent first</b></sub></td>
-    <td align="center"><img src="docs/screenshots/reference-match/after-login-390.webp" alt="Sign-in page" width="200"><br><sub><b>Sign in</b></sub></td>
-  </tr>
-</table>
-
-### Staff workspace (desktop)
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/reference-match/after-staff-live-desktop.webp" alt="Live conversations: staff follow AI conversations and can take over" width="420"><br><sub><b>Live conversations</b></sub></td>
-    <td align="center"><img src="docs/screenshots/reference-match/after-staff-callbacks-desktop.webp" alt="Callbacks and handovers" width="420"><br><sub><b>Callbacks &amp; handovers</b></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/reference-match/after-staff-blood-desktop.webp" alt="Blood Finder in the staff workspace" width="420"><br><sub><b>Blood Finder</b></sub></td>
-    <td align="center"><img src="docs/screenshots/reference-match/after-staff-dev-tools-desktop.webp" alt="Developer tools: which services are real and which are mock" width="420"><br><sub><b>Developer tools</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-landing-kannada-390.webp" alt="Entrance page in Kannada" width="200"><br><sub><b>ಕನ್ನಡ</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-landing-hindi-390.webp" alt="Entrance page in Hindi" width="200"><br><sub><b>हिन्दी</b></sub></td>
+    <td align="center"><img src="docs/screenshots/calmer-look/after-consent-kannada-390.webp" alt="Consent step in Kannada" width="200"><br><sub><b>Consent in ಕನ್ನಡ</b></sub></td>
   </tr>
 </table>
 
